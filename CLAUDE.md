@@ -47,6 +47,7 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 - Équipement : depuis la main, pendant son tour, sur une de ses unités visibles. Sans limite, jamais posé, ne prend pas de place. Ce n'est pas une magie ; Rouille et Table renversée le détruisent.
 - Pouvoir : effet d'unité que le joueur active quand il veut pendant son tour (Strat ou Battle), une fois par tour et par unité. Unité visible, elle peut attaquer quand même ; un coût éventuel est écrit sur la carte (`prixPouvoir`). L'adversaire peut répondre.
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
+- Unité sur le terrain : façon carte Yu-Gi-Oh de l'anime. Rectangle debout en attaque, couché en entier en défense (texte de côté assumé), sans nom ni logo : dessin, attaque en rouge à gauche, défense en noir à droite. Largeur prévue pour 5 cartes couchées. Couleur du cadre : état de l'effet.
 - Exclus : shifumi, invocation rituelle, types de monstre.
 - Hasard en cours de partie : réservé à l'archétype hasard (effet `roue`, et `loterie` de Vibecoder). Le moteur tire, chances écrites sur la carte, et l'écran montre une roue dont les quartiers ont la taille des chances. Le bot ne connaît jamais le résultat d'avance.
 - Série : 5 combats (contre 1, 2, 1, 2 puis 3 adversaires, plus durs à partir du troisième), chacun pour soi, sans scénario. Défaite : on recommence le combat, pas la série. Toutes les cartes sont disponibles dès le début : rien à débloquer.

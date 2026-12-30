@@ -242,7 +242,6 @@
   const SIGNES = {
     atk: ["......###", ".....####", "....####.", "...####..", "#.####...", ".####....", ".###.....", "##.##....", "##...#..."],
     def: ["#########", "#...#####", "#...#####", "#...#####", "#########", "#####...#", ".####..#.", "..###.#..", "...###..."],
-    vague: [".........", ".##...##.", "####.####", "#..###..#", ".........", ".##...##.", "####.####", "#..###..#", "........."],
   };
   $("dessins").innerHTML = Object.entries(SIGNES).map(([k, l]) => `<symbol id="i-${k}" viewBox="0 0 9 9"><path fill="currentColor" shape-rendering="crispEdges" d="${l.map((x, y) => [...x].map((c, i) => (c === "#" ? `M${i} ${y}h1v1h-1z` : "")).join("")).join("")}"/></symbol>`).join("");
   const signe = (k) => `<svg class="signe" aria-hidden="true"><use href="#i-${k}"/></svg>`;
@@ -250,9 +249,7 @@
   const idDe = (c) => Object.keys(CARTES).find((k) => CARTES[k] === c);
   // Un écran fin montre le dessin entier même en petit : la version réduite ne sert qu'aux écrans ordinaires.
   const image = (c, petit) => `<img class="dessin" src="${rendu(idDe(c), famille(c), petit && devicePixelRatio < 2).url}" alt="" draggable="false">`;
-  const statsHtml = (atk, def, milieu = "") => `<span class="a">${signe("atk")}${atk}</span>${milieu}<span class="v">${signe("def")}${def}</span>`;
-  // Vague magique sur le terrain : dorée si l'effet de l'unité peut encore agir, grise s'il est passé.
-  const vague = (c, u) => (Briques.aEffet(c) ? `<svg class="effet ${Briques.effetActif(c, u) ? "" : "passe"}" aria-hidden="true"><use href="#i-vague"/></svg>` : "");
+  const statsHtml = (atk, def) => `<span class="a">${signe("atk")}${atk}</span><span class="v">${signe("def")}${def}</span>`;
   const carteHtml = (c, j = MOI) => `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="sorte"><span class="genre ${c.type}">${nomType(c)}</span>${c.niveau ? `Niv. ${c.niveau}` : ""}</span><p${detail(c).length > 70 ? ` class="long"` : ""}>${detailDe(j, c)}</p>` +
     (unite(c) ? `<span class="stats">${statsHtml(c.atk, c.def)}</span>` : "");
 
@@ -287,8 +284,10 @@
         choix && choix.src === src ? "choisie" : viser.has(src) ? "cible" : enJeu.has(src) ? "evenement" : agit ? "active" : "",
         n === MOI && e.actif === MOI && e.phase === "battle" && u.mode === "atk" && !u.prete && !u.cachee && "fatiguee"].filter(Boolean).join(" ");
       const etat = [u.cachee && "Cachée", agit && pos.some((a) => a.type === "pouvoir" && a.uid === u.uid) && "Pouvoir", c && c.bouclier && !u.brise && "Bouclier", u.mode === "def" ? "Défense" : "Attaque", u.reste && `${u.reste} tour${u.reste > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+      // Écrit sur la carte : seulement ce que son sens et ses couleurs ne disent pas déjà.
+      const note = c ? etat.split(", ").filter((x) => !["Attaque", "Défense", "Cachée"].includes(x)).join(", ") : "";
       const portes = equipements.filter((m) => m.porteur === u.uid).map((m) => CARTES[m.carte].nom), porte = portes.join(", ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dos("monstre")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.split(", ").filter((x) => x !== "Attaque" && x !== "Défense").join(", ") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${portes.length > 1 ? portes.length + " équipements" : porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><span class="carton ${!c ? "inconnu" : !Briques.aEffet(c) ? "" : Briques.effetActif(c, u) ? "agit" : "passe"}"><span class="cadre">${c ? image(c) : dos("monstre")}${note || porte ? `<small>${porte ? `<span class="portee">${portes.length > 1 ? portes.length + " équip." : porte}</span>` : ""}${note}</small>` : ""}</span>${c ? `<span class="stats"><span class="a">${u.atk}</span><span class="v">${u.def}</span></span>` : ""}</span>${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}</button>`;
     }).join("");
   }
 
@@ -397,15 +396,16 @@
   }
 
   const rects = () => new Map([...document.querySelectorAll("#jeu [data-k]")].map((el) => [el.dataset.k, Object.assign(el.getBoundingClientRect(), { couchee: el.matches(".def") })]));
-  const poser = (el, r) => { Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px" }); $("effets").append(el); return el; };
+  const poser = (el, r) => { Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px" }); if (el.matches(".unite")) el.style.setProperty("--c", r.height + "px"); $("effets").append(el); return el; };
   // Chaque élément glisse de son ancienne place vers la nouvelle ; une carte jouée part de la main ou du héros adverse.
   function animer(avant, evenements, depart) {
     if (calme) return;
     const glisser = (el, de, duree, tourne) => {
       const r = el.getBoundingClientRect(), x = de.x + de.width / 2 - r.x - r.width / 2, y = de.y + de.height / 2 - r.y - r.height / 2;
+      if (Math.abs(x) + Math.abs(y) > 2) el.animate([{ transform: `translate(${x}px,${y}px) scale(${Math.min(1, de.width / r.width)})` }, { transform: "none" }], { duration: duree, easing: "cubic-bezier(.2,.8,.3,1)" });
       // Changement de position, ou unité posée en défense depuis la main : la carte pivote d'un quart de tour.
-      const pivote = tourne && !!de.couchee !== el.matches(".def");
-      if (pivote || Math.abs(x) + Math.abs(y) > 2) el.animate([{ transform: `translate(${x}px,${y}px) rotate(${pivote ? (de.couchee ? 90 : -90) : 0}deg) scale(${Math.min(1, (pivote ? de.height : de.width) / r.width)})` }, { transform: "none" }], { duration: duree, easing: "cubic-bezier(.2,.8,.3,1)" });
+      const couchee = el.matches(".def");
+      if (tourne && !!de.couchee !== couchee) el.firstElementChild.animate([{ rotate: couchee ? "0deg" : "90deg" }, { rotate: couchee ? "90deg" : "0deg" }], { duration: 320, easing: "ease-in-out" });
     };
     document.querySelectorAll("#jeu [data-k^=u],#jeu [data-k^=p]").forEach((el) => {
       const de = avant.get(el.dataset.k), j = Regles.chercher(e, +el.dataset.k.slice(1), el.dataset.k[0] === "u" ? "plateau" : "magies").j;
@@ -509,7 +509,7 @@
       if (avant.has(el.dataset.k) || (CARTES[(Regles.chercher(e, +el.dataset.k.slice(1)) || { u: {} }).u.carte] || {}).jeton) return;
       const halo = document.createElement("div");
       halo.className = "halo";
-      poser(halo, el.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "steps(12)" }).finished.then(() => halo.remove());
+      poser(halo, el.firstElementChild.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "steps(12)" }).finished.then(() => halo.remove());
     });
   }
   // Les quartiers de la roue pour un tirage : chances et textes viennent de la carte.
