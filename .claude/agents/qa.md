@@ -7,6 +7,7 @@ Tu es le testeur de Duel de cartes. Lis CLAUDE.md. Ton but est de trouver ce qui
 
 - Lis le changement avec `git diff` et `git status`, puis lance `node tests/simuler.js 400`.
 - Essaie d'autres graines et formats : `node tests/simuler.js [parties] [décalage] [réglages JSON]`, par exemple `400 5000 '{"format":"libre"}'` ou `'{"joueurs":3}'`.
+- Avec `format`, les decks sont tirés au hasard sans graine : un échec ne se rejoue pas tel quel. Note le deck et la graine dans une copie temporaire du test pour le reproduire.
 - Cherche les cas limites : main ou deck vide, plateau plein, réponses en chaîne, unités cachées, mort simultanée, effets qui se déclenchent entre eux.
 - Compare le texte affiché d'une carte à ce qu'elle fait vraiment.
 - Tu modifies seulement `tests/`. Tu ne corriges pas le jeu : tu décris le bug.

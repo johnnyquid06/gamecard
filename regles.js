@@ -12,7 +12,7 @@
 const Regles = (() => {
   const C = typeof CARTES !== "undefined" ? CARTES : require("./cartes.js");
   const B = typeof Briques !== "undefined" ? Briques : require("./briques.js");
-  const REGLAGES = { pv: 15, pvSecond: 0, cartesSecond: 0, mainDepart: 4, mainMax: 8, plateauMax: 5, magiesMax: 3, deckUnites: 20, deckMagies: 20 };
+  const REGLAGES = { pv: 15, pvSecond: 4, cartesSecond: 0, mainDepart: 4, mainMax: 8, plateauMax: 5, magiesMax: 3, deckUnites: 20, deckMagies: 20 };
   const copie = (x) => JSON.parse(JSON.stringify(x));
   const type = (id) => B.TYPES[C[id].type];
 
@@ -139,6 +139,11 @@ const Regles = (() => {
       ev.push({ t: "survie", j: n, carte });
       return;
     }
+    eliminer(e, n, ev);
+  }
+
+  function eliminer(e, n, ev) {
+    const j = e.joueurs[n];
     [...j.plateau, ...j.magies].forEach((x) => enterrer(e, x, n));
     Object.assign(j, { elimine: true, main: [], plateau: [], magies: [] });
     ev.push({ t: "elimine", j: n });
@@ -592,6 +597,14 @@ const Regles = (() => {
     return { etat: e, evenements: ev };
   }
 
+  // Forfait : possible à tout moment, même pendant une réponse ou le tour d'un autre. Aucune carte ne peut l'empêcher.
+  // À plus de deux, l'écran s'arrête là pour ce joueur ; une chaîne en attente n'est pas reprise.
+  function abandonner(etat, n) {
+    const e = copie(etat), ev = [];
+    if (e.gagnant === null && !e.joueurs[n].elimine) eliminer(e, n, ev);
+    return { etat: e, evenements: ev };
+  }
+
   // Ce qu'un joueur a le droit de voir : mains, decks, magies posées et unités cachées des autres sont masqués.
   function vuePour(etat, n) {
     const e = copie(etat);
@@ -608,6 +621,6 @@ const Regles = (() => {
     return e;
   }
 
-  return { REGLAGES, nouvellePartie, actionsPossibles, appliquer, vuePour, blocage, aQui, autres, chercher };
+  return { REGLAGES, nouvellePartie, actionsPossibles, appliquer, abandonner, vuePour, blocage, aQui, autres, chercher };
 })();
 if (typeof module !== "undefined") module.exports = Regles;

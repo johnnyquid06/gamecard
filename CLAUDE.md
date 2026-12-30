@@ -6,24 +6,29 @@ Jeu de cartes type TCG allégé, jouable dans le navigateur contre des bots. Jav
 - Réponses en français, minimalistes. Proposer un autre point de vue plutôt que valider. Ni tiret cadratin ni emoji.
 - Débutant : faire le maximum soi-même, dire quoi faire ensuite. Petites itérations.
 
+## Équipe
+Alex est le directeur général. L'agent `directeur-production` compose l'équipe (`.claude/agents/`) en toute autonomie. Lui confier les demandes larges ; les petites vont directement à l'agent concerné.
+
 ## Fichiers
 - `briques.js` : briques des effets et texte généré des cartes
 - `cartes.js` : cartes, données seules
-- `decks.js` : composition de deck
+- `decks.js` : composition de deck, decks de base, recherche par mot-clé (`MOTSCLES`)
 - `regles.js` : moteur, sans affichage (à garder ainsi pour un futur mode en ligne)
 - `bot.js` : adversaires
 - `ecran.js`, `style.css`, `index.html` : affichage. Rythme : constante `RYTHME` dans `ecran.js`
 - `icones.js` : une illustration par carte (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
+- `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
 - `nouvelles-cartes.md` : liste des 62 cartes ajoutées
 
 ## Test
 Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 
 ## Règles décidées
-- Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV.
+- Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV ; à 2 joueurs, le second commence à 19.
 - 1 invocation normale par tour, qui n'attaque pas le tour où elle arrive. Spéciales sans limite, attaquent tout de suite.
 - Magies et pièges sont un seul type, jouables pendant son tour, ou en réponse si posés face cachée.
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : dés, shifumi, invocation rituelle, types de monstre.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
-- Noms de cartes sans personne réelle ni marque.
+- Noms de cartes sans personne réelle ni marque. Jeu privé entre amis adultes : humour trash assumé.
+- Noms : 22 caractères maximum, aucun mot de plus de 11 lettres (affichage mobile).

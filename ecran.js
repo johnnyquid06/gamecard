@@ -4,11 +4,16 @@
   const MOI = 0, CLE = "duel-cartes-v6", ANCIENNES = ["duel-cartes-v5", "duel-cartes-v4", "duel-cartes-v3", "duel-cartes-v2", "duel-cartes-v1"];
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Toute attente s'écourte en touchant l'écran.
-  let sauter = null;
+  let sauter = null, reprendre = null;
   const attendre = async (ms) => {
     await new Promise((r) => { const m = setTimeout(r, ms); sauter = () => { clearTimeout(m); r(); }; });
-    // Le jeu attend tant que le joueur lit une carte ou le journal.
-    for (let d; (d = document.querySelector("#fiche[open],#journal[open]"));) await new Promise((r) => d.addEventListener("close", r, { once: true }));
+    // Le jeu attend tant que le joueur lit une carte ou le journal, hésite à abandonner, ou se trouve au menu.
+    for (;;) {
+      const d = document.querySelector("#fiche[open],#journal[open],#forfait[open]");
+      if (d) await new Promise((r) => d.addEventListener("close", r, { once: true }));
+      else if (!$("accueil").hidden) await new Promise((r) => (reprendre = r));
+      else return;
+    }
   };
   // Durées en millisecondes : tout le rythme du jeu se règle ici.
   const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, finTour: 450 };
@@ -16,18 +21,35 @@
   // chaine : les maillons à montrer. passeTour : numéro du tour pendant lequel le joueur ne veut plus répondre.
   let e, choix = null, occupe = false, partie = 0, bilan = { v: 0, d: 0 }, compte = false, chaine = [], passeTour = null, journal = [], change = 0;
 
-  // Le deck du joueur, un par format. Incomplet, il est complété au hasard ; injouable, il est remplacé par un deck au hasard.
-  const CLE_DECKS = "duel-decks-v1";
-  let atelier = { format: "normal", decks: { normal: {}, libre: {} } }, filtre = "tout";
+  // Les decks du joueur. Incomplet, un deck est complété au hasard ; injouable, il est remplacé par un deck au hasard.
+  // joue : le deck choisi pour jouer. edite : celui ouvert dans l'atelier. bots : "decks" (ceux prêtés) ou "hasard".
+  const CLE_DECKS = "duel-decks-v2", ANCIENS_DECKS = "duel-decks-v1";
+  let atelier = { joue: "base-attaque", edite: null, bots: "decks", nb: 2, decks: Decks.modeles() }, filtre = "tout", groupe = "type", enCours = false, lance = false;
+  const nettoyerNom = (t) => String(t || "").trim().slice(0, 24) || "Deck sans nom";
+  const sur = (t) => t.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[x]));
+  const nouvelId = () => "d" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   const chargerDecks = (a) => {
-    if (!a || !Decks.FORMATS[a.format] || !a.decks) return;
+    if (!a || !a.decks) return;
     const propre = (d) => Object.fromEntries(Object.entries(d || {}).filter(([id, n]) => Decks.JOUABLES.includes(id) && n > 0));
-    atelier = { format: a.format, decks: { normal: propre(a.decks.normal), libre: propre(a.decks.libre) } };
+    if (!Array.isArray(a.decks)) {
+      // Ancienne version : un seul deck par format, repris sous un nom.
+      const repris = Object.keys(Decks.FORMATS).filter((f) => Object.keys(propre(a.decks[f])).length).map((f) => ({ id: "ancien-" + f, nom: "Mon deck " + Decks.FORMATS[f].nom, format: f, bots: false, cartes: propre(a.decks[f]) }));
+      atelier.decks.unshift(...repris);
+      const joue = repris.find((d) => d.format === a.format);
+      if (joue) atelier.joue = joue.id;
+      return;
+    }
+    const decks = a.decks.filter((d) => d && d.id && Decks.FORMATS[d.format]).map((d) => ({ id: String(d.id), nom: nettoyerNom(d.nom), format: d.format, bots: !!d.bots, cartes: propre(d.cartes) }));
+    if (decks.length) atelier = { joue: a.joue, edite: null, bots: a.bots === "hasard" ? "hasard" : "decks", nb: [2, 3, 4].includes(a.nb) ? a.nb : 2, decks };
   };
-  const monDeck = () => atelier.decks[atelier.format];
-  const deckDeJeu = () => { const d = Decks.completer(monDeck(), atelier.format); return Decks.problemes(d, atelier.format).length ? Decks.completer({}, atelier.format) : d; };
-  const nouveau = (nb) => Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb,
-    Array.from({ length: nb }, (_, j) => Decks.liste(j === MOI ? deckDeJeu() : Decks.completer({}, atelier.format))));
+  const deckJoue = () => atelier.decks.find((d) => d.id === atelier.joue) || atelier.decks[0];
+  const deckEdite = () => atelier.decks.find((d) => d.id === atelier.edite);
+  const garderDecks = () => { try { localStorage.setItem(CLE_DECKS, JSON.stringify(atelier)); } catch {} };
+  const nouveau = (nb) => {
+    const { format, cartes } = deckJoue(), d = Decks.completer(cartes, format), mien = Decks.problemes(d, format).length ? Decks.completer({}, format) : d;
+    return Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb,
+      [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste));
+  };
   const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier });
   function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etatPage())); } catch {} }
   const possibles = () => (occupe ? [] : Regles.actionsPossibles(e, MOI));
@@ -94,7 +116,9 @@
   $("dessins").innerHTML = Object.entries(ICONES).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 512 512">${d}</symbol>`).join("");
   const dessin = (k, dos) => `<svg class="dessin" aria-hidden="true"><use href="#i-${ICONES[k] ? k : dos}"/></svg>`;
   const image = (c) => dessin(Object.keys(CARTES).find((k) => CARTES[k] === c), unite(c) ? "dosUnite" : "dosMagie");
-  const statsHtml = (atk, def) => `<span class="a">${dessin("atk")}${atk}</span><span class="v">${dessin("def")}${def}</span>`;
+  const statsHtml = (atk, def, milieu = "") => `<span class="a">${dessin("atk")}${atk}</span>${milieu}<span class="v">${dessin("def")}${def}</span>`;
+  // Vague magique sur le terrain : dorée si l'effet de l'unité peut encore agir, grise s'il est passé.
+  const vague = (c, u) => (Briques.aEffet(c) ? `<svg class="effet ${Briques.effetActif(c, u) ? "" : "passe"}" aria-hidden="true"><use href="#i-vague"/></svg>` : "");
   const carteHtml = (c) => `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="sorte"><span class="genre ${c.type}">${nomType(c)}</span>${c.niveau ? `Niv. ${c.niveau}` : ""}</span><p${detail(c).length > 70 ? ` class="long"` : ""}>${detail(c)}</p>` +
     (unite(c) ? `<span class="stats">${statsHtml(c.atk, c.def)}</span>` : "");
 
@@ -129,7 +153,7 @@
         n === MOI && e.actif === MOI && e.phase === "battle" && u.mode === "atk" && !u.prete && !u.cachee && "fatiguee"].filter(Boolean).join(" ");
       const etat = [u.cachee && "Cachée", c && c.bouclier && !u.brise && "Bouclier", u.mode === "def" ? "Défense" : "Attaque", u.reste && `${u.reste} tour${u.reste > 1 ? "s" : ""}`].filter(Boolean).join(", ");
       const porte = equipements.filter((m) => m.porteur === u.uid).map((m) => CARTES[m.carte].nom).join(", ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dessin("dosUnite")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.replace(/^Attaque(, )?/, "") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def) : ""}</span></button>`;
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dessin("dosUnite")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.replace(/^Attaque(, )?/, "") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
     }).join("");
   }
 
@@ -159,8 +183,10 @@
     const options = new Map(), { l, etape } = e.attente === null ? suivant() : { l: [] };
     if (etape === "opt") l.forEach((a) => options.has(option(a)) || options.set(option(a), libelle(a)));
     if (etape === "mode") l.forEach((a) => options.set(position(a), POSITIONS[position(a)]));
+    // Invocation basique en gris, le reste en jaune.
+    const basiques = new Set(l.filter((a) => a.type === "jouer" && a.mode && !a.carte && !a.speciale).map(option));
     const enChoix = !!choix && e.attente === null;
-    $("options").innerHTML = [...options].map(([o, t]) => `<button type="button" data-o="${o}">${t}</button>`).join("") + `<button type="button" id="annuler" aria-label="Annuler">${options.size ? "×" : "Annuler"}</button>`;
+    $("options").innerHTML = [...options].map(([o, t]) => `<button type="button" data-o="${o}" class="${basiques.has(o) ? "basique" : ""}">${t}</button>`).join("") + `<button type="button" id="annuler" aria-label="Annuler">${options.size ? "×" : "Annuler"}</button>`;
     $("options").hidden = !enChoix;
     $("commandes").hidden = enChoix;
 
@@ -171,6 +197,7 @@
     bouton.dataset.vers = vers;
     bouton.textContent = e.actif !== MOI ? `Tour ${e.joueurs.length === 2 ? "du bot" : "de " + nomJoueur(e.actif)}` : vers === "battle" ? "Battle" : "Stop";
     bouton.disabled = !pos.some((a) => a.type === vers);
+    document.querySelector("#commandes [data-forfait]").disabled = fini();
     bouton.classList.toggle("pret", !bouton.disabled && rien);
     [...$("phases").children].forEach((x, i) => x.classList.toggle("ici", i === (e.phase === "battle" ? 2 : 1)));
     if (focus) { const el = document.querySelector(`[data-k="${focus}"]`); if (el) el.focus({ preventScroll: true }); }
@@ -216,7 +243,7 @@
     if (choix) {
       const [t, valeurs, nom] = etapes[etape]();
       bas = `<p class="question">${titre} : ${t}</p><div class="boutons">${[...new Set(valeurs)].map((x) => bouton(`data-rv="${x}"`, nom(x), true)).join("")}${bouton("data-r-retour", "Retour")}</div>`;
-    } else bas = `<div class="boutons">${srcs.map((x) => bouton(`data-r="${x}"`, `${nomSource(x).nom}<small>${effetSeul(nomSource(x))}</small>`, true)).join("")}</div><div class="boutons passer">${bouton("data-r-passer", "Laisser passer")}${bouton("data-r-tour", "Plus rien ce tour")}</div>`;
+    } else bas = `<div class="boutons">${srcs.map((x) => bouton(`data-r="${x}"`, `${nomSource(x).nom}<small>${effetSeul(nomSource(x))}</small>`, true)).join("")}</div><div class="boutons passer">${bouton("data-r-passer", "Laisser passer")}${bouton("data-r-tour", "Plus rien ce tour")}${bouton("data-forfait", "Forfait")}</div>`;
     montrerChaine(chaine.length - 1, bas);
   }
 
@@ -336,7 +363,7 @@
     // Position relevée avant le rendu : une unité détruite disparaît du plateau.
     const bulles = evenements.map((x) => {
       const el = x.t === "mort" ? element(x.j, x.uid) : x.n && x.cible !== undefined ? element(x.j, x.cible) : null;
-      return el && { r: el.getBoundingClientRect(), mort: x.t === "mort", t: x.t === "mort" ? CARTES[x.carte].nom + " : au cimetière" : (x.t === "degats" ? "-" + x.n : x.n > 0 ? "+" + x.n : "" + x.n), bien: x.t === "soin" || (x.t === "bonus" && x.n > 0) };
+      return el && { r: el.getBoundingClientRect(), mort: x.t === "mort", t: x.t === "mort" ? "Cimetière" : (x.t === "degats" ? "-" + x.n : x.n > 0 ? "+" + x.n : "" + x.n), bien: x.t === "soin" || (x.t === "bonus" && x.n > 0) };
     }).filter(Boolean);
     const avant = rects(), brises = calme ? [] : evenements.filter((x) => x.t === "mort").map((x) => { const el = element(x.j, x.uid); return el && { el: el.cloneNode(true), r: el.getBoundingClientRect() }; }).filter(Boolean);
     brises.forEach(({ el }) => { delete el.dataset.k; });
@@ -490,6 +517,7 @@
     if (occupe || e.attente !== MOI) return;
     if ("rPasser" in b.dataset) return jouer(MOI, { type: "passer" });
     if ("rTour" in b.dataset) { passeTour = e.tour; return jouer(MOI, { type: "passer" }); }
+    if ("forfait" in b.dataset) return;
     if ("rRetour" in b.dataset) { choix = null; return demanderReponse(); }
     if (b.dataset.rv) return decider(b.dataset.rv);
     choix = { src: b.dataset.r };
@@ -498,7 +526,7 @@
 
   function voir(id) {
     const c = CARTES[id];
-    $("ficheCarte").innerHTML = `<div class="carte ${famille(c)}">${carteHtml(c)}</div>`;
+    $("ficheCarte").innerHTML = `<div class="carte ${famille(c)}">${carteHtml(c)}</div>${REPLIQUES[id] ? `<p class="replique">« ${REPLIQUES[id]} »</p>` : ""}`;
     if (!$("fiche").open) $("fiche").showModal();
   }
   document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-voir]"); if (b) voir(b.dataset.voir); });
@@ -511,8 +539,8 @@
     partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
-    ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "fiche"].forEach((d) => $(d).open && $(d).close());
-    e = nouveau(nb); $("main").scrollLeft = 0; sauver(); suite("");
+    ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
+    e = nouveau(nb); enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0; sauver(); suite("");
   }
 
   $("jeu").addEventListener("click", (ev) => {
@@ -530,8 +558,7 @@
   });
   document.addEventListener("pointerdown", (ev) => { if (occupe && sauter && !ev.target.closest("[data-voir],#plateau0 .cachee,#barre0 .pose:not(.visible)")) sauter(); });
   const annuler = () => { if (choix && !occupe && e.attente === null) { choix = null; suite(""); } };
-  addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !document.querySelector("dialog[open]")) annuler(); });
-  $("aide").addEventListener("click", () => ouvrirRegles());
+  addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("accueil").hidden && !document.querySelector("dialog[open]")) annuler(); });
   $("histo").addEventListener("click", () => {
     let tour = null;
     $("recit").innerHTML = [...journal].reverse().map((x) => {
@@ -554,25 +581,42 @@
     $("cimetiere").showModal();
     $("cimetiere").scrollTop = 0;
   }
-  $("fermer").addEventListener("click", () => $("regles").close());
   $("rejouer").addEventListener("click", () => recommencer(e.joueurs.length));
-  document.querySelectorAll("[data-nb]").forEach((b) => b.addEventListener("click", () => recommencer(+b.dataset.nb)));
   $("liste").innerHTML = Object.values(CARTES).filter((c) => !c.jeton).map((c) => `<div><span class="vignette ${famille(c)}">${image(c)}</span><span><b>${c.nom}</b><span class="genre ${c.type}">${nomType(c)}</span></span><span>${unite(c) ? `Niveau ${c.niveau}, attaque ${c.atk}, défense ${c.def}. ` : ""}${detail(c)}</span></div>`).join("");
 
   // Atelier : une ligne par carte, créée une fois ; seuls les nombres changent ensuite, pour ne pas perdre le défilement.
   const RAYON = [...Decks.JOUABLES].sort((a, b) => Decks.estUnite(b) - Decks.estUnite(a) || Decks.cout(a) - Decks.cout(b) || CARTES[a].nom.localeCompare(CARTES[b].nom, "fr"));
-  const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   $("rayon").innerHTML = RAYON.map((id) => {
     const c = CARTES[id];
     return `<div class="ligne" data-id="${id}"><span class="vignette ${famille(c)}">${image(c)}</span><div><b>${c.nom}</b> <span class="cout"></span>${unite(c) ? `<span class="stats">${statsHtml(c.atk, c.def)}</span>` : ""}<p>${c.type === "normale" || c.type === "magie" ? "" : nomType(c) + ". "}${detail(c)}</p></div>
       <div class="doser"><button type="button" data-pas="-1" aria-label="Retirer ${c.nom}">−</button><output></output><button type="button" data-pas="1" aria-label="Ajouter ${c.nom}">+</button></div></div>`;
   }).join("") + `<p id="vide">Aucune carte ici.</p>`;
-  const LIGNES = [...document.querySelectorAll("#rayon .ligne")].map((el) => ({ el, id: el.dataset.id, texte: simple(el.querySelector("b").textContent + " " + el.querySelector("p").textContent), n: el.querySelector("output"), moins: el.querySelector("[data-pas='-1']"), plus: el.querySelector("[data-pas='1']"), cout: el.querySelector(".cout") }));
+  const LIGNES = [...document.querySelectorAll("#rayon .ligne")].map((el) => ({ el, id: el.dataset.id, n: el.querySelector("output"), moins: el.querySelector("[data-pas='-1']"), plus: el.querySelector("[data-pas='1']"), cout: el.querySelector(".cout") }));
+  // Regroupement : par type (puis niveau), ou par niveau (puis type). Les lignes sont déplacées, jamais recréées.
+  const TYPES = Object.keys(Briques.TYPES).sort((a, b) => !!Briques.TYPES[b].unite - !!Briques.TYPES[a].unite || (a === "survie") - (b === "survie"));
+  const GROUPES = {
+    type: { cles: TYPES, cle: (id) => CARTES[id].type, titre: (k) => ({ normale: "Unités normales", speciale: "Unités spéciales", magie: "Magies simples", reponse: "Réponses", continue: "Magies continues", equipement: "Équipements", survie: "Passives" }[k]) },
+    niveau: { cles: [1, 2, 3, 4, 5, 6, 7, 8], cle: Decks.cout, titre: (k) => `Niveau ${k} <small>(ou ${k} point${k > 1 ? "s" : ""})</small>` },
+  };
+  let titres = [];
+  function regrouper() {
+    const g = GROUPES[groupe];
+    titres.forEach((t) => t.el.remove());
+    titres = g.cles.map((k) => {
+      const el = document.createElement("h2"), lignes = LIGNES.filter((l) => g.cle(l.id) === k);
+      el.className = "groupe";
+      el.innerHTML = `<span>${g.titre(k)}</span><b></b>`;
+      $("vide").before(el, ...lignes.map((l) => l.el));
+      return { el, lignes, n: el.querySelector("b") };
+    });
+    $("groupe").value = groupe;
+  }
+  $("motscles").innerHTML = Object.keys(Decks.MOTSCLES).map((m) => `<option value="${m}">`).join("");
   $("formats").innerHTML = Object.entries(Decks.FORMATS).map(([k, f]) => `<button type="button" data-format="${k}">${f.nom}</button>`).join("");
   $("regleDeck").textContent = "Deck : " + Object.values(Decks.FORMATS).map((f) => `${f.nom}, ${f.min} à ${f.max} cartes, ${f.copies} exemplaires maximum${f.budget ? `, budget de ${f.budget} points` : ", sans budget"}`).join(". ") + ". Une unité coûte son niveau, une magie de 1 à 8 points.";
   // trier : refait aussi la liste visible. Sans lui, une carte retirée reste à l'écran, pour pouvoir la remettre.
   function montrerAtelier(trier) {
-    const f = Decks.FORMATS[atelier.format], d = monDeck(), b = Decks.bilan(d), p = Decks.problemes(d, atelier.format), cherche = simple($("recherche").value.trim());
+    const { format, cartes: d } = deckEdite(), f = Decks.FORMATS[format], b = Decks.bilan(d), p = Decks.problemes(d, format), trouvees = trier && new Set(Decks.chercher($("recherche").value));
     const jauge = (nom, v, max, trop) => `<div class="jauge ${v > trop ? "trop" : ""}"><span>${nom} <b>${v}</b> / ${max}</span><i style="width:${Math.min(100, (100 * v) / trop)}%"></i></div>`;
     $("compte").innerHTML = jauge("Cartes", b.cartes, `${f.min} à ${f.max}`, f.max) + (f.budget ? jauge("Points", b.cout, f.budget, f.budget) : "") +
       `<p>${b.unites} unité${b.unites > 1 ? "s" : ""}, ${b.magies} magie${b.magies > 1 ? "s" : ""}, ${f.copies} exemplaires max. <b class="${p.length ? "" : "pret"}">${p.join(", ") || "Prêt à jouer"}.</b></p>`;
@@ -582,54 +626,175 @@
       l.el.classList.toggle("pris", n > 0);
       l.moins.disabled = !n;
       l.plus.disabled = n >= f.copies || b.cartes >= f.max;
-      l.cout.textContent = f.budget ? `${Decks.cout(l.id)} pt${Decks.cout(l.id) > 1 ? "s" : ""}` : "";
-      if (trier) l.el.hidden = !(l.texte.includes(cherche) && { tout: true, unites: Decks.estUnite(l.id), magies: !Decks.estUnite(l.id), deck: n > 0 }[filtre]);
+      l.cout.textContent = Decks.estUnite(l.id) ? `Niv. ${Decks.cout(l.id)}` : `${Decks.cout(l.id)} pt${Decks.cout(l.id) > 1 ? "s" : ""}`;
+      if (trier) l.el.hidden = !(trouvees.has(l.id) && { tout: true, unites: Decks.estUnite(l.id), magies: !Decks.estUnite(l.id), deck: n > 0 }[filtre]);
+    });
+    titres.forEach((t) => {
+      const n = t.lignes.reduce((s, l) => s + (d[l.id] || 0), 0);
+      t.n.textContent = n ? `${n} dans le deck` : "";
+      if (trier) t.el.hidden = t.lignes.every((l) => l.el.hidden);
     });
     if (trier) $("vide").hidden = LIGNES.some((l) => !l.el.hidden);
-    document.querySelectorAll("[data-format]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.format === atelier.format));
+    document.querySelectorAll("[data-format]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.format === format));
     document.querySelectorAll("[data-filtre]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.filtre === filtre));
     $("vider").disabled = !b.cartes;
     $("completer").hidden = b.cartes >= f.min;
     $("lancer").hidden = p.length > 0;
-    try { localStorage.setItem(CLE_DECKS, JSON.stringify(atelier)); } catch {}
+    garderDecks();
   }
-  document.querySelectorAll("[data-atelier]").forEach((b) => b.addEventListener("click", () => {
-    ["resultat", "regles"].forEach((x) => $(x).open && $(x).close());
-    montrerAtelier(true);
-    $("atelier").showModal();
-  }));
   $("atelier").addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
-    if (b.dataset.format) { atelier.format = b.dataset.format; montrerAtelier(true); }
+    if (b.dataset.format) { deckEdite().format = b.dataset.format; montrerAtelier(true); }
     if (b.dataset.filtre) { filtre = b.dataset.filtre; montrerAtelier(true); $("rayon").scrollTop = 0; }
     if (b.dataset.pas) {
-      const id = b.closest(".ligne").dataset.id, d = monDeck();
+      const id = b.closest(".ligne").dataset.id, d = deckEdite().cartes;
       d[id] = (d[id] || 0) + +b.dataset.pas;
       if (d[id] <= 0) delete d[id];
       montrerAtelier();
     }
-    if (b.id === "vider") { atelier.decks[atelier.format] = {}; montrerAtelier(true); }
-    if (b.id === "completer") { atelier.decks[atelier.format] = Decks.completer(monDeck(), atelier.format); filtre = "deck"; $("recherche").value = ""; montrerAtelier(true); $("rayon").scrollTop = 0; }
+    if (b.id === "vider") { deckEdite().cartes = {}; montrerAtelier(true); }
+    if (b.id === "completer") { const x = deckEdite(); x.cartes = Decks.completer(x.cartes, x.format); filtre = "deck"; $("recherche").value = ""; montrerAtelier(true); $("rayon").scrollTop = 0; }
   });
-  $("recherche").addEventListener("input", () => montrerAtelier(true));
+  $("recherche").addEventListener("input", () => { montrerAtelier(true); $("rayon").scrollTop = 0; });
+  $("groupe").addEventListener("change", () => { groupe = $("groupe").value; regrouper(); montrerAtelier(true); $("rayon").scrollTop = 0; });
+  $("nomDeck").addEventListener("input", () => { deckEdite().nom = nettoyerNom($("nomDeck").value); garderDecks(); });
+  $("nomDeck").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("nomDeck").blur(); });
+  $("jouerDeck").addEventListener("click", () => {
+    atelier.joue = atelier.edite; garderDecks();
+    $("atelier").close(); $("decks").close();
+    ouvrirAccueil("preparer");
+  });
+
+  // Liste des decks : modifier, prêter aux bots, copier, supprimer.
+  function montrerDecks() {
+    $("rangs").innerHTML = atelier.decks.map((d) => {
+      const b = Decks.bilan(d.cartes), f = Decks.FORMATS[d.format], p = Decks.problemes(d.cartes, d.format), nom = sur(d.nom);
+      return `<div class="rang" data-deck="${sur(d.id)}"><button type="button" data-faire="editer"><b>${nom}</b><small>${f.nom}, ${b.cartes} carte${b.cartes > 1 ? "s" : ""}${f.budget ? `, ${b.cout} points` : ""}. ${p.join(", ") || "Prêt à jouer"}.</small></button>
+        <div><label><input type="checkbox" ${d.bots ? "checked" : ""} aria-label="Prêter ${nom} aux bots"> Bots</label><button type="button" data-faire="copier" aria-label="Copier ${nom}">Copier</button><button type="button" data-faire="supprimer" aria-label="Supprimer ${nom}" ${atelier.decks.length < 2 ? "disabled" : ""}>Supprimer</button></div></div>`;
+    }).join("");
+    $("remettre").hidden = Decks.modeles().every((m) => atelier.decks.some((d) => d.id === m.id));
+    garderDecks();
+  }
+  function editer(id) {
+    atelier.edite = id; filtre = Object.keys(deckEdite().cartes).length ? "deck" : "tout";
+    $("nomDeck").value = deckEdite().nom; $("recherche").value = "";
+    montrerAtelier(true);
+    $("atelier").showModal();
+    $("rayon").scrollTop = 0;
+  }
+  const ajouterDeck = (d) => { const x = { bots: false, format: "normal", cartes: {}, ...d, id: nouvelId() }; atelier.decks.push(x); return x; };
+  $("rangs").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-faire]"), id = b && b.closest("[data-deck]").dataset.deck, d = b && atelier.decks.find((x) => x.id === id);
+    if (!b) return;
+    if (b.dataset.faire === "editer") return editer(id);
+    if (b.dataset.faire === "copier") ajouterDeck({ ...d, nom: nettoyerNom(d.nom.slice(0, 16) + " (copie)"), cartes: { ...d.cartes }, bots: false });
+    // Deux appuis pour supprimer.
+    if (b.dataset.faire === "supprimer") {
+      if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Sûr ?"; return; }
+      atelier.decks = atelier.decks.filter((x) => x !== d);
+    }
+    montrerDecks();
+  });
+  $("rangs").addEventListener("change", (ev) => { const d = atelier.decks.find((x) => x.id === ev.target.closest("[data-deck]").dataset.deck); d.bots = ev.target.checked; garderDecks(); });
+  $("nouveauDeck").addEventListener("click", () => editer(ajouterDeck({ nom: "Nouveau deck" }).id));
+  $("remettre").addEventListener("click", () => { atelier.decks.push(...Decks.modeles().filter((m) => !atelier.decks.some((d) => d.id === m.id))); montrerDecks(); });
+  $("atelier").addEventListener("close", montrerDecks);
+  regrouper();
+
+  // Accueil : titre, cartes qui défilent, puis menu. Tant qu'il est affiché, la partie est en pause.
+  let affichee = null;
+  function defiler() {
+    const l = Object.keys(REPLIQUES).filter((k) => k !== affichee && !CARTES[k].jeton), id = l[Math.floor(Math.random() * l.length)], c = CARTES[id], sortante = $("defile").lastElementChild, el = document.createElement("div");
+    affichee = id;
+    el.className = "carte " + famille(c);
+    el.innerHTML = `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="stats">${statsHtml(c.atk, c.def)}</span>`;
+    $("dicton").textContent = `« ${REPLIQUES[id]} »`;
+    if (sortante && !calme) sortante.animate([{ transform: "none" }, { transform: "translateX(-110vw) rotate(-8deg)" }], { duration: 450, easing: "ease-in", fill: "forwards" }).finished.then(() => sortante.remove());
+    else if (sortante) sortante.remove();
+    $("defile").append(el);
+    if (!calme) el.animate([{ transform: "translateX(110vw) rotate(8deg)" }, { transform: "none" }], { duration: 550, delay: sortante ? 250 : 0, fill: "backwards", easing: "cubic-bezier(.2,.8,.3,1)" });
+  }
+  setInterval(() => { if (!$("accueil").hidden && !document.hidden && !document.querySelector("dialog[open]")) defiler(); }, calme ? 8000 : 4000);
+  // volet : "commencer" (écran titre), "menu" ou "preparer".
+  function ouvrirAccueil(volet = "commencer") {
+    ["resultat", "regles"].forEach((x) => $(x).open && $(x).close());
+    if (!affichee) defiler();
+    ["commencer", "menu", "preparer"].forEach((x) => ($(x).hidden = x !== volet));
+    $("accueil").classList.toggle("titre-seul", volet === "commencer");
+    document.querySelector("[data-menu=continuer]").hidden = !enCours || fini();
+    $("accueil").hidden = false; $("jeu").inert = $("chaine").inert = true;
+    if (volet === "preparer") montrerPreparer();
+    const b = volet === "commencer" ? $("commencer") : volet === "menu" ? $("menu").querySelector("button:not([hidden])") : $("preparer").querySelector("[type=submit]");
+    b.focus({ preventScroll: true });
+  }
+  function cacherAccueil() {
+    $("accueil").hidden = true; $("jeu").inert = $("chaine").inert = false;
+    const r = reprendre; reprendre = null;
+    if (r) r();
+  }
+  function montrerPreparer() {
+    const d = deckJoue(), manque = Decks.problemes(d.cartes, d.format), prets = atelier.decks.some((x) => x.bots && x.format === d.format && !Decks.problemes(x.cartes, x.format).length);
+    $("choixDeck").innerHTML = atelier.decks.map((x) => `<option value="${sur(x.id)}" ${x === d ? "selected" : ""}>${sur(x.nom)} (${Decks.FORMATS[x.format].nom})</option>`).join("");
+    $("choixBots").value = atelier.bots;
+    document.querySelectorAll("[data-adv]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.adv === atelier.nb - 1));
+    $("avis").textContent = [manque.length && (Decks.bilan(d.cartes).cartes < Decks.FORMATS[d.format].min ? "Ton deck est incomplet : il sera complété au hasard." : `Ton deck n'est pas jouable (${manque.join(", ")}) : il sera remplacé par un deck au hasard.`),
+      atelier.bots === "decks" && !prets && `Aucun deck prêté aux bots en ${Decks.FORMATS[d.format].nom} : ils joueront au hasard.`].filter(Boolean).join(" ");
+  }
+  $("commencer").addEventListener("click", () => ouvrirAccueil("menu"));
+  $("accueil").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-menu],[data-adv]");
+    if (!b) { if (!$("commencer").hidden) ouvrirAccueil("menu"); return; }
+    if (b.dataset.adv) { atelier.nb = +b.dataset.adv + 1; garderDecks(); return montrerPreparer(); }
+    ({
+      continuer: () => { cacherAccueil(); if (!lance) { lance = true; suite(""); } },
+      jeu: () => ouvrirAccueil("preparer"), retour: () => ouvrirAccueil("menu"),
+      decks: () => { montrerDecks(); $("decks").showModal(); }, regles: ouvrirRegles,
+    })[b.dataset.menu]();
+  });
+  $("choixDeck").addEventListener("change", () => { atelier.joue = $("choixDeck").value; garderDecks(); montrerPreparer(); });
+  $("choixBots").addEventListener("change", () => { atelier.bots = $("choixBots").value; garderDecks(); montrerPreparer(); });
+  $("preparer").addEventListener("submit", (ev) => { ev.preventDefault(); recommencer(atelier.nb); });
+  // Flèches haut et bas dans le menu, comme sur console. Échap revient en arrière.
+  $("accueil").addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && $("commencer").hidden) return ouvrirAccueil($("menu").hidden ? "menu" : "commencer");
+    const pas = { ArrowDown: 1, ArrowUp: -1 }[ev.key], l = [...$("menu").querySelectorAll("button:not([hidden])")];
+    if (!pas || $("menu").hidden) return;
+    ev.preventDefault();
+    l[(l.indexOf(document.activeElement) + pas + l.length) % l.length].focus();
+  });
+
+  // Menu et forfait, accessibles pendant la partie et pendant une réponse.
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-accueil]")) ouvrirAccueil("menu");
+    if (ev.target.closest("[data-forfait]") && !fini() && !$("forfait").open) $("forfait").showModal();
+  });
+  $("abandonner").addEventListener("click", () => {
+    $("forfait").close();
+    if (fini()) return;
+    // Tout ce qui était en cours s'arrête : la partie change de numéro.
+    partie++; choix = null; chaine = []; $("chaine").hidden = true; $("vitrine").classList.remove("vu");
+    if ($("cartes").open) $("cartes").close();
+    noter(MOI, "Tu abandonnes.");
+    e = Regles.abandonner(e, MOI).etat;
+    if (!compte) { compte = true; bilan.d++; }
+    sauver(); suite("");
+  });
 
   // Après un rechargement, la chaîne en attente se relit dans l'état.
   function reprendreChaine() { e.pile.forEach((maillon, i) => ajouterMaillon({ i, maillon }, e)); }
 
   function demarrer(d) {
     const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
-    chargerDecks((d && d.atelier) || lire(CLE_DECKS));
+    chargerDecks((d && d.atelier) || lire(CLE_DECKS) || lire(ANCIENS_DECKS));
     const s = d && d.version === 6 ? d : lire(CLE);
-    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; reprendreChaine(); return suite(""); }
+    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; enCours = true; reprendreChaine(); dessiner(); return ouvrirAccueil(); }
     // Anciennes règles : la partie ne se convertit pas, le bilan est gardé.
     const vieux = [d, ...ANCIENNES.map(lire)].find((x) => x && x.bilan);
     if (vieux) bilan = vieux.bilan;
+    // Une table toute prête derrière l'accueil ; la vraie partie se crée en la lançant.
     e = nouveau(2);
-    // Les règles s'ouvrent à la première visite ; le bot attend leur fermeture.
-    dessiner(); occupe = true;
-    $("regles").addEventListener("close", () => { if (occupe && partie === 0) { sauver(); suite(""); } }, { once: true });
-    ouvrirRegles();
+    dessiner(); ouvrirAccueil();
   }
   const chaud = window.claude && window.claude.hot;
   if (chaud && chaud.snapshot) chaud.snapshot(etatPage);

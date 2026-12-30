@@ -4,34 +4,34 @@
 
 | Carte | Niv. | Atk/Def | Effet |
 |---|---|---|---|
-| Faufileur | 3 | 2/1 | Peut attaquer un héros même s'il a des unités. |
-| Double lame | 4 | 3/2 | Attaque 2 fois par tour. |
-| Brute maladroite | 6 | 8/6 | N'inflige aucun dégât aux héros. |
-| Dragonnet | 2 | 1/1 | Ne peut pas être détruite au combat. |
-| Char blindé | 6 | 1/9 | Visible, elle empêche d'attaquer tes autres unités. Début de ton tour : ton héros perd 1 PV. |
-| Comète | 8 | 7/7 | Attaque dès le tour où elle arrive. Reste 1 tour. |
-| Fonceur | 4 | 4/1 | Attaque dès le tour où elle arrive. |
-| Tyran | 5 | 2/2 | +5 attaque et +5 défense si tu as une magie Continue active. |
-| Dévoreur d'âmes | 7 | 1/1 | +1 attaque et +1 défense par unité dans ton cimetière. |
-| Meute | 4 | 3/2 | +2 attaque par autre unité sur ton terrain. |
-| Increvable | 5 | 5/3 | Survit à sa première destruction. |
-| Artificier | 3 | 1/1 | Flip : détruit toutes les unités, les tiennes aussi. Flip : chaque adversaire perd 2 PV. |
-| Archiviste | 2 | 1/3 | Flip : ton cimetière retourne dans ta pioche, mélangée. Flip : pioche 1 carte. |
-| Tisseuse | 2 | 1/2 | Flip par une attaque : le tour de l'attaquant s'arrête. |
-| Dévaluateur | 2 | 1/1 | Flip : divise par 2 l'attaque et la défense de toutes les unités visibles, les tiennes aussi. |
-| Idole | 6 | 5/4 | Arrivée : prends le contrôle d'une unité adverse visible jusqu'à la fin du tour. |
-| Chiffonnier | 2 | 2/0 | Début de ton tour : reprends la dernière carte de ton cimetière. |
-| Meneur de foule | 5 | 3/5 | Début de ton tour : crée 1 Disciple (2/2) en défense. |
-| Gardien du fort | 6 | 1/7 | Arrivée : crée 2 Fauves (3/0) en défense. |
-| Dresseur | 4 | 3/3 | +1 attaque et +1 défense pour tes autres unités. |
-| Rival | 6 | 6/4 | Détruit une unité au combat : chaque adversaire perd 2 PV. |
-| Chasseur | 4 | 4/3 | Détruit une unité au combat : pioche 1 carte. |
-| Érudit | 3 | 2/2 | Mort : pioche 2 cartes. |
-| Gifleur | 2 | 2/2 | Arrivée : -3 attaque pour une unité adverse. |
-| Stratège | 3 | 2/4 | Visible, elle te permet de jouer tes magies depuis la main pendant le tour adverse. |
-| Revenante | 3 | 3/1 | Mort : revient dans la main de son propriétaire. |
-| Vieux mage | 5 | 3/8 | Aucun |
-| Bouffon | 5 | 5/2 | Peut attaquer un héros même s'il a des unités. Paie 2 PV pour attaquer. |
+| Lobbyiste de couloir | 3 | 2/1 | Peut attaquer un héros même s'il a des unités. |
+| Slasheur à deux jobs | 4 | 3/2 | Attaque 2 fois par tour. |
+| Mâle alpha certifié | 6 | 8/6 | N'inflige aucun dégât aux héros. |
+| Fils du patron | 2 | 1/1 | Ne peut pas être détruite au combat. |
+| SUV de sortie d'école | 4 | 1/9 | Visible, elle empêche d'attaquer tes autres unités. Début de ton tour : ton héros perd 1 PV. |
+| Coup d'un soir | 6 | 7/7 | Attaque dès le tour où elle arrive. Reste 1 tour. |
+| Livreur sans mutuelle | 4 | 4/1 | Attaque dès le tour où elle arrive. |
+| Tyran de copropriété | 5 | 2/2 | +5 attaque et +5 défense si tu as une magie Continue active. |
+| Actionnaire d'Ehpad | 7 | 1/1 | +1 attaque et +1 défense par unité dans ton cimetière. |
+| Meute de gros lâches | 4 | 3/2 | +2 attaque par autre unité sur ton terrain. |
+| Candidat mis en examen | 5 | 5/3 | Survit à sa première destruction. |
+| Kamikaze en CDD | 3 | 1/1 | Flip : détruit toutes les unités, les tiennes aussi. Flip : chaque adversaire perd 2 PV. |
+| Trieur de cadavres | 2 | 1/3 | Flip : ton cimetière retourne dans ta pioche, mélangée. Flip : pioche 1 carte. |
+| Tisseuse de réunions | 2 | 1/2 | Flip par une attaque : le tour de l'attaquant s'arrête. |
+| Juge aux divorces | 2 | 1/1 | Flip : divise par 2 l'attaque et la défense de toutes les unités visibles, les tiennes aussi. |
+| Idole à code promo | 6 | 5/4 | Arrivée : prends le contrôle d'une unité adverse visible jusqu'à la fin du tour. |
+| Chineur de cercueils | 2 | 2/0 | Début de ton tour : reprends la dernière carte de ton cimetière. |
+| Gourou pyramidal | 5 | 3/5 | Début de ton tour : crée 1 Sous-gourou (2/2) en défense. |
+| Parano en bunker | 6 | 1/7 | Arrivée : crée 2 Chihuahuas (3/0) en défense. |
+| Dresseur de lèche-culs | 4 | 3/3 | +1 attaque et +1 défense pour tes autres unités. |
+| Beau-frère compétitif | 6 | 6/4 | Détruit une unité au combat : chaque adversaire perd 2 PV. |
+| Chasseur de promeneurs | 4 | 4/3 | Détruit une unité au combat : pioche 1 carte. |
+| Génie enfin crevé | 3 | 2/2 | Mort : pioche 2 cartes. |
+| Thérapeute à mandales | 2 | 2/2 | Arrivée : -3 attaque pour une unité adverse. |
+| Stratège en slip | 3 | 2/4 | Visible, elle te permet de jouer tes magies depuis la main pendant le tour adverse. |
+| Ex en rechute | 3 | 3/1 | Mort : revient dans la main de son propriétaire. |
+| Mage payé à glander | 5 | 3/8 | Aucun |
+| Bouffon masochiste | 5 | 5/2 | Peut attaquer un héros même s'il a des unités. Paie 2 PV pour attaquer. |
 
 ## Magies
 

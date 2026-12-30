@@ -34,6 +34,9 @@ const Bot = (() => {
     s -= poids * somme(adv, (j) => 10 + somme(j.plateau, valeur) * 1.15 + j.main.length * 1.5 + j.magies.length * 1.7 + j.pv * 0.5);
     const terme = (j) => somme(j.magies.filter((m) => m.visible && C[m.carte] && (C[m.carte].effets || []).some((f) => f.fait === "gagne")), (m) => 8 + 6 * (3 - m.reste));
     s += terme(moi) - somme(adv, terme);
+    // Une trêve active ne vaut que ce qu'elle empêche.
+    const paix = (j) => j.magies.filter((m) => m.visible && C[m.carte] && C[m.carte].treve).length;
+    if (paix(moi) || adv.some(paix)) s += 0.35 * (somme(ennemis, (u) => u.atk) - somme(moi.plateau, (u) => u.atk)) - 1.7 * paix(moi) + 1.7 * poids * somme(adv, paix);
     if (moi.pv < 6) s -= (6 - moi.pv) * 1.2;
     // Risque au prochain tour adverse
     for (const u of moi.plateau) {

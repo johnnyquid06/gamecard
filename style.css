@@ -223,3 +223,69 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 #chaine .boutons button:has(small){padding:6px 12px;text-align:left;flex:1 1 150px}
 #chaine button.vignette{width:40px;height:40px}
 #chaine .passer{position:sticky;bottom:0;background:#fff}
+/* Vague magique : dorée si l'effet peut encore agir, grise et creuse s'il est passé. */
+.effet{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--sortFonce);color:var(--or);vertical-align:-5px}
+.effet.passe{background:none;color:#6b6663;box-shadow:inset 0 0 0 1px}
+.unite .effet{flex:none}.unite .stats span{min-width:0}.unite .stats .dessin{flex:0 1 auto;min-width:0}
+.unite.cachee .effet.passe,#regles .effet.passe{color:#b9aca6}
+@media(max-width:600px){.unite .effet{width:15px;height:15px}.unite .stats span{gap:1px}}
+/* Noms longs, jusqu'à 22 caractères : deux lignes, coupe propre, jamais de débordement. */
+.haut,.unite strong,#chaine .boutons button{overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}
+.unite strong{font-size:clamp(12px,3.4vw,16px);line-height:1.05;padding:2px 1px 0;border-bottom:3px solid var(--monstre);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.unite.cachee strong{border-color:transparent}
+.unite.def{height:clamp(104px,16.5vh,138px)}
+#chaine .boutons button{flex:1 1 140px}
+.ligne .cout{white-space:nowrap}
+@media(min-width:900px){.multi .adv .unite strong{font-size:13px}}
+@media(max-width:899px),(max-height:819px){#main .haut{font-size:13px;padding-inline:2px}}
+@media(max-width:600px){
+  .unite,.unite.def{height:clamp(96px,15vh,138px)}
+  .multi .unite strong{font-size:12px;line-height:1;white-space:normal;padding:1px 1px 0;border-bottom-width:1px;-webkit-line-clamp:1}
+}
+@media(max-width:600px) and (min-height:780px){
+  .multi .unite,.multi .unite.def{height:66px}
+  .multi .unite strong{-webkit-line-clamp:2}
+}
+#ficheCarte .replique{width:min(250px,72vw);margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--fond);color:#fff;font:italic 500 17px/1.25 Barlow,system-ui,sans-serif;text-align:center;overflow-wrap:anywhere}
+#options button.basique{background:#c3ccce;color:var(--encre)}
+#commandes button:disabled{opacity:.5;cursor:default}#commandes #avance:disabled{opacity:1}
+
+/* Accueil : écran titre, puis menu en fenêtre à double bord */
+#accueil{position:fixed;inset:0;z-index:6;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(170px,1fr) auto auto;justify-items:center;gap:12px;padding:max(16px,3dvh) 16px;background:linear-gradient(var(--fond) 0 52%,var(--table) 52%)}
+#accueil h1{margin:0;font-size:clamp(46px,13vw,92px);line-height:.95;text-align:center;color:var(--or);text-shadow:0 3px 0 var(--monstre),0 6px 0 var(--monstreFonce)}
+#defile{position:relative;width:100%;overflow-x:clip}
+#defile .carte{position:absolute;inset:0;margin:auto;height:min(100%,340px);width:auto;aspect-ratio:5/7;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 10px 26px #0007}
+#defile .haut{font-size:22px;text-align:center}#defile .art .dessin{width:min(130px,60%);height:auto;max-height:85%}
+#defile .stats{font-size:28px;padding:5px 10px}
+#dicton{margin:0;min-height:2.5em;max-width:34em;display:grid;place-items:center;text-align:center;font-style:italic;font-size:17px;line-height:1.25}
+#bas{width:min(420px,100%);min-height:64px;display:grid;align-items:center}
+#commencer{min-height:56px;font:700 24px/1 var(--titre);animation:clignoter 1.4s steps(2,jump-none) infinite}
+@keyframes clignoter{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#commencer{animation:none}}
+#menu,#preparer{background:#fff;color:var(--encre);border:4px solid var(--encre);border-radius:10px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--encre);padding:14px}
+#menu{display:grid}
+#menu button{min-height:46px;padding:0 12px 0 40px;text-align:left;font:700 25px/1 var(--titre);position:relative;border-radius:6px}
+#menu button:focus-visible{outline:0}
+#menu button:focus::before,#menu button:hover::before{content:"";position:absolute;left:14px;top:50%;translate:0 -50%;border:9px solid transparent;border-left:14px solid var(--monstre);border-right:0}
+#preparer{display:grid;gap:10px}
+#preparer label,#preparer .champ{display:grid;gap:4px;font-weight:600}
+select{width:100%;min-height:44px;padding:0 8px;border:2px solid #b9ced2;border-radius:8px;background:#fff;color:var(--encre);font:16px Barlow,system-ui,sans-serif}
+#preparer .boutons{margin:0}#preparer .fort{flex:1}
+#avis{margin:0;font-size:14px;font-weight:600;color:#8a2412}#avis:empty{display:none}
+select:focus-visible,input:focus-visible,#preparer button:focus-visible,dialog button:focus-visible{outline:3px solid var(--pv);outline-offset:2px}
+
+/* Liste des decks */
+.rang{border:2px solid #b9ced2;border-radius:10px;margin-bottom:10px;overflow:hidden}
+.rang>button{display:block;width:100%;padding:10px 12px;text-align:left}
+.rang b{display:block;font:700 23px/1.1 var(--titre);overflow-wrap:anywhere}.rang small{display:block;margin-top:3px;font:500 14px/1.25 Barlow,system-ui,sans-serif;color:#33494f}
+.rang>div{display:flex;gap:6px;padding:0 8px 8px}
+.rang>div>*{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;background:#dcebed;font:600 15px/1 Barlow,system-ui,sans-serif}
+.rang input{width:20px;height:20px;accent-color:var(--pv)}
+.rang [data-sur]{background:var(--rouge);color:#fff}.rang button:disabled{color:#5d7378;background:#eef3f4}
+#atelier h1{overflow:hidden}
+#nomDeck{width:100%;min-height:44px;padding:0 8px;border:2px solid #b9ced2;border-radius:8px;background:#fff;color:var(--encre);font:700 24px/1 var(--titre)}
+.outils{display:flex;gap:6px;margin-top:6px}.outils #recherche{flex:1;margin:0}.outils select{width:auto;flex:none}
+.groupe{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:baseline;margin:0 -14px;padding:7px 14px;background:var(--fond);color:#fff;font-size:19px}
+.groupe b{font:600 15px/1 var(--titre);color:var(--or)}.groupe small{font-size:14px;font-weight:500}
+/* Écran bas : le réglage de la partie prend la place de la carte. */
+@media(max-height:760px){#accueil:has(#preparer:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#preparer:not([hidden])) :is(#defile,#dicton){display:none}}

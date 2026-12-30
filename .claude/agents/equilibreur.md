@@ -7,6 +7,8 @@ Tu es l'expert de l'équilibrage de Duel de cartes. Lis CLAUDE.md, `cartes.js`, 
 
 - Mesure avant de conclure : `node tests/simuler.js [parties] [décalage] [réglages JSON]`. Le JSON remplace des valeurs de `REGLAGES` et accepte `joueurs` et `format`.
 - 400 parties, c'est du bruit : environ 5 points d'incertitude sur l'ordre de jeu, davantage par carte. Prends plusieurs milliers de parties pour conclure, et confirme sur un autre décalage.
+- Précise toujours le format mesuré. Avec `format`, les decks sont tirés au hasard sans graine : relancer la même commande donne d'autres decks.
+- Des decks au hasard ne disent rien des decks optimisés. Pour No limit, teste aussi des decks construits pour gagner vite.
 - Les bots ne jouent pas comme des humains. Une carte faible peut être une carte que le bot joue mal : lis `bot.js` avant d'accuser la carte.
 - Le taux de victoire d'une carte jouée est biaisé : une carte jouée quand on gagne déjà paraît forte.
 - `revive` affiche NaN car elle se déclenche seule : c'est normal.

@@ -8,6 +8,11 @@ assert.equal(PIOCHABLES.length, 101);
 Object.entries(C).forEach(([id, c]) => assert.deepEqual(Br.verifier(c), [], id));
 assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effets: [{ fait: "vol" }] }).length === 3);
 
+// Vague magique : [carte, cachée, brisé, a un effet, peut encore agir]
+[["veteran", 0, 0, false, false], ["sauveur", 0, 0, false, false], ["capitaine", 0, 0, true, false], ["archer", 1, 0, true, true], ["archer", 0, 0, true, false], ["bandit", 1, 0, true, true],
+ ["guerisseur", 0, 0, true, true], ["increvable", 0, 0, true, true], ["increvable", 0, 1, true, false], ["fonceur", 0, 0, true, false], ["comete", 0, 0, true, true], ["tyran", 0, 0, true, true], ["erudit", 0, 0, true, true],
+].forEach(([id, cachee, brise, a, b]) => assert.deepEqual([Br.aEffet(C[id]), Br.effetActif(C[id], { cachee: !!cachee, brise: !!brise })], [a, b], id));
+
 // Composition de deck : bornes, exemplaires, budget, et decks complétés au hasard.
 {
   const d = (n, x = 1) => Object.fromEntries(K.JOUABLES.slice(0, n).map((id) => [id, x]));
@@ -29,6 +34,30 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   assert(K.problemes(d(40), "normal")[0].includes("points en trop"));
   const l = K.liste(K.completer({}, "libre")), e = R.nouvellePartie(5, 0, 2, [l]);
   assert.deepEqual([...e.joueurs[0].main, ...e.joueurs[0].deck].sort(), [...l].sort());
+}
+
+// Decks de base, decks prêtés aux bots, recherche par mot-clé
+{
+  const m = K.modeles(); assert.equal(m.length, 3);
+  m.forEach((d) => assert.deepEqual(K.problemes(d.cartes, d.format), [], d.nom));
+  const p = K.pourBots(m, "normal", 3); assert.equal(new Set(p.map((x) => JSON.stringify(x))).size, 3);
+  assert.deepEqual(K.pourBots([{ ...m[0], bots: false }, m[1]], "normal", 2), [m[1].cartes, m[1].cartes]);
+  assert.deepEqual(K.problemes(K.pourBots(m, "libre", 1)[0], "libre"), []);
+  const pioche = ["eclaireur", "etude", "archiviste", "chasseur", "erudit", "pillage", "averse", "projecteurs", "donne", "cadeau"].sort();
+  ["pioche", "Piocher", "piochent", "pio"].forEach((t) => assert.deepEqual(K.chercher(t).sort(), pioche, t));
+  assert.deepEqual(K.chercher("flip pioche").sort(), ["archiviste", "eclaireur"]);
+  assert(K.chercher("détruire").includes("foudre") && !K.chercher("détruire").includes("dragonnet"));
+  assert.equal(K.chercher("").length, K.JOUABLES.length); assert.equal(K.chercher("zzz").length, 0);
+  Object.values(K.MOTSCLES).forEach((k) => assert(k.mots.every((x) => K.chercher(x).length), k.mots[0]));
+}
+
+// Forfait : à tout moment, malgré Revive express et une réponse en attente
+{
+  const e = R.nouvellePartie(5, 0); e.joueurs[0].main = ["revive"];
+  const a = R.abandonner(e, 0).etat; assert.equal(a.gagnant, 1); assert(a.joueurs[0].elimine); assert.equal(e.gagnant, null);
+  assert.equal(R.abandonner(e, 1).etat.gagnant, 0);
+  assert.equal(R.abandonner({ ...e, attente: 0 }, 0).etat.gagnant, 1);
+  const t = R.abandonner(R.nouvellePartie(5, 0, 3), 0).etat; assert.equal(t.gagnant, null); assert(t.joueurs[0].elimine);
 }
 
 // Règles ciblées (les héros y ont 20 PV, sauf mention contraire)
@@ -186,7 +215,7 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   // Spectre : seulement en spéciale, revient en main s'il a attaqué
   assert.throws(() => f(base(["spectre"], []), 0, J(0, ATK)));
   e = f(base(["spectre"], [], [u(80, "archer")]), 0, J(0, SPE)); assert.equal(f(e, 0, FIN).joueurs[0].plateau.length, 2);
-  e = f(f(f(e, 0, { type: "battle" }), 0, A("h1", e.joueurs[0].plateau[1].uid)), 0, FIN); assert.deepEqual(e.joueurs[0].main, ["spectre"]); assert.equal(e.joueurs[0].plateau.length, 1); assert.equal(e.joueurs[1].pv, 15);
+  e = f(f(f(e, 0, { type: "battle" }), 0, A("h1", e.joueurs[0].plateau[1].uid)), 0, FIN); assert.deepEqual(e.joueurs[0].main, ["spectre"]); assert.equal(e.joueurs[0].plateau.length, 1); assert.equal(e.joueurs[1].pv, 16);
   // Revive express : agit seule depuis la main, une fois
   e = base([], [], [u(80, "dragon"), u(81, "veteran")], [], "battle"); e.joueurs[1].pv = 3; e.joueurs[1].main = ["revive"]; e = f(e, 0, A("h1"));
   assert.equal(e.joueurs[1].pv, 1); assert.deepEqual(e.joueurs[1].cimetiere, ["revive"]); assert.equal(f(e, 0, A("h1", 81)).gagnant, 0);

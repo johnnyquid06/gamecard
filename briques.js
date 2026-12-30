@@ -166,6 +166,14 @@ const Briques = (() => {
     return r.join(" ");
   }
 
+  // Une unité a-t-elle un effet, au-delà de sa condition d'invocation ? Et peut-il encore agir ?
+  // Déjà passé : l'arrivée, le flip d'une unité visible, le bouclier brisé.
+  const aEffet = (c) => !!texte({ ...c, conditions: undefined });
+  function effetActif(c, u) {
+    const dure = ["aura", "bonusSi", "bonusPar", "duree", "retour", ...Object.keys(MOTS).filter((k) => k !== "rapide" && k !== "bouclier")];
+    return dure.some((k) => c[k]) || !!(c.bouclier && !u.brise) || (c.effets || []).some((f) => (f.quand || "arrivee").startsWith("flip") ? u.cachee : (f.quand || "arrivee") !== "arrivee");
+  }
+
   // reste : la magie reste sur la table, face visible, une fois jouée.
   const TYPES = {
     normale: { nom: "Normale", unite: true }, speciale: { nom: "Spéciale", unite: true },
@@ -208,6 +216,6 @@ const Briques = (() => {
     return f ? CIBLES[f.cible] : null;
   }
 
-  return { TYPES, COMPTES, MOTS, CONDITIONS, DECLENCHEURS, REPONSES, CIBLES, CHOIX, EFFETS, texte, verifier, cibleChoisie };
+  return { TYPES, COMPTES, MOTS, CONDITIONS, DECLENCHEURS, REPONSES, CIBLES, CHOIX, EFFETS, texte, aEffet, effetActif, verifier, cibleChoisie };
 })();
 if (typeof module !== "undefined") module.exports = Briques;

@@ -2,6 +2,7 @@
 // Un deck est un objet { carte: nombre d'exemplaires }.
 const Decks = (() => {
   const C = typeof CARTES !== "undefined" ? CARTES : require("./cartes.js");
+  const B = typeof Briques !== "undefined" ? Briques : require("./briques.js");
   // Tout le réglage des formats est ici. Sans budget : seuls le nombre de cartes et les exemplaires comptent.
   const FORMATS = {
     normal: { nom: "Normal", min: 30, max: 40, copies: 2, budget: 120 },
@@ -55,6 +56,51 @@ const Decks = (() => {
     }
     return deck;
   }
-  return { FORMATS, JOUABLES, estUnite, cout, liste, bilan, problemes, completer };
+
+  // Les decks de base, un par style de jeu. Format Normal.
+  const MODELES = [
+    { id: "base-attaque", nom: "Charge à la con", cartes: { fonceur: 2, faufileur: 2, doublelame: 2, cavalier: 2, duelliste: 2, bouffon: 2, increvable: 2, vengeur: 1, spectre: 1, recruteur: 1, epee: 2, lunette: 2, sang: 2, addition: 2, trait: 2, banniere: 1, etude: 1, foudre: 1 } },
+    { id: "base-defense", nom: "Revenez demain", cartes: { rempart: 2, argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 2, trait: 2, deviation: 1, contresort: 1, esquive: 1, stop: 1, foudre: 1, trounoir: 1, sang: 1 } },
+    { id: "base-horde", nom: "Secte et fils", cartes: { meneur: 2, meute: 2, capitaine: 2, dresseur: 2, gardien: 2, recruteur: 2, cavalier: 2, eclaireur: 1, revenante: 1, sauveur: 1, banniere: 2, sang: 2, trait: 2, renforts: 1, casting: 1, ambiance: 1, resurrection: 1, etude: 1, grigri: 1, bourrasque: 1 } },
+  ];
+  const modeles = () => MODELES.map((m) => ({ id: m.id, nom: m.nom, format: "normal", bots: true, cartes: { ...m.cartes } }));
+  // Un deck par bot, parmi ceux que le joueur leur prête, dans son format et prêts à jouer. Sans deck prêté : au hasard.
+  function pourBots(decks, format, nb, alea = Math.random) {
+    const l = decks.filter((d) => d.bots && d.format === format && !problemes(d.cartes, format).length).map((d) => [alea(), d.cartes]).sort((a, b) => a[0] - b[0]);
+    return Array.from({ length: nb }, (_, i) => (l.length ? l[i % l.length][1] : completer({}, format, alea)));
+  }
+
+  // Recherche. Un mot-clé trouve les cartes qui font la chose, pas celles dont le texte contient le mot par hasard.
+  const effets = (c, test) => (c.effets || []).some(test);
+  const fait = (...l) => (c) => effets(c, (f) => l.includes(f.fait));
+  const bonus = (c, signe) => effets(c, (f) => ["attaque", "defense"].includes(f.fait) && f.n * signe > 0) || (c.aura && ((c.aura.atk || 0) * signe > 0 || (c.aura.def || 0) * signe > 0));
+  const contreAutrui = (f) => ["adversaire", "adversaires"].includes(f.cible);
+  const MOTSCLES = {
+    pioche: { mots: ["pioche", "piocher"], test: (c) => effets(c, (f) => f.fait === "pille" || (f.fait === "pioche" && !contreAutrui(f))) },
+    soin: { mots: ["soin", "soigner", "guerir", "recupere"], test: (c) => effets(c, (f) => f.fait === "soin" && !contreAutrui(f)) },
+    "dégâts": { mots: ["degats", "blesser", "bruler"], test: (c) => effets(c, (f) => f.fait === "degats" && ["adversaires", "tous"].includes(f.cible)) },
+    destruction: { mots: ["destruction", "detruire", "detruit", "tuer"], test: fait("detruire") },
+    "contrôle": { mots: ["controle", "controler", "voler", "vol"], test: fait("controle", "emprunte") },
+    invocation: { mots: ["invocation", "invoquer", "invoque"], test: fait("normales", "ressuscite", "appelle", "jeton") },
+    flip: { mots: ["flip"], test: (c) => effets(c, (f) => (f.quand || "").startsWith("flip")) },
+    "cimetière": { mots: ["cimetiere", "ressusciter"], test: (c) => fait("ressuscite", "repeche", "recycle", "fouille", "revient")(c) || (c.bonusPar || {}).quoi === "cimetiere" },
+    "défausse": { mots: ["defausse", "defausser"], test: fait("defausse") },
+    protection: { mots: ["protection", "proteger", "protege"], test: (c) => c.garde || c.bouclier || c.intuable || c.armure || c.treve || (c.bonus && c.bonus.protege) || (c.repondA === "attaque" && fait("annule", "devie", "renvoie", "meteo")(c)) },
+    annuler: { mots: ["annuler", "annule", "stopper"], test: fait("annule", "finTour", "finBattle") },
+    renfort: { mots: ["renfort", "renforcer", "bonus"], test: (c) => bonus(c, 1) || c.bonus || c.bonusSi || c.bonusPar },
+    affaiblir: { mots: ["affaiblir", "malus"], test: (c) => bonus(c, -1) || fait("moitie", "fixe")(c) },
+    antimagie: { mots: ["antimagie"], test: (c) => effets(c, (f) => ["magie", "magiesAdverses", "toutesMagies"].includes(f.cible)) || c.repondA === "magie" || c.taxe },
+    direct: { mots: ["direct"], test: (c) => c.direct },
+    rapide: { mots: ["rapide"], test: (c) => c.rapide || c.type === "speciale" },
+  };
+  const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
+  const racine = (m) => m.replace(/(ent|er|es|e|s)$/, "");
+  const textes = Object.fromEntries(JOUABLES.map((id) => [id, { nom: simple(C[id].nom), texte: simple(B.TYPES[C[id].type].nom + " " + B.texte(C[id])) }]));
+  // Rend les cartes qui répondent à tous les mots de la saisie.
+  function chercher(saisie) {
+    const mots = simple(saisie).split(/[\s,]+/).filter(Boolean).map((m) => ({ m, cles: Object.values(MOTSCLES).filter((k) => m.length > 2 && k.mots.some((x) => x.startsWith(m) || racine(x) === racine(m))) }));
+    return JOUABLES.filter((id) => mots.every(({ m, cles }) => textes[id].nom.includes(m) || (cles.length ? cles.some((k) => k.test(C[id])) : textes[id].texte.includes(m))));
+  }
+  return { FORMATS, JOUABLES, MOTSCLES, estUnite, cout, liste, bilan, problemes, completer, modeles, pourBots, chercher };
 })();
 if (typeof module !== "undefined") module.exports = Decks;
