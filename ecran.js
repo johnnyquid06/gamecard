@@ -149,13 +149,13 @@
       const { u } = Regles.chercher(e, a.uid);
       return (u.cachee ? "Révéler en " : "Passer en ") + (u.mode === "atk" ? "défense" : "attaque");
     }
-    return { jouer: "Jouer", poser: "Poser face cachée", activer: "Activer", attaquer: "Attaquer" }[a.type];
+    return { pouvoir: "Pouvoir", jouer: "Jouer", poser: "Poser face cachée", activer: "Activer", attaquer: "Attaquer" }[a.type];
   }
 
   const unite = (c) => Briques.TYPES[c.type].unite;
   const detail = (c) => Briques.texte(c) || "Sans effet.";
   // Le même texte, vu depuis le joueur j : « tes unités » d'un bot devient « ses unités ».
-  const detailDe = (j, c) => (j === MOI ? detail(c) : detail(c).replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("et toi aucune", "et lui aucune"));
+  const detailDe = (j, c, texte = detail(c)) => (j === MOI ? texte : texte.replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("et toi aucune", "et lui aucune"));
   // Nom d'une cible tel que le joueur a le droit de le connaître.
   function nomCible(c, etat = e) {
     if (typeof c === "string") return +c.slice(1) === MOI ? "ton héros" : e.joueurs.length === 2 ? "le héros du bot" : "le héros de " + nomJoueur(+c.slice(1));
@@ -275,9 +275,9 @@
       const cl = ["unite", u.mode, u.cachee && "cachee",
         choix && choix.src === src ? "choisie" : viser.has(src) ? "cible" : enJeu.has(src) ? "evenement" : agit ? "active" : "",
         n === MOI && e.actif === MOI && e.phase === "battle" && u.mode === "atk" && !u.prete && !u.cachee && "fatiguee"].filter(Boolean).join(" ");
-      const etat = [u.cachee && "Cachée", c && c.bouclier && !u.brise && "Bouclier", u.mode === "def" ? "Défense" : "Attaque", u.reste && `${u.reste} tour${u.reste > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+      const etat = [u.cachee && "Cachée", agit && pos.some((a) => a.type === "pouvoir" && a.uid === u.uid) && "Pouvoir", c && c.bouclier && !u.brise && "Bouclier", u.mode === "def" ? "Défense" : "Attaque", u.reste && `${u.reste} tour${u.reste > 1 ? "s" : ""}`].filter(Boolean).join(", ");
       const portes = equipements.filter((m) => m.porteur === u.uid).map((m) => CARTES[m.carte].nom), porte = portes.join(", ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dos("monstre")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.split(", ").filter((x) => x !== "Attaque").join(", ") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${portes.length > 1 ? portes.length + " équipements" : porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dos("monstre")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.split(", ").filter((x) => x !== "Attaque" && !(x === "Pouvoir" && u.mode === "def")).join(", ") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${portes.length > 1 ? portes.length + " équipements" : porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
     }).join("");
   }
 
@@ -331,14 +331,14 @@
   const peutAttaquer = () => Regles.actionsPossibles(Regles.appliquer(e, MOI, { type: "battle" }).etat, MOI).some((a) => a.type === "attaquer");
 
   // Écran de chaîne : les maillons dans l'ordre où ils ont été joués, et leur sort pendant la résolution.
-  const VERBES = { attaque: "attaque avec", invocation: "invoque", magie: "joue", equipement: "joue" }, VERBES_TOI = { attaque: "attaques avec", invocation: "invoques", magie: "joues", equipement: "joues" };
+  const VERBES = { pouvoir: "utilise le pouvoir de", attaque: "attaque avec", invocation: "invoque", magie: "joue", equipement: "joue" }, VERBES_TOI = { pouvoir: "utilises le pouvoir de", attaque: "attaques avec", invocation: "invoques", magie: "joues", equipement: "joues" };
   const ajouterMaillon = (x, etat) => {
     const c = CARTES[x.maillon.carte], m = x.maillon;
     if (x.i === 0) chaine = [];
     chaine.push({
       j: m.j, t: m.t, c, sort: "",
       titre: `${m.j === MOI ? "Tu " + VERBES_TOI[m.t] : leJoueur(m.j) + " " + VERBES[m.t]} ${c.nom}${m.cible !== undefined ? ", cible : " + nomCible(m.cible, m.t === "invocation" ? etat : e) : ""}${m.choisie ? ", choix : " + (m.cachee && m.j !== MOI ? "une unité cachée" : nomChoix(m.choisie)) : ""}`,
-      texte: m.t === "attaque" ? "" : (unite(c) ? `Attaque ${c.atk}, défense ${c.def}. ` : "") + detailDe(m.j, c),
+      texte: m.t === "attaque" ? "" : m.t === "pouvoir" ? detailDe(m.j, c, Briques.pouvoir(c)) : (unite(c) ? `Attaque ${c.atk}, défense ${c.def}. ` : "") + detailDe(m.j, c),
     });
   };
   function montrerChaine(encours, bas) {
@@ -447,7 +447,7 @@
       if (x.t === "resout" && !x.annule) {
         const m = pile[x.i];
         if (!m || m.t === "attaque" || (m.t === "invocation" && !quands(m.carte).includes("arrivee"))) return;
-        r.push({ id: m.carte, j: m.j, effet: m.t === "invocation", de: ["u" + m.uid, "p" + m.uid], vers: vises(m.carte, m, ["arrivee"], pile[x.i - 1]) });
+        r.push({ id: m.carte, j: m.j, effet: ["invocation", "pouvoir"].includes(m.t), de: ["u" + m.uid, "p" + m.uid], vers: vises(m.carte, m, [m.t === "pouvoir" ? "pouvoir" : "arrivee"], pile[x.i - 1]) });
       }
       if (x.t === "flip" && quands(x.carte).some((q) => q.startsWith("flip"))) {
         const vu = !!assaut && assaut.cible === x.uid;
@@ -530,6 +530,7 @@
       else if (un("cachee")) conter(`${qui} pose une unité cachée en ${action.mode === "atk" ? "attaque" : "défense"}.`);
       else if (un("pose")) conter(`${qui} pose une magie.`);
       else if (action.type === "battle") conter(`${qui} passe en Battle.`);
+      else if (action.type === "pouvoir") { const id = un("empile").maillon.carte; conter(`${qui} utilise le pouvoir de ${CARTES[id].nom}. ${detailDe(n, CARTES[id], Briques.pouvoir(CARTES[id]))}`); dit = ""; }
       else if (action.type === "position") conter(`${qui} change la position : ${nomUnite(action.uid)}.`);
       if (c || action.type === "battle") dit = "";
       if (c && unite(c)) await montrer(n, c, RYTHME.carte, agitA(c, "arrivee"), action.speciale);
@@ -539,11 +540,12 @@
       if (joue) noter(n, `Tu ${action.type === "repondre" ? "réponds avec" : unite(CARTES[joue.carte]) ? "invoques" : "joues"} ${CARTES[joue.carte].nom}.`);
       else if (un("cachee")) noter(n, "Tu poses une unité cachée.");
       else if (un("pose")) noter(n, "Tu poses une magie.");
+      else if (action.type === "pouvoir") noter(n, `Tu utilises le pouvoir de ${CARTES[un("empile").maillon.carte].nom}.`);
     }
     let annule = null;
     for (const suite of suites) {
       suite.filter((x) => x.t === "empile").forEach((x) => ajouterMaillon(x, etat));
-      const visible = chaine.some((m) => m.t === "magie" || m.t === "equipement") && (chaine.length > 1 || chaine[0].j !== MOI), sorts = suite.filter((x) => x.t === "resout");
+      const visible = chaine.some((m) => ["magie", "equipement", "pouvoir"].includes(m.t)) && (chaine.length > 1 || chaine[0].j !== MOI), sorts = suite.filter((x) => x.t === "resout");
       sorts.forEach((x) => { if (x.annule && x.i === 0) annule = chaine[0]; });
       // Résolution de la chaîne, maillon par maillon, en partant du dernier.
       if (sorts.length && visible) {
@@ -638,7 +640,7 @@
       if (x.t === "echange") texte.push(`${x.zone === "main" ? "Mains" : "Pioches"} échangées : ${nomJoueur(x.j)} et ${nomJoueur(x.avec)}.`);
       if (x.t === "invoque") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
     });
-    if (annule) texte.push(annule.t === "attaque" ? "Attaque annulée." : annule.t === "equipement" ? "Équipement annulé." : "Magie annulée.");
+    if (annule) texte.push(annule.t === "attaque" ? "Attaque annulée." : annule.t === "pouvoir" ? "Pouvoir annulé." : annule.t === "equipement" ? "Équipement annulé." : "Magie annulée.");
     if (morts.length) texte.push(`Détruit : ${morts.join(", ")}.`);
     if (magies.length) texte.push(`Perdu : ${magies.join(", ")}.`);
     if (evenements.some((x) => x.t === "fatigue" && x.j === MOI)) texte.push("Ton deck est vide.");
@@ -685,15 +687,15 @@
       occupe = false; dessiner(); dire("À toi de répondre, ou de laisser passer.");
       return demanderReponse();
     }
-    // Plus aucune attaque : le tour se termine seul.
-    if (e.phase === "battle" && !Regles.actionsPossibles(e, MOI).some((a) => a.type === "attaquer")) {
+    // Plus aucune attaque ni aucun pouvoir : le tour se termine seul.
+    if (e.phase === "battle" && !Regles.actionsPossibles(e, MOI).some((a) => ["attaquer", "pouvoir"].includes(a.type))) {
       occupe = true; dessiner(); dire(message || "Plus d'attaque possible.");
       (message && !passe ? lire : attendre)(message ? RYTHME.message : RYTHME.finTour).then(() => { if (jeton === partie) jouer(MOI, { type: "fin" }); });
       return;
     }
     occupe = false; dessiner();
     const pret = $("avance").classList.contains("pret");
-    const aide = e.phase === "battle" ? "Choisis une unité, puis sa cible." : !pret ? "Joue tes cartes entourées de jaune." : $("avance").dataset.vers === "battle" ? "Passe en Battle pour attaquer." : e.tour === 1 ? "Pas de Battle au premier tour : touche Stop." : "Plus rien à jouer : touche Stop.";
+    const aide = e.phase === "battle" ? (possibles().some((a) => a.type === "attaquer") ? "Choisis une unité, puis sa cible." : "Plus d'attaque. Utilise un pouvoir, ou touche Stop.") : !pret ? "Joue tes cartes entourées de jaune." : $("avance").dataset.vers === "battle" ? "Passe en Battle pour attaquer." : e.tour === 1 ? "Pas de Battle au premier tour : touche Stop." : "Plus rien à jouer : touche Stop.";
     dire([message, message && !pret ? "" : aide].filter(Boolean).join(" "));
   }
 
@@ -838,6 +840,7 @@
     $("cimetiere").scrollTop = 0;
   }
   $("rejouer").addEventListener("click", () => recommencer(e.joueurs.length));
+  $("nbCartes").textContent = Decks.JOUABLES.length;
   $("liste").innerHTML = Object.values(CARTES).filter((c) => !c.jeton).map((c) => `<div><span class="vignette ${famille(c)}">${image(c)}</span><span><b>${c.nom}</b><span class="genre ${c.type}">${nomType(c)}</span></span><span>${unite(c) ? `Niveau ${c.niveau}, attaque ${c.atk}, défense ${c.def}. ` : ""}${detail(c)}</span></div>`).join("");
 
   // Atelier : une ligne par carte, créée une fois ; seuls les nombres changent ensuite, pour ne pas perdre le défilement.

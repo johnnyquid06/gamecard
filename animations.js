@@ -58,6 +58,9 @@ const ANIM_CARTES = {
   mage:        ["tir", { couleur: "magie", nombre: 3, taille: 2, forme: "zzz" }],
   bouffon:     ["coup", { couleur: "rose", nombre: 2, taille: 1.2 }],
   vibecoder:   ["tampon", { couleur: "vert", taille: 2, mot: "BUG" }],
+  saboteur:    ["coup", { couleur: "gris", nombre: 2 }],
+  indic:       ["tir", { couleur: "gris", nombre: 3, taille: 2, forme: "bulle" }],
+  entremetteur: ["coup", { couleur: "rose", taille: 1.3 }],
   disciple:    ["tir", { couleur: "or", nombre: 2, taille: 1.5, forme: "piece" }],
   fauve:       ["griffe", { couleur: "sang", nombre: 3, taille: 0.7 }],
 
@@ -140,6 +143,9 @@ const ANIM_EFFETS = {
   chasseur:    ["pluie", { couleur: "vert", nombre: 4, taille: 2, forme: "carte" }],
   erudit:      ["pluie", { couleur: "or", nombre: 9, taille: 1.5, forme: "piece" }],
   gifleur:     ["tir", { couleur: "feu", nombre: 1, taille: 5, forme: "gant" }],
+  saboteur:    ["tampon", { couleur: "gris", taille: 1.6, mot: "FISSURE" }],
+  indic:       ["projecteurs", { couleur: "or" }],
+  entremetteur: ["aura", { couleur: "rose", nombre: 8, taille: 2, forme: "billet" }],
   revenante:   ["aura", { couleur: "rose", nombre: 7, taille: 2, forme: "coeur" }],
 };
 

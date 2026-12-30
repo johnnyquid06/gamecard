@@ -2,8 +2,8 @@
 // L'état est du JSON pur. Tout changement passe par appliquer(etat, joueur, action).
 // Tour : pioche (automatique), strat, battle, stop.
 // Strat  : {type:"jouer", index, mode?, cachee?, speciale?, cible?} | {type:"poser", index} | {type:"activer", uid, cible?}
-//          {type:"position", uid} | {type:"battle"} | {type:"fin"}
-// Battle : {type:"attaquer", uid, cible} | {type:"fin"}
+//          {type:"position", uid} | {type:"pouvoir", uid, cible?} | {type:"battle"} | {type:"fin"}
+// Battle : {type:"attaquer", uid, cible} | {type:"pouvoir", uid, cible?} | {type:"fin"}
 // En réponse : {type:"repondre", uid (magie posée) ou index (main, pendant son tour), cible?} | {type:"passer"}
 // Une magie qui fait choisir une carte (cimetière, pioche) ajoute carte: "joueur:carte" et mode, cachee?.
 // mode : "atk" ou "def". cible : "h0" à "h3" pour un héros, ou le uid d'une unité ou d'une magie.
@@ -64,7 +64,7 @@ const Regles = (() => {
     e.finForcee = false;
     j.normales = 1;
     j.magieJouee = false;
-    j.plateau.forEach((u) => { u.prete = true; u.bouge = false; u.attaques = 0; });
+    j.plateau.forEach((u) => { u.prete = true; u.bouge = false; u.attaques = 0; u.pouvoir = false; });
     e.meteo = null;
     ev.push({ t: "tour", j: n });
     piocher(e, n, 1, ev);
@@ -86,7 +86,7 @@ const Regles = (() => {
     moi.magies.filter((m) => m.visible && m.reste && --m.reste === 0).forEach((m) => { declencher(e, { j: n, uid: m.uid }, m.carte, "terme", null, ev); retirerMagie(e, { j: n, u: m }, ev); });
     e.joueurs.forEach((j) => j.plateau.forEach((u) => { delete u.tmp; }));
     nettoyer(e, ev);
-    moi.plateau.filter((u) => u.aAttaque && C[u.carte].retour).forEach((u) => {
+    moi.plateau.filter((u) => u.aAttaque && (C[u.carte] || {}).retour).forEach((u) => {
       const p = u.proprio ?? n, j = e.joueurs[p];
       moi.plateau = moi.plateau.filter((x) => x !== u);
       if (j.elimine || C[u.carte].jeton) return;
@@ -297,6 +297,7 @@ const Regles = (() => {
         r.u.proprio = r.u.proprio ?? r.j;
         r.u.prete = true;
         r.u.attaques = 0;
+        r.u.pouvoir = false;
         if (emprunt) r.u.rendre = r.u.rendre ?? r.j;
         else delete r.u.rendre;
         moi.plateau.push(r.u);
@@ -344,7 +345,7 @@ const Regles = (() => {
   }
 
   const aQui = (e) => (e.attente !== null ? e.attente : e.actif);
-  const ciblesDe = (e, n, c) => { const t = B.cibleChoisie(c); return t && t.liste(e, n, REGLAGES.plateauMax); };
+  const ciblesDe = (e, n, c, quand) => { const t = B.cibleChoisie(c, quand); return t && t.liste(e, n, REGLAGES.plateauMax); };
   const conditions = (e, n, c) => Object.entries(c.conditions || {}).every(([k, v]) => B.CONDITIONS[k].test(e, n, v));
   const repond = (e, n, c, x) => (c.repondA === "action" ? e.actif !== n && x.j === e.actif : c.repondA === x.t);
   // Les deux façons d'invoquer une unité.
@@ -385,6 +386,14 @@ const Regles = (() => {
     if (enSpeciale(e, n, c) || enNormale(e, n, c)) return null;
     return c.exclusive || (c.type === "normale" && moi.normales > 0) ? "condition" : c.type === "speciale" ? "speciale" : "normale";
   }
+
+  // Pouvoirs activables : une action par unité, ou par cible. Sans cible possible, ou sans les PV pour payer, le pouvoir n'est pas proposé.
+  const pouvoirs = (e, n) => e.joueurs[n].plateau.filter((u) => !u.cachee && !u.pouvoir).flatMap((u) => {
+    const c = C[u.carte] || {};
+    if (!(c.effets || []).some((f) => f.quand === "pouvoir") || e.joueurs[n].pv <= (c.prixPouvoir || 0)) return [];
+    const l = ciblesDe(e, n, c, "pouvoir"), a = { type: "pouvoir", uid: u.uid };
+    return l ? l.map((cible) => ({ ...a, cible })) : [a];
+  });
 
   function actionsPossibles(e, n) {
     if (e.gagnant !== null || aQui(e) !== n) return [];
@@ -434,7 +443,7 @@ const Regles = (() => {
         if (!(c.prixAttaque >= moi.pv)) ciblesDe(c).forEach((cible) => r.push({ type: "attaquer", uid: u.uid, cible }));
       });
     }
-    r.push({ type: "fin" });
+    r.push(...pouvoirs(e, n), { type: "fin" });
     return r;
   }
 
@@ -463,7 +472,7 @@ const Regles = (() => {
       ev.push({ t: "resout", i: e.pile.length, annule: !!x.annule });
       if (!x.annule) {
         if (x.t === "attaque") resoudreAttaque(e, x, ev);
-        else declencher(e, x, x.carte, "arrivee", e.pile[e.pile.length - 1], ev);
+        else declencher(e, x, x.carte, x.t === "pouvoir" ? "pouvoir" : "arrivee", e.pile[e.pile.length - 1], ev);
       }
       if (["magie", "equipement"].includes(x.t) && (x.annule || !B.reste(C[x.carte]) || !installer(e, x))) enterrer(e, x, x.j);
       // Le flip de l'attaquant a lieu après le combat, même si l'attaque est annulée.
@@ -527,7 +536,9 @@ const Regles = (() => {
     const l = (C[u.carte] || {}).loterie;
     if (!l) return u.atk;
     let k = l.length >> 1;
-    if (e.hasard !== undefined) { const [x, suite] = tirage(e.hasard); e.hasard = suite; k = Math.floor(x * l.length); }
+    // Un bot prudent suppose le pire pour celui qui attaque.
+    if (e.sort === "pire") k = l.indexOf(j === e.actif ? Math.max(...l) : Math.min(...l));
+    else if (e.hasard !== undefined) { const [x, suite] = tirage(e.hasard); e.hasard = suite; k = Math.floor(x * l.length); }
     const n = Math.ceil(u.atk / l[k]);
     ev.push({ t: "loterie", j, uid: u.uid, carte: u.carte, par: l[k], force: n });
     return n;
@@ -602,6 +613,11 @@ const Regles = (() => {
       u.bouge = true;
       u.mode = u.mode === "atk" ? "def" : "atk";
       if (retourner(u, n, ev)) { declencher(e, { j: n, uid: u.uid }, u.carte, "flip", null, ev); nettoyer(e, ev); }
+    } else if (action.type === "pouvoir") {
+      const { u } = chercher(e, action.uid);
+      u.pouvoir = true;
+      if (C[u.carte].prixPouvoir) blesser(e, n, C[u.carte].prixPouvoir, ev, true);
+      empiler(e, { t: "pouvoir", j: n, carte: u.carte, uid: u.uid, cible: action.cible }, ev);
     } else if (action.type === "passer") demander(e, ev);
     else if (action.type === "battle") e.phase = "battle";
     else if (action.type === "attaquer") {

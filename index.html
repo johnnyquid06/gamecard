@@ -66,6 +66,7 @@
     <li>Spéciale uniquement (rare) : jamais en invocation normale.</li>
     <li>Position : en Strat, chaque unité déjà en jeu peut en changer 1 fois. Une unité cachée est alors révélée.</li>
     <li>Flip : effet quand une unité cachée est révélée.</li>
+    <li>Pouvoir : effet que tu actives toi-même, 1 fois par tour, pendant ton tour, en Strat ou en Battle. L'unité doit être visible. Elle peut attaquer quand même. L'adversaire peut répondre.</li>
     <li><svg class="effet" aria-hidden="true"><use href="#i-vague"/></svg> Vague dorée : l'effet de cette unité peut encore agir. <svg class="effet passe" aria-hidden="true"><use href="#i-vague"/></svg> Vague grise : il est passé. Sans vague : aucun effet.</li>
   </ul>
   <h2 class="titre sort">Magies : cartes violettes, en arche</h2>
@@ -88,7 +89,7 @@
     <tr><th>Attaque contre attaque</th><td>Le plus faible est détruit et son joueur perd la différence en PV. Égalité : les deux sont détruits.</td></tr>
     <tr><th>Attaque contre défense</th><td>Attaque plus forte : l'unité est détruite, sans perte de PV. Égalité : rien. Attaque plus faible : l'attaquant perd la différence en PV.</td></tr>
   </table>
-  <details><summary>Les 101 cartes</summary><div id="liste"></div><p class="credit">Illustrations : <a href="https://game-icons.net">game-icons.net</a> (Lorc, Delapouite et autres), licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>.</p></details>
+  <details><summary>Les <span id="nbCartes"></span> cartes</summary><div id="liste"></div><p class="credit">Illustrations : <a href="https://game-icons.net">game-icons.net</a> (Lorc, Delapouite et autres), licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>.</p></details>
   <div class="boutons"><button type="button" class="fort" data-fermer>Fermer</button></div>
 </dialog>
 <dialog id="decks" aria-labelledby="titreDecks">
@@ -153,16 +154,16 @@
   <img id="pyramide" src="icone.svg" alt="" width="144" height="144"><h1 id="titreFin"></h1><p id="bilan"></p>
   <div class="boutons"><button id="rejouer" type="button" class="fort">Rejouer</button><button type="button" data-accueil>Menu</button></div>
 </dialog>
-<script src="briques.js?v=f4b25fae"></script>
-<script src="cartes.js?v=28ba7329"></script>
-<script src="decks.js?v=8e480d00"></script>
+<script src="briques.js?v=9abd8964"></script>
+<script src="cartes.js?v=e2e43237"></script>
+<script src="decks.js?v=f1426cc7"></script>
 <script src="icones.js?v=05c22402"></script>
-<script src="sprites.js?v=237c4350"></script>
-<script src="repliques.js?v=17025d2b"></script>
-<script src="regles.js?v=c451b2fc"></script>
-<script src="bot.js?v=e806d57d"></script>
-<script src="animations.js?v=9b2d706b"></script>
-<script src="ecran.js?v=9fa71486"></script>
-<script src="collection.js?v=497cd981"></script>
+<script src="sprites.js?v=f6b75523"></script>
+<script src="repliques.js?v=c7841689"></script>
+<script src="regles.js?v=f9c6a12a"></script>
+<script src="bot.js?v=57629348"></script>
+<script src="animations.js?v=ce9ff66f"></script>
+<script src="ecran.js?v=154e198e"></script>
+<script src="collection.js?v=4e941c1e"></script>
 </body>
 </html>

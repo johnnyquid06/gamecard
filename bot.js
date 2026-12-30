@@ -25,7 +25,8 @@ const Bot = (() => {
     return v;
   }
 
-  function note(e, n) {
+  // naif : ne pense pas à ce que l'adversaire fera ensuite (niveau 1).
+  function note(e, n, naif) {
     if (e.gagnant !== null) return e.gagnant === n ? 1e6 : -1e6;
     const moi = e.joueurs[n];
     if (moi.elimine) return -1e6;
@@ -41,6 +42,7 @@ const Bot = (() => {
     const paix = (j) => j.magies.filter((m) => m.visible && C[m.carte] && C[m.carte].treve).length;
     if (paix(moi) || adv.some(paix)) s += 0.35 * (somme(ennemis, (u) => u.atk) - somme(moi.plateau, (u) => u.atk)) - 1.7 * paix(moi) + 1.7 * poids * somme(adv, paix);
     if (moi.pv < 6) s -= (6 - moi.pv) * 1.2;
+    if (naif) return s;
     // Risque au prochain tour adverse
     for (const u of moi.plateau) {
       if (u.mode === "atk" && u.atk < force) s -= valeur(u) * 0.45 + (force - u.atk) * 0.35;
@@ -78,7 +80,70 @@ const Bot = (() => {
     return max;
   }
 
-  function choisir(vueBrute, n) {
+  // Une attaque après l'autre, cherche à éliminer un adversaire pendant ce Battle, avec les tirages les plus défavorables.
+  // Rend la première attaque à lancer, ou null. budget : nombre de situations à essayer.
+  const vivants = (e, n) => R.autres(e, n).length;
+  function assautFatal(e, n, budget = { reste: 150 }) {
+    const l = R.actionsPossibles(e, n).filter((x) => x.type === "attaquer").sort((x, y) => (typeof y.cible === "string") - (typeof x.cible === "string"));
+    for (const x of l) {
+      if (budget.reste-- <= 0) return null;
+      const s = R.appliquer(e, n, x).etat;
+      if (s.joueurs[n].elimine) continue;
+      if (s.gagnant === n || vivants(s, n) < vivants(e, n) || (s.actif === n && s.attente === null && s.phase === "battle" && assautFatal(s, n, budget))) return x;
+    }
+    return null;
+  }
+  // En Strat : passer en Battle, au besoin après avoir remis ses unités en attaque. Rend la première action, ou null.
+  function coupFatal(vue, n) {
+    if (vue.attente !== null || vue.actif !== n || vue.tour <= 1) return null;
+    const e = { ...vue, sort: "pire" }, moi = e.joueurs[n];
+    const fois = (u) => ((C[u.carte] || {}).double || moi.magies.some((m) => m.porteur === u.uid && C[m.carte].bonus.double) ? 2 : 1);
+    if (somme(moi.plateau.filter((u) => u.prete), (u) => sure(u) * fois(u)) < Math.min(...R.autres(e, n).map((j) => e.joueurs[j].pv)) && !e.meteo) return null;
+    if (e.phase === "battle") return assautFatal(e, n);
+    const tenter = (s) => R.actionsPossibles(s, n).some((x) => x.type === "battle") && assautFatal(R.appliquer(s, n, { type: "battle" }).etat, n);
+    if (tenter(e)) return { type: "battle" };
+    const debout = moi.plateau.filter((u) => u.mode === "def" && u.prete && !u.bouge && !u.cachee && u.atk > 0).map((u) => ({ type: "position", uid: u.uid }));
+    return debout.length && tenter(debout.reduce((s, x) => R.appliquer(s, n, x).etat, e)) ? debout[0] : null;
+  }
+
+  // Niveau 3 : la note d'une situation une fois ses meilleures attaques faites, et plusieurs actions d'avance.
+  function noteApresBattle(e, n) {
+    if (e.gagnant !== null || e.attente !== null || e.actif !== n || (e.phase === "strat" && e.tour <= 1)) return note(e, n);
+    let s = e.phase === "strat" ? R.appliquer(e, n, { type: "battle" }).etat : e, max = note(s, n);
+    for (let i = 0; i < 6 && s.gagnant === null && s.actif === n && s.attente === null; i++) {
+      let mieux = null;
+      for (const x of R.actionsPossibles(s, n)) if (x.type === "attaquer") { const t = R.appliquer(s, n, x).etat, v = note(t, n); if (v > max) { max = v; mieux = t; } }
+      if (!mieux) break;
+      s = mieux;
+    }
+    return max >= 1e6 ? max : 0.5 * max + 0.5 * noteApresRiposte(s, n);
+  }
+  // Puis le tour du suivant : il attaque avec ce qui est sur la table, au plus gênant.
+  function noteApresRiposte(e, n) {
+    let s = R.appliquer(e, n, { type: "fin" }).etat;
+    const q = s.actif, passer = (t) => { while (t.gagnant === null && t.attente !== null) t = R.appliquer(t, t.attente, { type: "passer" }).etat; return t; };
+    if (s.gagnant !== null || q === n || s.attente !== null || !R.actionsPossibles(s, q).some((x) => x.type === "battle")) return note(s, n);
+    s = R.appliquer(s, q, { type: "battle" }).etat;
+    let min = note(s, n);
+    for (let i = 0; i < 6 && s.gagnant === null && s.actif === q; i++) {
+      let pire = null;
+      for (const x of R.actionsPossibles(s, q)) if (x.type === "attaquer") { const t = passer(R.appliquer(s, q, x).etat), v = note(t, n); if (v < min) { min = v; pire = t; } }
+      if (!pire) break;
+      s = pire;
+    }
+    return min;
+  }
+  function noteProfonde(e, n, profondeur) {
+    let max = noteApresBattle(e, n);
+    if (!profondeur || e.phase !== "strat" || e.attente !== null || e.actif !== n || e.gagnant !== null) return max;
+    const suites = elaguer(R.actionsPossibles(e, n)).filter((x) => !passives.includes(x.type)).map((x) => { const s = R.appliquer(e, n, x).etat; return [note(s, n), s]; }).sort((p, q) => q[0] - p[0]).slice(0, 4);
+    for (const [, s] of suites) max = Math.max(max, noteProfonde(s, n, profondeur - 1) - 0.01);
+    return max;
+  }
+
+  // niveau : 1 joue l'action qui paraît la meilleure sur le moment, sans penser à la suite, 2 regarde aussi la suivante et ne rate pas une victoire à portée d'attaque,
+  // 3 prévoit plusieurs actions et ses attaques. Tous ne voient que ce que le joueur n a le droit de voir.
+  function choisir(vueBrute, n, niveau = 2) {
     const vue = JSON.parse(JSON.stringify(vueBrute));
     vue.joueurs.forEach((j) => j.plateau.forEach((u) => { if (u.carte === "?") Object.assign(u, SUPPOSE, { atk0: SUPPOSE.atk, def0: SUPPOSE.def }); }));
     const actions = elaguer(R.actionsPossibles(vue, n));
@@ -87,15 +152,22 @@ const Bot = (() => {
       const directes = actions.filter((x) => x.type === "attaquer" && x.cible === "h" + j);
       if (directes.length && !vue.meteo && !vue.joueurs[j].magies.some((m) => m.visible && C[m.carte].armure) && somme(directes, (x) => sure(R.chercher(vue, x.uid).u)) >= vue.joueurs[j].pv) return directes[0];
     }
+    if (niveau > 1) { const x = coupFatal(vue, n); if (x) return x; }
+    const profond = niveau > 2 && vue.attente === null && vue.phase === "strat";
+    if (profond) for (const x of actions) {
+      if (passives.includes(x.type) || x.type === "position" || x.type === "poser") continue;
+      if (coupFatal(R.appliquer(vue, n, x).etat, n)) return x;
+    }
     const passe = actions.find((x) => x.type === "passer");
     let mieux = passe || { type: "fin" };
     if (actions.some((x) => x.type === "battle") && vue.joueurs[n].plateau.some((u) => u.prete && u.mode === "atk")) mieux = { type: "battle" };
-    let max = (passe ? note(R.appliquer(vue, n, passe).etat, n) : note(vue, n)) + 0.01;
+    let max = (passe ? note(R.appliquer(vue, n, passe).etat, n, niveau === 1) : profond ? noteApresBattle(vue, n) : note(vue, n, niveau === 1)) + 0.01;
     for (const x of actions) {
       if (passives.includes(x.type)) continue;
       // Il garde Ta gueule pour une attaque ou une magie, qu'elle soit posée ou en main.
-      if (x.type === "repondre" && C[x.uid ? R.chercher(vue, x.uid, "magies").u.carte : vue.joueurs[n].main[x.index]].effets?.[0].fait === "finTour" && vue.pile[vue.pile.length - 1].t === "invocation") continue;
-      const s = noteAvecSuite(vue, n, x);
+      const sommet = vue.pile[vue.pile.length - 1];
+      if (x.type === "repondre" && C[x.uid ? R.chercher(vue, x.uid, "magies").u.carte : vue.joueurs[n].main[x.index]].effets?.[0].fait === "finTour" && ["invocation", "pouvoir"].includes(sommet.t)) continue;
+      const s = profond ? noteProfonde(R.appliquer(vue, n, x).etat, n, 1) : niveau > 1 ? noteAvecSuite(vue, n, x) : note(R.appliquer(vue, n, x).etat, n, true) - (x.type === "repondre" ? 4 : x.type === "position" ? 2 : 0);
       if (s > max) { max = s; mieux = x; }
     }
     return mieux;

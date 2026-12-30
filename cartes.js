@@ -116,6 +116,11 @@ const CARTES = {
   // Ajoutées avec le skill carte.
   vibecoder:  { nom: "Vibecoder en transe", type: "normale", niveau: 5, atk: 9, def: 3, loterie: [1, 3, 3, 9] },
 
+  // Pouvoirs activables : une fois par tour, pendant son tour.
+  saboteur:   { nom: "Expert en fissures", type: "normale", niveau: 3, atk: 2, def: 3, effets: [{ quand: "pouvoir", fait: "defense", n: -3, cible: "ennemiVisible", tour: true }] },
+  indic:      { nom: "Balance de quartier", type: "normale", niveau: 2, atk: 1, def: 3, effets: [{ quand: "pouvoir", fait: "revele", cible: "ennemiCache" }] },
+  entremetteur: { nom: "Souteneur moral", type: "normale", niveau: 4, atk: 3, def: 3, effets: [{ quand: "pouvoir", fait: "attaque", n: 2, cible: "allie", tour: true }] },
+
   // Jetons : créés par une autre carte, jamais dans un deck, retirés du jeu quand ils quittent la table.
   disciple:   { nom: "Sous-gourou",   type: "normale", niveau: 1, atk: 2, def: 2, jeton: true },
   fauve:      { nom: "Chihuahua",      type: "normale", niveau: 1, atk: 3, def: 0, jeton: true },

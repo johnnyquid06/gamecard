@@ -9,17 +9,17 @@ const Collection = (() => {
   const quand = (debut) => (id) => unite(id) && (carte(id).effets || []).some((f) => (f.quand || "arrivee").startsWith(debut));
 
   // Un groupe par ligne de filtres. Dans un groupe, les choix s'ajoutent ; d'un groupe à l'autre, ils se cumulent.
-  // Un nouveau mot-clé de decks.js apparaît tout seul dans « Pouvoir ».
-  const AILLEURS = ["flip", "réponse", "active"];
+  // Un nouveau mot-clé de decks.js apparaît tout seul dans « Mot-clé ».
+  const AILLEURS = ["pouvoir", "flip", "réponse", "active"];
   const majuscule = (t) => t[0].toUpperCase() + t.slice(1);
   const GROUPES = [
     { nom: "Famille", choix: { "Unités": unite, Magies: (id) => carte(id).type === "magie", "Équipements": (id) => carte(id).type === "equipement", Jetons: (id) => !!carte(id).jeton } },
     { nom: "Effet des unités", choix: { "Avec effet": (id) => unite(id) && Briques.aEffet(carte(id)), "Sans effet": (id) => unite(id) && !Briques.aEffet(carte(id)) } },
     { nom: "Invocation", choix: { Normale: (id) => carte(id).type === "normale", "Spéciale": (id) => carte(id).type === "speciale" } },
-    { nom: "Déclencheur", choix: { "Arrivée": quand("arrivee"), Flip: quand("flip"), "Début du tour": quand("debut"), Mort: quand("mort"), "Combat gagné": quand("tue") } },
+    { nom: "Déclencheur", choix: { "Arrivée": quand("arrivee"), Flip: quand("flip"), "Début du tour": quand("debut"), Pouvoir: quand("pouvoir"), Mort: quand("mort"), "Combat gagné": quand("tue") } },
     { nom: "Magies", choix: { "En réponse": (id) => !!carte(id).repondA, "Reste active": (id) => !!carte(id).reste } },
     { nom: "Niveau ou points", choix: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [" " + n, (id) => Decks.cout(id) === n])) },
-    { nom: "Pouvoir", choix: Object.fromEntries(Object.entries(Decks.MOTSCLES).filter(([k]) => !AILLEURS.includes(k)).map(([k, m]) => [majuscule(k), (id) => !!m.test(carte(id))])) },
+    { nom: "Mot-clé", choix: Object.fromEntries(Object.entries(Decks.MOTSCLES).filter(([k]) => !AILLEURS.includes(k)).map(([k, m]) => [majuscule(k), (id) => !!m.test(carte(id))])) },
   ];
   const nom = (a, b) => carte(a).nom.localeCompare(carte(b).nom, "fr");
   // Les magies n'ont ni attaque ni défense : elles passent après les unités.

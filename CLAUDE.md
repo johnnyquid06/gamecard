@@ -43,6 +43,7 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 - Magie jouable depuis la main au tour adverse : rare, très chère en points ou très situationnelle. Ta gueule (`deLaMain`, 8 points) ne change pas d'effet.
 - Magie qui reste (`reste`) : jusqu'à destruction, pour une `duree`, ou contre un `loyer` en PV au début de son tour.
 - Équipement : depuis la main, pendant son tour, sur une de ses unités visibles. Sans limite, jamais posé, ne prend pas de place. Ce n'est pas une magie ; Rouille et Table renversée le détruisent.
+- Pouvoir : effet d'unité que le joueur active quand il veut pendant son tour (Strat ou Battle), une fois par tour et par unité. Unité visible, elle peut attaquer quand même ; un coût éventuel est écrit sur la carte (`prixPouvoir`). L'adversaire peut répondre.
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : dés, shifumi, invocation rituelle, types de monstre.
 - Hasard en cours de partie : exception réservée à Vibecoder en transe (`loterie`), tirée par le moteur, sans dé à l'écran.

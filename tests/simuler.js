@@ -5,7 +5,7 @@ const C = require("../cartes.js"), R = require("../regles.js"), B = require("../
 const N = +process.argv[2] || 400, D = +process.argv[3] || 0;
 const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
 const PIOCHABLES = Object.keys(C).filter((id) => !C[id].jeton);
-assert.equal(PIOCHABLES.length, 102);
+assert.equal(PIOCHABLES.length, 105);
 Object.entries(C).forEach(([id, c]) => assert.deepEqual(Br.verifier(c), [], id));
 // Une carte est complète : dessin, animation, réplique pour une unité, nom qui tient sur mobile.
 {
@@ -349,6 +349,26 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = f(base(["derniere"], []), 0, J(0)); for (let i = 0; i < 4; i++) { e = f(e, i % 2, FIN); assert.equal(e.gagnant, null); } assert.equal(f(e, 0, FIN).gagnant, 0);
   // Résurrection d'une unité à cible : elle vise seule la plus forte
   e = base(["resurrection"], [], [u(80, "eclaireur")], [u(90, "archer"), u(91, "dragon")]); e.joueurs[0].cimetiere = ["gifleur"]; e = f(e, 0, J(0, { cible: 80, carte: "0:gifleur", mode: "atk" })); assert.equal(e.joueurs[1].plateau[1].atk, 5);
+  // Pouvoir activable : une fois par tour, en Strat ou en Battle, unité visible, même arrivée ce tour ; elle attaque quand même
+  const P = (uid, o = {}) => ({ type: "pouvoir", uid, ...o });
+  e = base([], [], [u(80, "saboteur")], [u(90, "rempart", "def"), u(91, "archer", "def", true)]); assert.throws(() => f(e, 0, P(80, { cible: 91 })), "cible cachée");
+  e = f(e, 0, P(80, { cible: 90 })); assert.equal(e.joueurs[1].plateau[0].def, 4); assert.throws(() => f(e, 0, P(80, { cible: 90 })), "une fois par tour");
+  assert(R.actionsPossibles(f(e, 0, { type: "battle" }), 0).some((a) => a.type === "attaquer" && a.uid === 80));
+  e = f(f(e, 0, FIN), 1, FIN); assert.equal(e.joueurs[1].plateau[0].def, 7); assert.equal(f(f(e, 0, { type: "battle" }), 0, P(80, { cible: 90 })).joueurs[1].plateau[0].def, 4);
+  e = base([], [], [u(80, "saboteur", "def", true)], [u(90, "rempart", "def")]); assert(!R.actionsPossibles(e, 0).some((a) => a.type === "pouvoir")); assert(!R.actionsPossibles({ ...e, actif: 1 }, 0).length);
+  e = f(base(["entremetteur"], []), 0, J(0, ATK)); assert.equal(f(e, 0, P(e.joueurs[0].plateau[0].uid, { cible: e.joueurs[0].plateau[0].uid })).joueurs[0].plateau[0].atk, 5);
+  // On peut y répondre : Veto l'annule, il reste dépensé. Indic révèle sans flip.
+  e = f(f(base([], ["veto"], [u(80, "entremetteur")]), 0, P(80, { cible: 80 })), 1, REP); assert.equal(e.joueurs[0].plateau[0].atk, 3); assert.throws(() => f(e, 0, P(80, { cible: 80 })));
+  e = f(base([], [], [u(80, "indic")], [u(90, "eclaireur", "def", true)]), 0, P(80, { cible: 90 })); assert.deepEqual([e.joueurs[1].plateau[0].cachee, e.joueurs[1].main.length], [false, 0]); assert(!R.actionsPossibles(e, 0).some((a) => a.type === "pouvoir"));
+  // Prix en PV
+  C.essai = { nom: "Essai", type: "normale", niveau: 2, atk: 1, def: 1, prixPouvoir: 2, effets: [{ quand: "pouvoir", fait: "pioche", n: 1 }] }; assert.deepEqual(Br.verifier(C.essai), []); assert.equal(Br.texte(C.essai), "Pouvoir (2 PV) : pioche 1 carte.");
+  e = base([], [], [u(80, "essai")]); assert.deepEqual([f(e, 0, P(80)).joueurs[0].pv, f(e, 0, P(80)).joueurs[0].main.length], [18, 1]); e.joueurs[0].pv = 2; assert.throws(() => f(e, 0, P(80))); delete C.essai;
+  // Le bot ne rate pas une victoire : attaquant direct laissé en défense, ou bloqueur à écarter d'abord
+  const joue = (x, niveau) => { for (let i = 0; i < 12 && x.gagnant === null && x.actif === 0; i++) x = f(x, R.aQui(x), B.choisir(R.vuePour(x, R.aQui(x)), R.aQui(x), niveau)); return x.gagnant; };
+  [2, 3].forEach((niveau) => {
+    e = base([], [], [u(80, "faufileur", "def")], [u(90, "dragon")]); e.joueurs[1].pv = 2; assert.equal(joue(e, niveau), 0, "direct " + niveau);
+    e = base([], [], [u(80, "veteran", "def"), u(81, "champion", "def")], [u(90, "archer", "def")]); e.joueurs[1].pv = 5; assert.equal(joue(e, niveau), 0, "bloqueur " + niveau);
+  });
   // Pas de Battle au premier tour
   assert(!R.actionsPossibles(R.nouvellePartie(5, 0), 0).some((a) => a.type === "battle"));
 }

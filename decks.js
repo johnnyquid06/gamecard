@@ -82,6 +82,7 @@ const Decks = (() => {
     destruction: { mots: ["destruction", "detruire", "detruit", "tuer"], test: fait("detruire") },
     "contrôle": { mots: ["controle", "controler", "voler", "vol"], test: fait("controle", "emprunte") },
     invocation: { mots: ["invocation", "invoquer", "invoque"], test: fait("normales", "ressuscite", "appelle", "jeton") },
+    pouvoir: { mots: ["pouvoir", "activer"], test: (c) => effets(c, (f) => f.quand === "pouvoir") },
     flip: { mots: ["flip"], test: (c) => effets(c, (f) => (f.quand || "").startsWith("flip")) },
     "cimetière": { mots: ["cimetiere", "ressusciter"], test: (c) => fait("ressuscite", "repeche", "recycle", "fouille", "revient")(c) || (c.bonusPar || {}).quoi === "cimetiere" },
     "défausse": { mots: ["defausse", "defausser"], test: fait("defausse") },
