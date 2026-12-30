@@ -65,7 +65,7 @@ img{image-rendering:pixelated;user-select:none}
 .plateau{min-height:120px;display:flex;justify-content:center;align-items:center;gap:8px;padding:8px 12px;background:var(--trame) var(--f3)}
 #plateau0{background:linear-gradient(var(--f0),var(--f0)) 0 0/100% 4px no-repeat,var(--f3)}
 .plateau:empty::after{content:"Aucune unité";color:var(--f1);background:var(--f3);padding:4px 10px;font:20px/1 var(--titre)}
-.unite{position:relative;flex:0 1 124px;height:var(--hu);background:var(--m3);color:var(--m0);border:3px solid var(--m0);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;text-align:center;overflow:hidden}
+.unite{position:relative;flex:0 1 calc(var(--hu)*.8);container-type:inline-size;height:var(--hu);background:var(--m3);color:var(--m0);border:3px solid var(--m0);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;text-align:center;overflow:hidden}
 #jeu,#effets{--hu:clamp(100px,16.5vh,138px)}
 .unite strong,.haut{overflow-wrap:anywhere;hyphens:auto;text-wrap:balance;font-weight:400}
 .unite strong{background:var(--m1);color:var(--m3);font:clamp(13px,3.7vw,20px)/.95 var(--titre);padding:2px 1px 3px;border-bottom:3px solid var(--m0);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -74,6 +74,13 @@ img{image-rendering:pixelated;user-select:none}
 .unite small,.unite>.stats{position:relative;background:var(--m3)}
 .unite small{font:15px/.95 var(--titre);color:var(--m0)}
 .unite.def small{background:var(--m0);color:var(--m3);padding:2px 0}
+/* Défense : carte couchée, texte gardé droit. Dessin à gauche, état et chiffres à droite ; trop étroite, elle perd son dessin. */
+.unite.def{flex-basis:calc(var(--hu)*1.15);height:calc(var(--hu)*.76);grid-template:auto minmax(0,1fr) auto/auto minmax(0,1fr)}
+.unite.def strong{grid-column:1/-1;-webkit-line-clamp:1}
+.unite.def>.dessin{grid-area:2/1/4/2}
+.unite.def small{grid-area:2/2;align-self:end}
+.unite.def>.stats{grid-area:3/2}
+@container(max-width:112px){.unite.def>.dessin{display:none}.unite.def strong{-webkit-line-clamp:2}}
 .portee{position:absolute;inset:auto 0 100%;background:var(--s1);color:var(--s3);padding:1px 0 2px;white-space:nowrap;overflow:hidden}
 .unite.cachee{background:var(--m0);color:var(--m3);border:3px dashed var(--m2)}
 /* Sur fond noir, un liseré orange détache le contour du dessin. */
@@ -418,14 +425,10 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
   #commandes,#options{align-items:center;margin:0;min-width:430px}
   #commandes button,#options button{min-height:52px}
 }
-/* Écran large mais bas (portable) : unités plus larges, nom sur une ligne, pour laisser voir le dessin. */
-@media(min-width:900px) and (max-height:879px){
-  #jeu:not(.multi) .unite{flex-basis:160px}#jeu:not(.multi) .unite strong{font-size:17px}
-}
+@media(min-width:900px) and (max-height:879px){#jeu:not(.multi) .unite strong{font-size:17px}}
 @media(min-width:900px) and (max-height:819px){#jeu:not(.multi){--hu:clamp(100px,calc((100dvh - 432px)/2),170px)}.plateau{padding-block:6px}}
 @media(min-width:900px) and (min-height:880px){
   #jeu:not(.multi),#effets{--hu:clamp(172px,calc((100dvh - 545px)/2),200px)}
-  #jeu:not(.multi) .unite{flex-basis:138px}
   #jeu:not(.multi) .unite>.dessin{width:96px;height:96px;--l:2px}
   .plateau{padding-block:4px}#main{padding-block:10px}
 }
@@ -459,6 +462,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
   .stats{padding-inline:3px}.unite .stats{font-size:24px;padding:1px 2px 3px}.unite .stats .signe{width:9px;height:9px}.unite .stats span{gap:1px}
   .unite.atk .v,.unite.def .a{font-size:20px}
   .unite .effet{width:15px;height:15px}
+  /* Cinq unités : la carte couchée cède plus de place, et les chiffres des cartes étroites rapetissent. */
+  .unite.def{flex-shrink:1.4}
+  @container(max-width:66px){.unite .stats{font-size:20px}.unite.atk .v{font-size:17px}.unite .effet{width:13px;height:13px}}
   #commandes,#options{gap:3px}#commandes button{padding:0 7px;font-size:18px}#commandes #avance{font-size:25px}#options button{font-size:19px}
   .multi .barre,.multi .adv .barre{padding:0 10px}.multi .heros,.multi .adv .heros{min-height:36px;font-size:18px}.multi .heros b,.multi .adv .heros b{font-size:26px}
   .multi .stock{font-size:14px;line-height:1}.multi .stock .tombe{min-height:23px;margin:2px 3px 3px auto}

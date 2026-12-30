@@ -396,18 +396,20 @@
     $("vitrine").classList.remove("vu");
   }
 
-  const rects = () => new Map([...document.querySelectorAll("#jeu [data-k]")].map((el) => [el.dataset.k, el.getBoundingClientRect()]));
+  const rects = () => new Map([...document.querySelectorAll("#jeu [data-k]")].map((el) => [el.dataset.k, Object.assign(el.getBoundingClientRect(), { couchee: el.matches(".def") })]));
   const poser = (el, r) => { Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px" }); $("effets").append(el); return el; };
   // Chaque élément glisse de son ancienne place vers la nouvelle ; une carte jouée part de la main ou du héros adverse.
   function animer(avant, evenements, depart) {
     if (calme) return;
-    const glisser = (el, de, duree) => {
+    const glisser = (el, de, duree, tourne) => {
       const r = el.getBoundingClientRect(), x = de.x + de.width / 2 - r.x - r.width / 2, y = de.y + de.height / 2 - r.y - r.height / 2;
-      if (Math.abs(x) + Math.abs(y) > 2) el.animate([{ transform: `translate(${x}px,${y}px) scale(${Math.min(1, de.width / r.width)})` }, { transform: "none" }], { duration: duree, easing: "cubic-bezier(.2,.8,.3,1)" });
+      // Changement de position, ou unité posée en défense depuis la main : la carte pivote d'un quart de tour.
+      const pivote = tourne && !!de.couchee !== el.matches(".def");
+      if (pivote || Math.abs(x) + Math.abs(y) > 2) el.animate([{ transform: `translate(${x}px,${y}px) rotate(${pivote ? (de.couchee ? 90 : -90) : 0}deg) scale(${Math.min(1, (pivote ? de.height : de.width) / r.width)})` }, { transform: "none" }], { duration: duree, easing: "cubic-bezier(.2,.8,.3,1)" });
     };
     document.querySelectorAll("#jeu [data-k^=u],#jeu [data-k^=p]").forEach((el) => {
       const de = avant.get(el.dataset.k), j = Regles.chercher(e, +el.dataset.k.slice(1), el.dataset.k[0] === "u" ? "plateau" : "magies").j;
-      glisser(el, de || (j === MOI && depart) || document.querySelector(`[data-k=h${j}]`).getBoundingClientRect(), de ? 200 : 320);
+      glisser(el, de || (j === MOI && depart) || document.querySelector(`[data-k=h${j}]`).getBoundingClientRect(), de ? 200 : 320, el.matches(".unite") && (de || (j === MOI && depart)));
     });
     const main = $("main").children, n = Math.min(main.length, evenements.filter((x) => x.t === "pioche" && x.j === MOI).length);
     for (let i = main.length - n; i < main.length; i++) main[i].animate([{ transform: "translateY(-50px) rotate(6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 90 * (i - main.length + n), fill: "backwards", easing: "ease-out" });
