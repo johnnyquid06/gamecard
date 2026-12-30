@@ -27,6 +27,8 @@ Alex est le directeur général. L'agent `directeur-production` compose l'équip
 - `nouvelles-cartes.md` : liste des 62 cartes ajoutées
 
 ## Test
+Avant chaque envoi, si un `.js` ou `style.css` a changé : `node outils/version.js` (sinon les navigateurs mélangent anciens et nouveaux fichiers ; le test le vérifie).
+
 Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 
 ## Règles décidées

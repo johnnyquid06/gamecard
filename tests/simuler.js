@@ -1,5 +1,6 @@
 // node tests/simuler.js [parties] [décalage] [réglages JSON] : bot contre bot, vérifie les règles et mesure l'équilibre.
 const assert = require("assert");
+assert(require("../outils/version.js").aJour(), "Versions périmées dans index.html : lancer node outils/version.js");
 const C = require("../cartes.js"), R = require("../regles.js"), B = require("../bot.js"), Br = require("../briques.js"), K = require("../decks.js");
 const N = +process.argv[2] || 400, D = +process.argv[3] || 0;
 const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
