@@ -62,6 +62,20 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   Object.values(K.MOTSCLES).forEach((k) => assert(k.mots.every((x) => K.chercher(x).length), k.mots[0]));
 }
 
+// Série : cinq combats, decks jouables, noms courts, PV de départ, progression
+{
+  const X = require("../serie.js"), S = require("../sprites.js"); assert.deepEqual(X.COMBATS.map((c) => c.adversaires.length), [1, 2, 1, 2, 3]);
+  X.COMBATS.forEach((c, i) => {
+    assert.equal(!!c.dur, i > 1);
+    c.adversaires.forEach((x) => { assert.deepEqual(K.problemes(x.cartes, "libre"), [], x.nom); assert(x.nom.length <= 14 && x.replique.length <= 80 && S[x.portrait] && [1, 2, 3].includes(x.niveau) && (!c.dur || x.niveau === 3), x.nom); });
+    const nb = c.adversaires.length + 1; let e = R.nouvellePartie(i + 9, i % nb, nb, [K.liste(K.modeles()[i].cartes), ...c.adversaires.map((x) => K.liste(x.cartes))], [0, ...c.adversaires.map((x) => x.pv)]);
+    e.joueurs.forEach((j, n) => assert.equal(j.pv, (n ? c.adversaires[n - 1].pv : 15) + (nb === 2 && n !== i % nb ? 4 : 0)));
+    for (let k = 0; e.gagnant === null; k++) { const n = R.aQui(e); assert(k < 3000); e = R.appliquer(e, n, B.choisir(R.vuePour(e, n), n, n ? c.adversaires[n - 1].niveau : 2)).etat; }
+  });
+  assert.deepEqual([X.apres(0, 0, true), X.apres(0, 0, false), X.apres(3, 1, true), X.apres(4, 4, true)], [1, 0, 3, 5]);
+  assert.deepEqual([X.lire(null), X.lire({ gagnes: 3 }), X.lire({ gagnes: 99 }), X.lire({ gagnes: "x" })], [0, 3, 5, 0]);
+}
+
 // Forfait : à tout moment, malgré Revive express et une réponse en attente
 {
   const e = R.nouvellePartie(5, 0); e.joueurs[0].main = ["revive"];

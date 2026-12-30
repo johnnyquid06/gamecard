@@ -48,7 +48,8 @@ const Regles = (() => {
   }
 
   // listes : le deck de chaque joueur (liste d'identifiants) ; sans liste, un tirage au hasard parmi toutes les cartes.
-  function nouvellePartie(graine, premier = 0, nb = 2, listes = []) {
+  // pvs : PV de départ de chaque joueur, quand ils ne sont pas ordinaires (série de combats).
+  function nouvellePartie(graine, premier = 0, nb = 2, listes = [], pvs = []) {
     const e = { version: 6, hasard: (graine ^ 0x5bd1e995) >>> 0, meteo: null, actif: premier, phase: "strat", tour: 0, gagnant: null, attente: null, aDemander: [], pile: [], aInvoquer: [], finForcee: false, prochainUid: 1, joueurs: [] };
     for (let n = 0; n < nb; n++) {
       const second = nb === 2 && n !== premier;
@@ -59,6 +60,7 @@ const Regles = (() => {
         main: deck.splice(0, REGLAGES.mainDepart + (second ? REGLAGES.cartesSecond : 0)), plateau: [], magies: [], cimetiere: [], deck,
       });
     }
+    pvs.forEach((pv, n) => { if (pv) { const j = e.joueurs[n]; j.pv += pv - REGLAGES.pv; j.pvMax = pv; } });
     // Le premier joueur n'a pas de Battle au tour 1. Une compensation pour le second se règle dans REGLAGES.
     debutTour(e, []);
     return e;
@@ -177,7 +179,7 @@ const Regles = (() => {
     if (e.meteo === "inverse" && !brut) return blesser(e, n, soin, ev, true);
     const j = e.joueurs[n], avant = j.pv;
     if (j.elimine) return;
-    j.pv = Math.max(avant, Math.min(REGLAGES.pv, avant + soin));
+    j.pv = Math.max(avant, Math.min(j.pvMax || REGLAGES.pv, avant + soin));
     ev.push({ t: "soin", j: n, cible: "heros", n: j.pv - avant });
   }
 

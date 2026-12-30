@@ -293,6 +293,27 @@ select,input:not([type=checkbox]){width:100%;min-height:44px;padding:0 8px;borde
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 .rang [data-sur]{--fondBouton:var(--m1);--ombre:var(--m0);color:var(--f3)}
 
+/* La série : un chemin de cinq étapes, reliées par un trait. */
+#serie label{display:grid;gap:4px;margin-top:8px;font:22px/1 var(--titre)}
+#etapes{list-style:none;margin:0;padding:0;clear:both;display:grid;gap:10px}
+#etapes li{position:relative;margin:0;display:grid;grid-template-columns:30px auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:60px;padding:3px 8px 3px 5px;border:3px solid var(--f0);background:#fff8e4}
+#etapes li::marker{content:""}
+#etapes li+li::before{content:"";position:absolute;left:16px;top:-13px;width:6px;height:10px;background:var(--f0)}
+.rangCombat{width:28px;height:28px;display:grid;place-items:center;background:var(--f0);color:var(--f3);font:24px/1 var(--titre)}
+.tetes{display:flex}.tetes img{background:var(--m3);box-shadow:inset 0 0 0 2px var(--m0)}.tetes img+img{margin-left:-14px}
+.contre b{display:block;font:24px/.95 var(--titre)}.contre small{display:block;margin-top:2px;font-size:13px;line-height:1.2}
+#etapes em{font:24px/1 var(--titre)}
+#etapes .ici{background:var(--or);box-shadow:0 0 0 3px var(--or)}
+#etapes .ici em{animation:clignoter 1.4s steps(2,jump-none) infinite}
+#etapes .loin{background:none}#etapes .loin .tetes img{opacity:.6}
+#serie .boutons{position:sticky;bottom:-12px;margin:8px -8px -12px;padding:8px;background:var(--f3)}#serie .fort{flex:1}#serie .boutons button{white-space:nowrap}
+#etapes .battu{background:var(--f2)}#etapes .battu .tetes img{filter:grayscale(1) contrast(.7)}
+#etapes .battu em{padding:3px 6px 5px;background:var(--m1);color:var(--f3);rotate:-8deg}
+#etapes .neuf em{animation:tamponner .5s steps(6) both .3s}
+@keyframes tamponner{from{scale:5;opacity:0}}
+#defiSerie{margin-top:10px}#defiSerie p{margin:0 0 4px;font-size:14px;line-height:1.25}
+@media(max-width:600px){#etapes{gap:7px}#etapes li+li::before{top:-10px;height:7px}#etapes li{min-height:54px}#etapes li{min-height:50px;padding-block:1px}.tetes img{width:40px;height:40px}.contre b{font-size:22px}#serie h1{margin-bottom:4px}}
+
 /* Atelier : composition de deck */
 #atelier{padding:0;width:min(780px,100%);height:min(900px,100dvh);max-width:100%;max-height:100dvh;overflow:hidden}
 #atelier[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
@@ -385,7 +406,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 .multi .adv .poses{gap:4px}
 .multi .adv .pose{min-height:36px}.multi .adv .pose.dos{width:36px}
 @media(min-width:601px){.multi .adv .poses:has(.pose:not(.dos)){order:3;flex-basis:100%}}
-@media(min-width:900px){.multi #adversaires{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.multi .adv .unite strong{font-size:15px}}
+@media(min-width:900px){.multi #adversaires{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.multi .adv .unite strong{font-size:15px}
+  /* Trois adversaires de front : chiffres et vague plus petits, pour ne jamais se recouvrir. */
+  .multi .adv .stats{font-size:20px;padding-inline:3px}.multi .adv .stats span{gap:1px}.multi .adv .stats .signe{width:9px;height:9px}.multi .adv .unite.atk .v,.multi .adv .unite.def .a{font-size:17px}.multi .adv .effet{width:15px;height:15px}}
 @media(max-width:899px){.multi .adv .plateau{padding-block:8px}.multi .adv .plateau:empty{display:none}.multi #adversaires{grid-auto-rows:auto;gap:2px}}
 
 /* Écran large : le message et les commandes sur une même ligne ; s'il est assez haut, les unités grandissent (dessin doublé). */
@@ -455,6 +478,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 @media(max-height:720px){#atelier header{padding-block:2px 6px}#atelier h1{margin-bottom:4px}#compte{margin:5px 0}}
 /* Écran bas : le réglage de la partie prend la place de la carte. */
 @media(max-height:760px){#accueil:has(#preparer:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#preparer:not([hidden])) :is(#defile,#dicton){display:none}}
-/* Écran bas : la réplique s'efface et le logo rétrécit, pour que tout le menu soit visible. */
-@media(max-height:760px){#accueil:has(#menu:not([hidden])){grid-template-rows:auto minmax(120px,1fr) auto}#accueil:has(#menu:not([hidden])) h1{width:min(100%,50dvh)}#accueil:has(#menu:not([hidden])) #dicton{display:none}}
-@media(prefers-reduced-motion:reduce){#commencer{animation:none}}
+/* Écran bas : la carte et sa réplique s'effacent et le logo rétrécit, pour que tout le menu soit visible. */
+@media(max-height:760px){#accueil:has(#menu:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#menu:not([hidden])) h1{width:min(100%,50dvh)}#accueil:has(#menu:not([hidden])) :is(#defile,#dicton){display:none}}
+@media(prefers-reduced-motion:reduce){#commencer,#etapes em{animation:none!important}}

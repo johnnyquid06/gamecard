@@ -17,13 +17,14 @@ Suivre le skill `carte` (`/carte <idée>`) : règle, noms et dessins proposés, 
 - `cartes.js` : cartes, données seules
 - `decks.js` : composition de deck, decks de base, recherche par mot-clé (`MOTSCLES`)
 - `regles.js` : moteur, sans affichage (à garder ainsi pour un futur mode en ligne)
-- `bot.js` : adversaires
+- `bot.js` : adversaires, trois niveaux (partie libre : 2)
 - `ecran.js`, `style.css`, `index.html` : affichage. Rythme : constante `RYTHME` dans `ecran.js`
 - `collection.js` : page Collection, cartes en grand avec recherche et filtres (`GROUPES`)
 - `sprites.js` : dessins des cartes en pixels, 48 x 48, 4 teintes (clé = id). Fichier produit : ne pas le modifier à la main
 - `outils/dessiner.js`, `outils/dessins/` : source des dessins. `node outils/dessiner.js` réécrit `sprites.js`. Style : `outils/dessins/CONSIGNES.md`
 - `logo.svg`, `icone.svg`, `icone-ko.svg` : logo, icône d'onglet et de victoire, icône de défaite, produits par `node outils/logo.js`. Ne pas les modifier à la main
 - `outils/pyramide.js` : la pyramide du fonsdé, emblème du jeu et dos des cartes. Après modification : `node outils/logo.js` puis `node outils/dessiner.js`
+- `serie.js` : la série de cinq combats contre des PNJ (adversaires, PV, niveau de bot, decks) et sa progression, gardée dans le navigateur (clé `duel-serie-v1`)
 - `roue.js` : la roue du hasard à l'écran. Elle montre le tirage du moteur, elle ne décide de rien
 - `animations.js` : animations d'attaque et d'effet, une par carte (clé = id), réglages en haut du fichier
 - `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
@@ -48,6 +49,7 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : shifumi, invocation rituelle, types de monstre.
 - Hasard en cours de partie : réservé à l'archétype hasard (effet `roue`, et `loterie` de Vibecoder). Le moteur tire, chances écrites sur la carte, et l'écran montre une roue dont les quartiers ont la taille des chances. Le bot ne connaît jamais le résultat d'avance.
+- Série : 5 combats (contre 1, 2, 1, 2 puis 3 adversaires, plus durs à partir du troisième), chacun pour soi, sans scénario. Défaite : on recommence le combat, pas la série. Toutes les cartes sont disponibles dès le début : rien à débloquer.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
 - Titre : Yu-Gi-Hess, parodie assumée. Logo original, ne rien copier du vrai.
 - Noms de cartes sans personne réelle ni marque. Jeu privé entre amis adultes : humour trash assumé.

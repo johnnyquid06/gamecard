@@ -74,12 +74,18 @@
   const deckJoue = () => atelier.decks.find((d) => d.id === atelier.joue) || atelier.decks[0];
   const deckEdite = () => atelier.decks.find((d) => d.id === atelier.edite);
   const garderDecks = () => { try { localStorage.setItem(CLE_DECKS, JSON.stringify(atelier)); } catch {} };
+  // La série : defi est le numéro du combat en cours, ou null en partie libre ; gagnes, le nombre de combats gagnés.
+  const CLE_SERIE = "duel-serie-v1";
+  let defi = null, gagnes = 0, vientDeGagner = false;
+  const garderSerie = () => { try { localStorage.setItem(CLE_SERIE, JSON.stringify({ gagnes })); } catch {} };
+  const pnj = (j) => (defi === null || j === MOI ? null : Serie.COMBATS[defi].adversaires[j - 1]);
   const nouveau = (nb) => {
     const { format, cartes } = deckJoue(), d = Decks.completer(cartes, format), mien = Decks.problemes(d, format).length ? Decks.completer({}, format) : d;
+    const l = defi === null ? null : Serie.COMBATS[defi].adversaires;
     return Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb,
-      [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste));
+      l ? [mien, ...l.map((x) => x.cartes)].map(Decks.liste) : [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste), l ? [0, ...l.map((x) => x.pv)] : []);
   };
-  const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier });
+  const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier, defi, gagnes });
   function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etatPage())); } catch {} }
   // Texte écrit lettre par lettre. Il est entier dans la page dès le début, pour les lecteurs d'écran et la mise en page :
   // seul l'affichage de la fin est retardé. Un navigateur trop ancien montre tout d'un coup.
@@ -118,8 +124,10 @@
   const lier = (t) => t.replace(NOMS, (nom) => `<button type="button" class="nom" data-voir="${IDS[nom]}">${nom}</button>`);
   const noter = (j, t) => { if (t) { journal.push({ tour: e.tour, j, t }); journal = journal.slice(-80); } };
   const fini = () => e.gagnant !== null || e.joueurs[MOI].elimine;
-  const nomJoueur = (j) => (j === MOI ? "Toi" : e.joueurs.length === 2 ? "Bot" : "Bot " + j);
-  const leJoueur = (j) => (e.joueurs.length === 2 ? "Le bot" : nomJoueur(j));
+  // Un seul bot, sans nom : « le bot ». Sinon chacun a le sien.
+  const seulBot = () => e.joueurs.length === 2 && defi === null;
+  const nomJoueur = (j) => (j === MOI ? "Toi" : pnj(j) ? pnj(j).nom : seulBot() ? "Bot" : "Bot " + j);
+  const leJoueur = (j) => (seulBot() ? "Le bot" : nomJoueur(j));
 
   // Actions liées à un élément touché, puis regroupées en options (sans la cible).
   const source = (a) => (a.index !== undefined ? "m" + a.index : a.type === "activer" || a.type === "repondre" ? "p" + a.uid : a.uid !== undefined ? "u" + a.uid : "");
@@ -161,10 +169,10 @@
   const detailDe = (j, c, texte = detail(c)) => (j === MOI ? texte : texte.replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("que tu fais", "qu'il fait").replace("que tu joues", "qu'il joue").replace("et toi aucune", "et lui aucune"));
   // Nom d'une cible tel que le joueur a le droit de le connaître.
   function nomCible(c, etat = e) {
-    if (typeof c === "string") return +c.slice(1) === MOI ? "ton héros" : e.joueurs.length === 2 ? "le héros du bot" : "le héros de " + nomJoueur(+c.slice(1));
+    if (typeof c === "string") return +c.slice(1) === MOI ? "ton héros" : seulBot() ? "le héros du bot" : "le héros de " + nomJoueur(+c.slice(1));
     const v = Regles.vuePour(etat, MOI), u = Regles.chercher(v, c), m = Regles.chercher(v, c, "magies"), r = u || m;
     if (!r) return "une carte disparue";
-    const de = r.j === MOI ? " (toi)" : e.joueurs.length === 2 ? " (bot)" : ` (${nomJoueur(r.j)})`;
+    const de = r.j === MOI ? " (toi)" : seulBot() ? " (bot)" : ` (${nomJoueur(r.j)})`;
     return (r.u.carte === "?" ? (u ? "une unité cachée" : "une magie posée") : CARTES[r.u.carte].nom) + de;
   }
   const nomUnite = (uid) => nomCible(uid).replace(/ \(.*\)$/, "");
@@ -229,7 +237,7 @@
     return rendus.get(k);
   }
   const portraits = HEROS.map((h) => peindre(lireGrille(h.map((l) => l + [...l].reverse().join(""))), 24, TEINTES.heros).toDataURL());
-  const portrait = (j) => `<img class="portrait" src="${portraits[j]}" alt="" draggable="false">`;
+  const portrait = (j) => `<img class="portrait" src="${pnj(j) ? rendu(pnj(j).portrait, "monstre", devicePixelRatio < 2).url : portraits[j]}" alt="" draggable="false">`;
   // Petits signes de l'interface, dans la couleur du texte.
   const SIGNES = {
     atk: ["......###", ".....####", "....####.", "...####..", "#.####...", ".####....", ".###.....", "##.##....", "##...#..."],
@@ -322,7 +330,7 @@
     const vers = pos.some((a) => a.type === "battle") && peutAttaquer() ? "battle" : "fin", bouton = $("avance");
     if (bouton.dataset.vers !== vers) change = Date.now();
     bouton.dataset.vers = vers;
-    bouton.textContent = e.actif !== MOI ? `Tour ${e.joueurs.length === 2 ? "du bot" : "de " + nomJoueur(e.actif)}` : vers === "battle" ? "Battle" : "Stop";
+    bouton.textContent = e.actif !== MOI ? defi !== null ? "Son tour" : `Tour ${seulBot() ? "du bot" : "de " + nomJoueur(e.actif)}` : vers === "battle" ? "Battle" : "Stop";
     bouton.disabled = !pos.some((a) => a.type === vers);
     document.querySelector("#commandes [data-forfait]").disabled = fini();
     bouton.classList.toggle("pret", !bouton.disabled && rien);
@@ -621,7 +629,7 @@
     brises.forEach(({ el }) => { delete el.dataset.k; el.classList.remove("cible", "active", "choisie", "evenement"); el.querySelectorAll(".prevoir").forEach((x) => x.remove()); });
     const noms = (t) => evenements.filter((x) => x.t === t).map((x) => CARTES[x.carte].nom);
     e = etat;
-    if (fini() && !compte) { compte = true; bilan[e.gagnant === MOI ? "v" : "d"]++; }
+    if (fini() && !compte) compter();
     dessiner();
     // Avant l'animation : pendant qu'elle glisse, la carte n'est pas encore à sa place.
     if (action.speciale || un("invoque")) eclairer(avant);
@@ -679,6 +687,18 @@
     if (jeton === partie) suite([relire && dit, ...texte].filter(Boolean).join(" "), !!assaut || !autres);
   }
 
+  // Une partie finie compte une seule fois, au bilan et dans la série.
+  function compter() {
+    compte = true;
+    const v = e.gagnant === MOI;
+    bilan[v ? "v" : "d"]++;
+    if (defi === null) return;
+    const avant = gagnes;
+    gagnes = Serie.apres(gagnes, defi, v);
+    vientDeGagner = gagnes > avant;
+    garderSerie();
+  }
+
   function suite(message, passe) {
     if (fini()) {
       occupe = false; dessiner();
@@ -687,6 +707,10 @@
       $("pyramide").src = g ? "icone.svg" : "icone-ko.svg";
       $("titreFin").textContent = g ? "Victoire" : "Défaite";
       $("bilan").textContent = `${e.joueurs.length > 2 && !g ? `Tu finis ${reste + 1}e sur ${e.joueurs.length}. ` : ""}Partie finie au tour ${Math.ceil(e.tour / e.joueurs.length)}. Bilan : ${bilan.v} victoire${bilan.v > 1 ? "s" : ""}, ${bilan.d} défaite${bilan.d > 1 ? "s" : ""}.`;
+      const total = Serie.COMBATS.length, fin = defi === total - 1 && g;
+      if (defi !== null) $("titreFin").textContent = fin ? "Série gagnée" : g ? "Combat gagné" : "Défaite";
+      if (defi !== null) $("bilan").textContent = `Combat ${defi + 1} sur ${total}, ${Serie.COMBATS[defi].nom}. ` + (fin ? "Tu les as tous battus. Ils demandent une revanche, et un remboursement." : g ? "Le suivant t'attend." : "Ta progression est gardée : tu recommences ce combat, pas la série.");
+      $("rejouer").textContent = defi === null ? "Rejouer" : fin ? "Voir la série" : g ? "Combat suivant" : "Réessayer";
       if (!$("resultat").open) $("resultat").showModal();
       return;
     }
@@ -694,7 +718,7 @@
     if (qui !== MOI) {
       const repond = e.attente !== null;
       occupe = true; dessiner(); dire(message || (repond ? "" : `${leJoueur(qui)} réfléchit.`));
-      (message && !repond ? (passe ? attendre : lire)(RYTHME.message) : attendre(repond ? RYTHME.reponse : RYTHME.bot)).then(() => { if (jeton === partie) jouer(qui, Bot.choisir(Regles.vuePour(e, qui), qui)); });
+      (message && !repond ? (passe ? attendre : lire)(RYTHME.message) : attendre(repond ? RYTHME.reponse : RYTHME.bot)).then(() => { if (jeton === partie) jouer(qui, Bot.choisir(Regles.vuePour(e, qui), qui, pnj(qui) ? pnj(qui).niveau : 2)); });
       return;
     }
     if (e.attente === MOI) {
@@ -803,12 +827,13 @@
 
   function ouvrirRegles() { $("regles").showModal(); $("regles").scrollTop = 0; }
 
-  function recommencer(nb) {
-    partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
+  // combat : numéro d'un combat de la série, ou null pour une partie libre.
+  function recommencer(nb, combat = null) {
+    defi = combat; partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
     finirLecture();
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
-    ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
+    ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "serie", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
     Animations.arreter(); Roue.fermer();
     e = nouveau(nb); enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0; sauver();
     occupe = true; dessiner(); dire("");
@@ -854,7 +879,39 @@
     $("cimetiere").showModal();
     $("cimetiere").scrollTop = 0;
   }
-  $("rejouer").addEventListener("click", () => recommencer(e.joueurs.length));
+  $("rejouer").addEventListener("click", () => {
+    if (defi !== null && e.gagnant === MOI) { ouvrirAccueil("menu"); return ouvrirSerie(); }
+    recommencer(e.joueurs.length, defi);
+  });
+
+  // L'écran de la série : le chemin des cinq combats, les vaincus barrés, le prochain en avant.
+  function ouvrirSerie() {
+    const l = Serie.COMBATS, fini = gagnes >= l.length;
+    $("etapes").innerHTML = l.map((c, i) => {
+      const etat = i < gagnes ? "battu" : i === gagnes ? "ici" : "loin", ad = c.adversaires;
+      return `<li class="${etat} ${vientDeGagner && i === gagnes - 1 ? "neuf" : ""}" ${etat === "ici" ? 'aria-current="step"' : ""}><b class="rangCombat">${i + 1}</b><span class="tetes">${ad.map((x) => `<img src="${rendu(x.portrait, "monstre").url}" width="48" height="48" alt="${x.nom}" title="${x.nom}">`).join("")}</span><span class="contre"><b>${c.nom}</b><small>1 contre ${ad.length}${c.dur ? ", plus dur" : ""}</small></span><em>${{ battu: "KO", ici: "VS", loin: "" }[etat]}</em></li>`;
+    }).join("");
+    vientDeGagner = false;
+    $("defiSerie").innerHTML = fini ? "<p>Les cinq combats sont gagnés. La machine n'a plus rien à dire.</p>" : l[gagnes].adversaires.map((x) => `<p><b>${x.nom}</b> (${x.style}, ${x.pv} PV) : «\u00a0${x.replique}\u00a0»</p>`).join("");
+    $("deckSerie").innerHTML = optionsDecks();
+    $("combattre").hidden = fini;
+    $("combattre").textContent = `Combat ${gagnes + 1}`;
+    $("effacerSerie").hidden = !gagnes;
+    $("effacerSerie").textContent = "Tout refaire"; delete $("effacerSerie").dataset.sur;
+    if (!$("serie").open) $("serie").showModal();
+    const ici = $("etapes").querySelector(".ici");
+    if (ici) ici.scrollIntoView({ block: "nearest" });
+    if (!fini) $("combattre").focus({ preventScroll: true });
+  }
+  const optionsDecks = () => atelier.decks.map((x) => `<option value="${sur(x.id)}" ${x === deckJoue() ? "selected" : ""}>${sur(x.nom)} (${Decks.FORMATS[x.format].nom})</option>`).join("");
+  $("deckSerie").addEventListener("change", () => { atelier.joue = $("deckSerie").value; garderDecks(); });
+  $("combattre").addEventListener("click", () => recommencer(Serie.COMBATS[gagnes].adversaires.length + 1, gagnes));
+  // Deux appuis pour effacer sa progression.
+  $("effacerSerie").addEventListener("click", () => {
+    const b = $("effacerSerie");
+    if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Sûr ?"; return; }
+    gagnes = 0; garderSerie(); ouvrirSerie();
+  });
   $("nbCartes").textContent = Decks.JOUABLES.length;
   $("liste").innerHTML = Object.values(CARTES).filter((c) => !c.jeton).map((c) => `<div><span class="vignette ${famille(c)}">${image(c)}</span><span><b>${c.nom}</b><span class="genre ${c.type}">${nomType(c)}</span></span><span>${unite(c) ? `Niveau ${c.niveau}, attaque ${c.atk}, défense ${c.def}. ` : ""}${detail(c)}</span></div>`).join("");
 
@@ -1009,7 +1066,7 @@
   }
   function montrerPreparer() {
     const d = deckJoue(), manque = Decks.problemes(d.cartes, d.format), prets = atelier.decks.some((x) => x.bots && x.format === d.format && !Decks.problemes(x.cartes, x.format).length);
-    $("choixDeck").innerHTML = atelier.decks.map((x) => `<option value="${sur(x.id)}" ${x === d ? "selected" : ""}>${sur(x.nom)} (${Decks.FORMATS[x.format].nom})</option>`).join("");
+    $("choixDeck").innerHTML = optionsDecks();
     $("choixBots").value = atelier.bots;
     document.querySelectorAll("[data-adv]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.adv === atelier.nb - 1));
     $("avis").textContent = [manque.length && (Decks.bilan(d.cartes).cartes < Decks.FORMATS[d.format].min ? "Ton deck est incomplet : il sera complété au hasard." : `Ton deck n'est pas jouable (${manque.join(", ")}) : il sera remplacé par un deck au hasard.`),
@@ -1022,7 +1079,7 @@
     if (b.dataset.adv) { atelier.nb = +b.dataset.adv + 1; garderDecks(); return montrerPreparer(); }
     ({
       continuer: () => { cacherAccueil(); if (!lance) { lance = true; suite(""); } },
-      jeu: () => ouvrirAccueil("preparer"), retour: () => ouvrirAccueil("menu"),
+      jeu: () => ouvrirAccueil("preparer"), serie: ouvrirSerie, retour: () => ouvrirAccueil("menu"),
       decks: () => { montrerDecks(); $("decks").showModal(); }, collection: () => Collection.ouvrir(), regles: ouvrirRegles,
     })[b.dataset.menu]();
   });
@@ -1056,7 +1113,7 @@
     if ($("cartes").open) $("cartes").close();
     noter(MOI, "Tu abandonnes.");
     e = Regles.abandonner(e, MOI).etat;
-    if (!compte) { compte = true; bilan.d++; }
+    if (!compte) compter();
     sauver(); suite("");
   });
 
@@ -1065,9 +1122,10 @@
 
   function demarrer(d) {
     const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
+    gagnes = Serie.lire(d && "gagnes" in d ? d : lire(CLE_SERIE));
     chargerDecks((d && d.atelier) || lire(CLE_DECKS) || lire(ANCIENS_DECKS));
     const s = d && d.version === 6 ? d : lire(CLE);
-    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; enCours = true; reprendreChaine(); dessiner(); return ouvrirAccueil(); }
+    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; defi = Serie.COMBATS[s.defi] ? s.defi : null; enCours = true; reprendreChaine(); dessiner(); return ouvrirAccueil(); }
     // Anciennes règles : la partie ne se convertit pas, le bilan est gardé.
     const vieux = [d, ...ANCIENNES.map(lire)].find((x) => x && x.bilan);
     if (vieux) bilan = vieux.bilan;

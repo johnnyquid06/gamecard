@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
-<link rel="stylesheet" href="style.css?v=213497ec">
+<link rel="stylesheet" href="style.css?v=d53eb9e8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dessins"></defs></svg>
@@ -18,7 +18,7 @@
   <p id="dicton"></p>
   <div id="bas">
     <button id="commencer" type="button">Appuie pour commencer</button>
-    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
+    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="serie">Série</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
     <form id="preparer" hidden>
       <label>Ton deck <select id="choixDeck"></select></label>
       <div class="champ">Adversaires <div class="choix" role="group" aria-label="Nombre de bots"><button type="button" data-adv="1">1 bot</button><button type="button" data-adv="2">2 bots</button><button type="button" data-adv="3">3 bots</button></div></div>
@@ -57,6 +57,7 @@
     <li>Touche une carte, ou son nom dans un message, pour lire son texte. « Suivant » apparaît quand un bot joue une magie ou déclenche un effet : prends le temps de lire. Les combats et les poses simples passent seuls, avec un éclat jaune si l'invocation est spéciale.</li>
     <li>Avance rapide (bouton ») : allumée en jaune, les fenêtres passent seules et les textes s'affichent d'un coup. Toucher l'écran accélère encore.</li>
     <li id="regleDeck"></li>
+    <li>Série : cinq combats de plus en plus durs, chacun pour soi. Une défaite fait recommencer le combat, pas la série. Tu peux changer de deck entre deux combats.</li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
   </ul>
@@ -98,6 +99,14 @@
   </table>
   <details><summary>Les <span id="nbCartes"></span> cartes</summary><div id="liste"></div><p class="credit">Illustrations : <a href="https://game-icons.net">game-icons.net</a> (Lorc, Delapouite et autres), licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>.</p></details>
   <div class="boutons"><button type="button" class="fort" data-fermer>Fermer</button></div>
+</dialog>
+<dialog id="serie" aria-labelledby="titreSerie">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreSerie">La série</h1>
+  <ol id="etapes"></ol>
+  <div id="defiSerie"></div>
+  <label>Ton deck <select id="deckSerie"></select></label>
+  <div class="boutons"><button type="button" class="fort" id="combattre"></button><button type="button" id="effacerSerie"></button></div>
 </dialog>
 <dialog id="decks" aria-labelledby="titreDecks">
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
@@ -167,11 +176,12 @@
 <script src="icones.js?v=05c22402"></script>
 <script src="sprites.js?v=97d451c0"></script>
 <script src="repliques.js?v=b6a5bb25"></script>
-<script src="regles.js?v=09515f04"></script>
+<script src="regles.js?v=c79708b0"></script>
 <script src="bot.js?v=7255545f"></script>
 <script src="animations.js?v=ba90f23f"></script>
+<script src="serie.js?v=896846c4"></script>
 <script src="roue.js?v=fa751585"></script>
-<script src="ecran.js?v=e859e26e"></script>
+<script src="ecran.js?v=be9a07e7"></script>
 <script src="collection.js?v=4e941c1e"></script>
 </body>
 </html>
