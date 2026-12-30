@@ -345,8 +345,8 @@ const Regles = (() => {
   // Raison pour laquelle une carte n'est pas jouable (hors pose d'une magie), ou null. lieu : "main" ou "magies".
   function blocage(e, n, id, lieu = "main") {
     const c = C[id], moi = e.joueurs[n];
-    // Depuis la main : pendant son tour, ou avec une unité qui le permet (vif).
-    const libre = e.actif === n || moi.plateau.some((u) => !u.cachee && (C[u.carte] || {}).vif);
+    // Depuis la main : pendant son tour, avec une carte faite pour ça (deLaMain), ou avec une unité qui le permet (vif).
+    const libre = e.actif === n || (c && c.deLaMain) || moi.plateau.some((u) => !u.cachee && (C[u.carte] || {}).vif);
     if (!c) return "inconnue";
     const unite = type(id).unite;
     if (e.attente === n) {

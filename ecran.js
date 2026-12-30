@@ -40,7 +40,9 @@
     if (oui) finirLecture();
   }
   // Durées en millisecondes : tout le rythme du jeu se règle ici.
-  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, finTour: 450 };
+  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, finTour: 450,
+    // lettre : par caractère écrit, sans jamais dépasser frappe pour un message. animation : multiplie la durée des animations d'attaque et d'effet.
+    lettre: 11, frappe: 650, animation: 1, animationRapide: 0.6, chute: 760 };
   // choix : { src, opt?, cible?, carte? }, rempli étape par étape. src : "m3" carte en main, "u5" unité, "p7" magie posée.
   // chaine : les maillons à montrer. passeTour : numéro du tour pendant lequel le joueur ne veut plus répondre.
   let e, choix = null, occupe = false, partie = 0, bilan = { v: 0, d: 0 }, compte = false, chaine = [], passeTour = null, journal = [], change = 0;
@@ -76,8 +78,37 @@
   };
   const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier });
   function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etatPage())); } catch {} }
+  // Texte écrit lettre par lettre. Il est entier dans la page dès le début, pour les lecteurs d'écran et la mise en page :
+  // seul l'affichage de la fin est retardé. Un navigateur trop ancien montre tout d'un coup.
+  const voile = !calme && window.Highlight && CSS.highlights ? new Highlight() : null, frappes = new Map();
+  if (voile) CSS.highlights.set("attente", voile);
+  function toutEcrire() { frappes.forEach((stop) => stop()); }
+  function ecrire(el) {
+    if (frappes.has(el)) frappes.get(el)();
+    if (!voile || rapide || !el) return;
+    const noeuds = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) noeuds.push(w.currentNode);
+    const total = noeuds.reduce((t, x) => t + x.length, 0), fin = noeuds[noeuds.length - 1];
+    if (!total) return;
+    const cache = new Range(), debut = performance.now(), lettre = Math.min(RYTHME.lettre, RYTHME.frappe / total);
+    cache.setStart(noeuds[0], 0); cache.setEnd(fin, fin.length);
+    voile.add(cache); el.classList.add("frappe");
+    const stop = () => { clearInterval(m); voile.delete(cache); el.classList.remove("frappe"); frappes.delete(el); };
+    const m = setInterval(() => {
+      let n = Math.floor((performance.now() - debut) / lettre);
+      if (n >= total || !fin.isConnected) return stop();
+      const x = noeuds.find((y) => (n < y.length ? true : ((n -= y.length), false)));
+      cache.setStart(x, n);
+    }, 33);
+    frappes.set(el, stop);
+  }
   const possibles = () => (occupe ? [] : Regles.actionsPossibles(e, MOI));
-  const dire = (t) => { $("info").innerHTML = `<span>${lier(t)}</span>`; $("info").classList.toggle("long", t.length > 125); };
+  const dire = (t) => {
+    if ($("info").dataset.texte === t) return;
+    $("info").dataset.texte = t;
+    $("info").innerHTML = `<span>${lier(t)}</span>`; $("info").classList.toggle("long", t.length > 125);
+    ecrire($("info"));
+  };
   // Chaque nom de carte d'un texte devient un bouton qui montre la carte. « touche Stop » parle du bouton, pas de la carte.
   const IDS = Object.fromEntries(Object.entries(CARTES).map(([id, c]) => [c.nom, id]));
   const NOMS = new RegExp(`(?<![\\p{L}])(?<!touche )(${Object.keys(IDS).sort((a, b) => b.length - a.length).join("|")})(?![\\p{L}])`, "gu");
@@ -137,10 +168,78 @@
   // Famille d'une carte : "monstre" ou "sort". Elle décide de la couleur et de la forme partout à l'écran.
   const famille = (c) => (unite(c) ? "monstre" : "sort");
   const nomType = (c) => ({ normale: "Unité", speciale: "Unité spéciale", magie: "Magie" }[c.type] || "Magie " + Briques.TYPES[c.type].nom.toLowerCase());
-  $("dessins").innerHTML = Object.entries(ICONES).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 512 512">${d}</symbol>`).join("");
-  const dessin = (k, dos) => `<svg class="dessin" aria-hidden="true"><use href="#i-${ICONES[k] ? k : dos}"/></svg>`;
-  const image = (c) => dessin(Object.keys(CARTES).find((k) => CARTES[k] === c), unite(c) ? "dosUnite" : "dosMagie");
-  const statsHtml = (atk, def, milieu = "") => `<span class="a">${dessin("atk")}${atk}</span>${milieu}<span class="v">${dessin("def")}${def}</span>`;
+  // Illustrations en pixels, 48 x 48, quatre teintes : 0 la plus sombre, 3 la plus claire, VIDE transparent.
+  // Le dessin vient de sprites.js ; sinon l'icône d'icones.js est pixelisée ici. Chaque rendu est gardé en cache.
+  const COTE = 48, VIDE = 4, TEINTES = { monstre: ["#200808", "#a83018", "#f09040", "#f8f0d8"], sort: ["#140828", "#5c2ca8", "#b898f0", "#f8f0f8"], heros: ["#181010", "#585048", "#b0a490", "#f8f0d8"] };
+  const grilles = new Map(), rendus = new Map();
+  const lireGrille = (l) => Uint8Array.from(l.join(""), (x) => (x >= "0" && x <= "3" ? +x : VIDE));
+  function pixeliser(svg) {
+    const n = COTE * COTE, k = 4, t = document.createElement("canvas"), g = (t.width = t.height = COTE * k, t.getContext("2d", { willReadFrequently: true }));
+    g.translate(2 * k, 2 * k); g.scale((44 * k) / 512, (44 * k) / 512);
+    for (const m of svg.matchAll(/ d="([^"]+)"/g)) g.fill(new Path2D(m[1]));
+    const d = g.getImageData(0, 0, COTE * k, COTE * k).data, plein = new Uint8Array(n), r = new Uint8Array(n).fill(VIDE);
+    for (let y = 0; y < COTE; y++) for (let x = 0; x < COTE; x++) {
+      let s = 0;
+      for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) s += d[((y * k + j) * COTE * k + x * k + i) * 4 + 3];
+      plein[y * COTE + x] = s > 255 * k * k * 0.42 ? 1 : 0;
+    }
+    const est = (x, y) => x >= 0 && y >= 0 && x < COTE && y < COTE && plein[y * COTE + x];
+    // Le dehors se remplit depuis les bords ; les creux qui restent à l'intérieur deviennent des traits noirs.
+    const dehors = new Uint8Array(n), file = [];
+    const voir = (x, y) => { const i = y * COTE + x; if (x >= 0 && y >= 0 && x < COTE && y < COTE && !plein[i] && !dehors[i]) { dehors[i] = 1; file.push([x, y]); } };
+    for (let i = 0; i < COTE; i++) { voir(i, 0); voir(i, COTE - 1); voir(0, i); voir(COTE - 1, i); }
+    while (file.length) { const [x, y] = file.pop(); voir(x + 1, y); voir(x - 1, y); voir(x, y + 1); voir(x, y - 1); }
+    for (let y = 0; y < COTE; y++) for (let x = 0; x < COTE; x++) {
+      const i = y * COTE + x;
+      if (!plein[i]) { if (!dehors[i] || est(x - 1, y) || est(x + 1, y) || est(x, y - 1) || est(x, y + 1)) r[i] = 0; continue; }
+      // Lumière en haut à gauche, ombre en bas à droite, trame entre les deux.
+      const ombre = !est(x + 1, y + 1) || !est(x + 2, y + 2), mi = !est(x + 4, y + 4) || y > 30, trame = (x + y) % 2;
+      r[i] = ombre ? 1 : mi ? (trame && y > 36 ? 1 : 2) : !est(x - 2, y - 2) || (trame && y < 16) ? 3 : 2;
+    }
+    return r;
+  }
+  function grille(cle) {
+    if (!grilles.has(cle)) {
+      const l = typeof SPRITES !== "undefined" && SPRITES[cle], bon = Array.isArray(l) && l.length === COTE && l.every((x) => x.length === COTE);
+      let g = new Uint8Array(COTE * COTE).fill(VIDE);
+      try { g = bon ? lireGrille(l) : pixeliser(ICONES[cle] || ICONES[unite(CARTES[cle] || { type: "normale" }) ? "dosUnite" : "dosMagie"]); } catch (err) { console.warn("Dessin :", cle, err); }
+      grilles.set(cle, g);
+    }
+    return grilles.get(cle);
+  }
+  function peindre(g, cote, teintes) {
+    const t = document.createElement("canvas"), c = (t.width = t.height = cote, t.getContext("2d")), im = c.createImageData(cote, cote);
+    const rvb = teintes.map((x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)));
+    g.forEach((v, i) => { if (v !== VIDE) im.data.set([...rvb[v], 255], i * 4); });
+    c.putImageData(im, 0, 0);
+    return t;
+  }
+  // Version 24 x 24 pour les petites places : dans chaque carré de 4 pixels, la teinte la plus présente.
+  const reduire = (g) => Uint8Array.from({ length: 576 }, (_, i) => {
+    const x = (i % 24) * 2, y = Math.floor(i / 24) * 2, n = [0, 0, 0, 0, 0];
+    [0, 1, COTE, COTE + 1].forEach((d) => n[g[y * COTE + x + d]]++);
+    return n.indexOf(Math.max(...n));
+  });
+  function rendu(cle, fam, petit) {
+    const k = cle + fam + (petit ? "p" : "");
+    if (!rendus.has(k)) { const t = peindre(petit ? reduire(grille(cle)) : grille(cle), petit ? 24 : COTE, TEINTES[fam]); rendus.set(k, { t, url: t.toDataURL() }); }
+    return rendus.get(k);
+  }
+  const portraits = HEROS.map((h) => peindre(lireGrille(h.map((l) => l + [...l].reverse().join(""))), 24, TEINTES.heros).toDataURL());
+  const portrait = (j) => `<img class="portrait" src="${portraits[j]}" alt="" draggable="false">`;
+  // Petits signes de l'interface, dans la couleur du texte.
+  const SIGNES = {
+    atk: ["......###", ".....####", "....####.", "...####..", "#.####...", ".####....", ".###.....", "##.##....", "##...#..."],
+    def: ["#########", "#...#####", "#...#####", "#...#####", "#########", "#####...#", ".####..#.", "..###.#..", "...###..."],
+    vague: [".........", ".##...##.", "####.####", "#..###..#", ".........", ".##...##.", "####.####", "#..###..#", "........."],
+  };
+  $("dessins").innerHTML = Object.entries(SIGNES).map(([k, l]) => `<symbol id="i-${k}" viewBox="0 0 9 9"><path fill="currentColor" shape-rendering="crispEdges" d="${l.map((x, y) => [...x].map((c, i) => (c === "#" ? `M${i} ${y}h1v1h-1z` : "")).join("")).join("")}"/></symbol>`).join("");
+  const signe = (k) => `<svg class="signe" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+  const dos = (fam, petit) => `<img class="dessin" src="${rendu(fam === "monstre" ? "dosUnite" : "dosMagie", fam, petit).url}" alt="" draggable="false">`;
+  const idDe = (c) => Object.keys(CARTES).find((k) => CARTES[k] === c);
+  // Un écran fin montre le dessin entier même en petit : la version réduite ne sert qu'aux écrans ordinaires.
+  const image = (c, petit) => `<img class="dessin" src="${rendu(idDe(c), famille(c), petit && devicePixelRatio < 2).url}" alt="" draggable="false">`;
+  const statsHtml = (atk, def, milieu = "") => `<span class="a">${signe("atk")}${atk}</span>${milieu}<span class="v">${signe("def")}${def}</span>`;
   // Vague magique sur le terrain : dorée si l'effet de l'unité peut encore agir, grise s'il est passé.
   const vague = (c, u) => (Briques.aEffet(c) ? `<svg class="effet ${Briques.effetActif(c, u) ? "" : "passe"}" aria-hidden="true"><use href="#i-vague"/></svg>` : "");
   const carteHtml = (c, j = MOI) => `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="sorte"><span class="genre ${c.type}">${nomType(c)}</span>${c.niveau ? `Niv. ${c.niveau}` : ""}</span><p${detail(c).length > 70 ? ` class="long"` : ""}>${detailDe(j, c)}</p>` +
@@ -151,11 +250,11 @@
     const magies = j.magies.map((m) => {
       const c = CARTES[m.carte], src = "p" + m.uid;
       const cl = ["pose", !c && "dos", m.visible && "visible", choix && choix.src === src ? "choisie" : viser.has(src) ? "cible" : n === MOI && !choix && actionsDe(src).length ? "active" : ""].filter(Boolean).join(" ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom + (m.visible ? ", active" : ", posée") + (m.reste ? `, ${m.reste} tour${m.reste > 1 ? "s" : ""}` : "") : "Magie posée"}">${c ? image(c) + `<span>${c.nom}${m.reste ? ` (${m.reste})` : ""}</span>` : dessin("dosMagie")}</button>`;
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom + (m.visible ? ", active" : ", posée") + (m.reste ? `, ${m.reste} tour${m.reste > 1 ? "s" : ""}` : "") : "Magie posée"}">${c ? image(c, true) + `<span>${c.nom}${m.reste ? ` (${m.reste})` : ""}</span>` : dos("sort", true)}</button>`;
     }).join("");
     const infos = (j.elimine ? "Éliminé" : `Main ${j.main.length}, pioche ${j.deck.length}`) +
       `<button type="button" class="tombe" data-c="${n}">Cimetière ${j.cimetiere.length}</button>`;
-    return `<button type="button" class="heros ${viser.has("h" + n) ? "cible" : enJeu.has("h" + n) ? "evenement" : ""} ${j.pv <= 5 ? "danger" : ""}" data-k="h${n}" aria-label="${nomJoueur(n)}, ${pv} PV">${nomJoueur(n)} <b>${pv}</b> PV</button><span class="poses">${magies}</span><span class="stock">${infos}</span>`;
+    return `<button type="button" class="heros ${viser.has("h" + n) ? "cible" : enJeu.has("h" + n) ? "evenement" : ""} ${j.pv <= 5 ? "danger" : ""}" data-k="h${n}" aria-label="${nomJoueur(n)}, ${pv} PV">${portrait(n)}${nomJoueur(n)} <b>${pv}</b> PV</button><span class="poses">${magies}</span><span class="stock">${infos}</span>`;
   }
 
   // Résultat d'une attaque, calculé avec ce que le joueur a le droit de voir.
@@ -177,7 +276,7 @@
         n === MOI && e.actif === MOI && e.phase === "battle" && u.mode === "atk" && !u.prete && !u.cachee && "fatiguee"].filter(Boolean).join(" ");
       const etat = [u.cachee && "Cachée", c && c.bouclier && !u.brise && "Bouclier", u.mode === "def" ? "Défense" : "Attaque", u.reste && `${u.reste} tour${u.reste > 1 ? "s" : ""}`].filter(Boolean).join(", ");
       const porte = equipements.filter((m) => m.porteur === u.uid).map((m) => CARTES[m.carte].nom).join(", ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dessin("dosUnite")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.replace(/^Attaque(, )?/, "") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dos("monstre")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.split(", ").filter((x) => x !== "Attaque").join(", ") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
     }).join("");
   }
 
@@ -249,10 +348,12 @@
     $("chaine").hidden = false;
     const li = $("chaine").querySelectorAll("li")[encours < 0 ? chaine.length - 1 : encours];
     if (li) li.scrollIntoView({ block: "nearest" });
+    const m = chaine[encours < 0 ? chaine.length - 1 : encours];
+    if (li && m && !m.ecrit) { m.ecrit = true; ecrire(li.querySelector("div")); }
   }
 
   // L'effet d'une réponse, sans rappeler l'évènement qui vient d'arriver.
-  const effetSeul = (c) => detail(c).replace(/Quand un adversaire[^:]*: (.)/, (_, x) => x.toUpperCase());
+  const effetSeul = (c) => detail(c).replace(/Quand un adversaire[^:]*: (.)/, (_, x) => x.toUpperCase()).replace(" Jouable directement depuis ta main.", "");
   // Demande au joueur s'il répond. choix.src retient la magie quand il reste sa cible à désigner.
   function demanderReponse() {
     chaine.forEach((m) => (m.vu = true));
@@ -278,7 +379,7 @@
   async function montrer(j, c, ms, aLire, speciale) {
     $("vitrine").innerHTML = `<div class="carte ${famille(c)} ${speciale ? "eclatante" : ""}">${carteHtml(c, j)}</div>`;
     $("vitrine").classList.add("vu");
-    if (!calme) $("vitrine").firstChild.animate([{ transform: "scale(.7) rotateY(80deg)", opacity: 0 }, { transform: "scale(1.25)", opacity: 1 }], { duration: 200, easing: "ease-out" });
+    if (!calme) $("vitrine").firstChild.animate([{ transform: "scale(.7) rotateY(80deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 200, easing: "ease-out" });
     await (aLire ? lire : attendre)(ms);
     $("vitrine").classList.remove("vu");
   }
@@ -299,16 +400,93 @@
     const main = $("main").children, n = Math.min(main.length, evenements.filter((x) => x.t === "pioche" && x.j === MOI).length);
     for (let i = main.length - n; i < main.length; i++) main[i].animate([{ transform: "translateY(-50px) rotate(6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 90 * (i - main.length + n), fill: "backwards", easing: "ease-out" });
     evenements.forEach((x) => {
-      if (x.t === "flip" || x.t === "revele") { const el = element(x.j, x.uid); if (el) el.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 260 }); }
-      if (x.t === "degats" || x.t === "soin") { const el = element(x.j, "heros"); if (el) el.animate(x.t === "soin" ? [{ background: "#2fae8f" }, {}] : [{ transform: "none", background: "#c9341f" }, { transform: "translateX(-7px)" }, { transform: "translateX(7px)" }, { transform: "translateX(-4px)" }, { transform: "none" }], { duration: 360 }); }
+      if (x.t === "flip" || x.t === "revele") { const el = element(x.j, x.uid); if (el) el.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 260, easing: "steps(5)" }); }
+      if (x.t === "degats" && x.n) clignoter(element(x.j, "heros"));
+      if (x.t === "soin" && x.n) { const el = element(x.j, "heros"); if (el) el.animate([{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 300, easing: "steps(4)" }); }
+      if (x.t === "attaque" && x.cible !== "heros" && !evenements.some((y) => y.t === "mort" && y.uid === x.cible)) clignoter(element(x.k, x.cible));
     });
-    if (evenements.some((x) => x.t === "degats" && x.n >= 4)) $("jeu").animate([{ transform: "none" }, { transform: "translate(5px,-4px)" }, { transform: "translate(-5px,3px)" }, { transform: "none" }], { duration: 220 });
+    const choc = Math.max(0, ...evenements.filter((x) => x.t === "degats").map((x) => x.n));
+    if (choc) trembler(Math.min(10, 3 + choc));
   }
-  // Les unités détruites se brisent à l'endroit où elles étaient.
+  // Coup reçu : deux clignotements, jamais plus, pour rester sous 3 flashs par seconde.
+  const CLIGNOTE = [1, 0, 1, 0, 1].map((opacity) => ({ opacity, easing: "steps(1)" }));
+  const clignoter = (el) => { if (el && !calme) el.animate(CLIGNOTE, { duration: 640 }); };
+  const trembler = (n) => $("jeu").animate([0, n, -n, n * 0.7, -n * 0.7, n * 0.3, 0].map((y, i) => ({ transform: y ? `translate(${i % 2 ? n / 3 : -n / 3}px,${y}px)` : "none", easing: "steps(1)" })), { duration: 340 });
+  // Une unité détruite clignote, puis glisse vers le bas et disparaît derrière le bord de sa place.
   const briser = (l) => l.forEach(({ el, r }) => {
-    poser(el, r).animate([{ transform: "none", filter: "brightness(2.2)" }, { transform: "scale(1.08)", filter: "brightness(1)", offset: 0.3 }, { transform: "scale(.3) rotate(14deg)", opacity: 0 }], { duration: 420, easing: "ease-in", fill: "forwards" });
-    setTimeout(() => el.remove(), 420);
+    const f = document.createElement("div");
+    f.className = "chute";
+    el.style.cssText = `width:${r.width}px;height:${r.height}px;margin:0`;
+    f.append(el); poser(f, r);
+    el.animate([{ opacity: 1, offset: 0, easing: "steps(1)" }, { opacity: 0, offset: 0.14, easing: "steps(1)" }, { opacity: 1, offset: 0.28, easing: "steps(1)" }, { opacity: 0, offset: 0.42, easing: "steps(1)" }, { opacity: 1, transform: "none", offset: 0.5, easing: "steps(8)" }, { transform: "translateY(102%)", offset: 1 }], { duration: RYTHME.chute, fill: "forwards" });
+    setTimeout(() => f.remove(), RYTHME.chute);
   });
+
+  // Mise en scène des attaques et des effets : quelle carte agit, d'où, et sur quoi. Les dessins sont dans animations.js.
+  const place = (k) => { const el = k && document.querySelector(`#jeu [data-k="${k}"]`); return el ? el.getBoundingClientRect() : null; };
+  const quands = (id) => ((CARTES[id] || {}).effets || []).map((f) => f.quand || "arrivee");
+  // Ce que vise une carte : clés d'écran ("h1", "u12", "p7"). x : { j, uid, cible } ; dessous : l'évènement auquel elle répond.
+  function vises(id, x, quand, dessous, etat = e) {
+    const c = CARTES[id], l = [], cle = (t) => (t.cible === "heros" ? "h" + t.j : cleCible(t.cible)), trouver = (cible) => Briques.CIBLES[cible].trouver(etat, x.j, x, dessous).forEach((t) => t.cible !== undefined && l.push(cle(t)));
+    (c.effets || []).filter((f) => quand.includes(f.quand || "arrivee")).forEach((f) => {
+      if (!Briques.EFFETS[f.fait].global) trouver(f.cible || "moi");
+      else if (dessous) l.push(place("u" + dessous.uid) ? "u" + dessous.uid : "h" + dessous.j);
+    });
+    if (c.repondA && dessous && !l.length) l.push("h" + dessous.j);
+    if (c.aura && !unite(c)) trouver(c.aura.cible);
+    if (c.bonus && x.cible !== undefined) l.push(cleCible(x.cible));
+    // Son propre héros ne compte que si rien d'autre n'est visé.
+    const autres = [...new Set(l)].filter((k) => k !== "h" + x.j && place(k));
+    return autres.length ? autres : ["h" + x.j];
+  }
+  function scenesDe(evenements, assaut) {
+    const pile = [...e.pile], r = [];
+    evenements.forEach((x) => {
+      if (x.t === "empile") { pile.length = x.i; pile[x.i] = x.maillon; }
+      if (x.t === "resout" && !x.annule) {
+        const m = pile[x.i];
+        if (!m || m.t === "attaque" || (m.t === "invocation" && !quands(m.carte).includes("arrivee"))) return;
+        r.push({ id: m.carte, j: m.j, effet: m.t === "invocation", de: ["u" + m.uid, "p" + m.uid], vers: vises(m.carte, m, ["arrivee"], pile[x.i - 1]) });
+      }
+      if (x.t === "flip" && quands(x.carte).some((q) => q.startsWith("flip"))) {
+        const vu = !!assaut && assaut.cible === x.uid;
+        if (vu || quands(x.carte).includes("flip")) r.push({ id: x.carte, j: x.j, effet: true, flip: true, de: ["u" + x.uid], vers: vises(x.carte, x, vu ? ["flip", "flipAttaque"] : ["flip"], vu ? { uid: assaut.uid, j: assaut.j } : null) });
+      }
+    });
+    return r;
+  }
+  function animerCarte(s, depart) {
+    if (calme) return { impact: 0 };
+    const c = CARTES[s.id], de = s.de.map(place).find(Boolean) || (s.j === MOI && depart) || place("h" + s.j);
+    return Animations.lancer(s.id, {
+      de, vers: s.vers.map(place).filter(Boolean), effet: s.effet, unite: unite(c), vitesse: rapide ? RYTHME.animationRapide : RYTHME.animation,
+      sprite: rendu(s.id, famille(c)).t, jeu: $("jeu"), cartes: [...document.querySelectorAll("#jeu .unite" + (s.id === "table" ? ",#jeu .pose" + (s.j === MOI ? ",#main .carte" : "") : ""))],
+    });
+  }
+  // Joue une scène jusqu'au moment où la cible est touchée. Rend vrai si l'animation a déjà fait disparaître les cartes.
+  async function jouerScene(s, depart) {
+    const r = animerCarte(s, depart), debut = performance.now();
+    if (!r.impact) return false;
+    await attendre(r.impact);
+    if (performance.now() - debut < r.impact - 60) Animations.arreter();
+    return !!r.avale;
+  }
+  // Effets sans attente, une fois la table à jour : début de tour, mort, unité détruite au combat, retour à 1 PV.
+  function scenesApres(evenements, assaut) {
+    if (calme) return;
+    const l = [], tour = evenements.filter((x) => x.t === "tour").pop();
+    const ajouter = (id, x, quand, de) => l.push({ id, j: x.j, effet: true, de, vers: vises(id, x, [quand], null) });
+    evenements.forEach((x) => {
+      if (x.t === "mort" && quands(x.carte).includes("mort")) ajouter(x.carte, x, "mort", []);
+      if (x.t === "survie") l.push({ id: x.carte, j: x.j, effet: true, de: [], vers: ["h" + x.j] });
+    });
+    if (assaut && assaut.cible !== "heros") [[assaut.uid, assaut.cible], [assaut.cible, assaut.uid]].forEach(([vif, mort]) => {
+      const r = Regles.chercher(e, vif);
+      if (r && evenements.some((x) => x.t === "mort" && x.uid === mort) && quands(r.u.carte).includes("tue")) ajouter(r.u.carte, { j: r.j, uid: vif }, "tue", ["u" + vif]);
+    });
+    if (tour) { const j = e.joueurs[tour.j]; [...j.plateau.filter((u) => !u.cachee), ...j.magies.filter((m) => m.visible)].filter((x) => quands(x.carte).includes("debut")).forEach((x) => ajouter(x.carte, { j: tour.j, uid: x.uid }, "debut", ["u" + x.uid, "p" + x.uid])); }
+    l.slice(0, 3).forEach((s) => animerCarte(s));
+  }
   // Éclat jaune sur une unité qui vient d'arriver en invocation spéciale, une fois posée.
   function eclairer(avant) {
     if (calme) return;
@@ -316,7 +494,7 @@
       if (avant.has(el.dataset.k) || (CARTES[(Regles.chercher(e, +el.dataset.k.slice(1)) || { u: {} }).u.carte] || {}).jeton) return;
       const halo = document.createElement("div");
       halo.className = "halo";
-      poser(halo, el.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "ease-out" }).finished.then(() => halo.remove());
+      poser(halo, el.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "steps(12)" }).finished.then(() => halo.remove());
     });
   }
   function annoncerTour(j) {
@@ -325,7 +503,7 @@
     b.className = "tour" + (j === MOI ? " moi" : "");
     b.textContent = j === MOI ? "À toi" : nomJoueur(j);
     $("effets").append(b);
-    b.animate([{ transform: "translateX(-60%)", opacity: 0 }, { transform: "none", opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateX(60%)", opacity: 0 }], { duration: 700, fill: "forwards" });
+    b.animate([{ transform: "translateX(-60%)", opacity: 0 }, { transform: "none", opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateX(60%)", opacity: 0 }], { duration: 700, fill: "forwards", easing: "steps(14)" });
     setTimeout(() => b.remove(), 700);
   }
 
@@ -392,24 +570,31 @@
       if (jeton !== partie) return;
       if ((CARTES[f.carte].effets || []).some((x) => x.quand === "flip" || (x.quand === "flipAttaque" && assaut && assaut.cible === f.uid))) texte.push(`Flip de ${CARTES[f.carte].nom}.`);
     }
+    // D'abord les magies et les arrivées, puis l'attaque, puis les flips qu'elle provoque.
+    const scenes = scenesDe(evenements, assaut);
+    let avale = false;
+    if (scenes.length && enMain && !calme) enMain.style.visibility = "hidden";
+    for (const s of scenes.filter((x) => !x.flip)) { avale = (await jouerScene(s, depart)) || avale; if (jeton !== partie) return; }
     if (assaut) {
-      const a = element(assaut.j, assaut.uid), b = element(assaut.k, assaut.cible);
-      if (!calme && a && b) {
-        const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
-        a.style.zIndex = 2; a.style.position = "relative";
-        const x = q.x + q.width / 2 - p.x - p.width / 2, y = q.y + q.height / 2 - p.y - p.height / 2;
-        a.animate([{ transform: "none" }, { transform: `translate(${x * 0.8}px,${y * 0.8}px)` }, { transform: "none" }], { duration: 440, easing: "ease-in" });
-        await attendre(220);
+      const a = element(assaut.j, assaut.uid), b = element(assaut.k, assaut.cible), r = Regles.chercher(e, assaut.uid);
+      if (!calme && a && b && r) {
+        const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), x = q.x + q.width / 2 - p.x - p.width / 2, y = q.y + q.height / 2 - p.y - p.height / 2;
+        const { impact, contact } = animerCarte({ id: r.u.carte, j: assaut.j, de: ["u" + assaut.uid], vers: [b.dataset.k] }), k = contact ? 0.7 : -0.06;
+        a.style.zIndex = 2;
+        // Au contact, l'unité bondit sur sa cible ; à distance, elle recule sous l'effort.
+        a.animate([{ transform: "none" }, { transform: `translate(${x * k}px,${y * k}px)` }, { transform: "none" }], { duration: Math.max(300, impact * (contact ? 2 : 1)), easing: contact ? "ease-in" : "steps(6)" });
+        await attendre(impact || 220);
       } else await attendre(300);
       if (jeton !== partie) return;
     }
+    for (const s of scenes.filter((x) => x.flip)) { avale = (await jouerScene(s)) || avale; if (jeton !== partie) return; }
     // Position relevée avant le rendu : une unité détruite disparaît du plateau.
     const bulles = evenements.map((x) => {
-      const el = x.t === "mort" ? element(x.j, x.uid) : x.n && x.cible !== undefined ? element(x.j, x.cible) : null;
+      const el = x.t === "mort" ? !avale && element(x.j, x.uid) : x.n && x.cible !== undefined ? element(x.j, x.cible) : null;
       return el && { r: el.getBoundingClientRect(), mort: x.t === "mort", t: x.t === "mort" ? "Cimetière" : (x.t === "degats" ? "-" + x.n : x.n > 0 ? "+" + x.n : "" + x.n), bien: x.t === "soin" || (x.t === "bonus" && x.n > 0) };
     }).filter(Boolean);
-    const avant = rects(), brises = calme ? [] : evenements.filter((x) => x.t === "mort").map((x) => { const el = element(x.j, x.uid); return el && { el: el.cloneNode(true), r: el.getBoundingClientRect() }; }).filter(Boolean);
-    brises.forEach(({ el }) => { delete el.dataset.k; });
+    const avant = rects(), brises = calme || avale ? [] : evenements.filter((x) => x.t === "mort").map((x) => { const el = element(x.j, x.uid); return el && { el: el.cloneNode(true), r: el.getBoundingClientRect() }; }).filter(Boolean);
+    brises.forEach(({ el }) => { delete el.dataset.k; el.classList.remove("cible", "active", "choisie", "evenement"); el.querySelectorAll(".prevoir").forEach((x) => x.remove()); });
     const noms = (t) => evenements.filter((x) => x.t === t).map((x) => CARTES[x.carte].nom);
     e = etat;
     if (fini() && !compte) { compte = true; bilan[e.gagnant === MOI ? "v" : "d"]++; }
@@ -418,6 +603,7 @@
     if (action.speciale || un("invoque")) eclairer(avant);
     animer(avant, evenements, depart);
     briser(brises);
+    scenesApres(evenements, assaut);
     const tour = evenements.filter((x) => x.t === "tour").pop();
     if (tour) annoncerTour(tour.j);
     bulles.forEach(({ r, t, bien, mort }) => {
@@ -426,7 +612,7 @@
       b.className = mort ? "mort" : bien ? "bien" : "";
       b.style.left = r.x + r.width / 2 + "px"; b.style.top = r.y + r.height / 2 + "px";
       $("effets").append(b);
-      if (!calme) b.animate([{ transform: "scale(.5)" }, { transform: "scale(1.1)", offset: 0.2 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateY(-20px)", opacity: 0 }], { duration: 1150, fill: "forwards" });
+      if (!calme) b.animate([{ transform: "scale(.5)" }, { transform: "scale(1.1)", offset: 0.2 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateY(-20px)", opacity: 0 }], { duration: 1150, fill: "forwards", easing: "steps(16)" });
       setTimeout(() => b.remove(), 1150);
     });
     const morts = noms("mort"), magies = noms("magiePerdue"), perdue = evenements.find((x) => x.t === "perdue" && x.j === MOI);
@@ -593,7 +779,10 @@
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
     ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
-    e = nouveau(nb); enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0; sauver(); suite("");
+    Animations.arreter();
+    e = nouveau(nb); enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0; sauver();
+    occupe = true; dessiner(); dire("");
+    suite("");
   }
 
   $("jeu").addEventListener("click", (ev) => {
@@ -609,6 +798,7 @@
     // Le bouton vient de changer : un double appui ne doit pas finir le tour.
     if (Date.now() - change > 350 && possibles().some((a) => a.type === type)) jouer(MOI, { type });
   });
+  document.addEventListener("pointerdown", toutEcrire);
   document.addEventListener("pointerdown", (ev) => { if (occupe && sauter && !ev.target.closest("[data-voir],#plateau0 .cachee,#barre0 .pose:not(.visible)")) sauter(); });
   const annuler = () => { if (choix && !occupe && e.attente === null) { choix = null; suite(""); } };
   addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("accueil").hidden && !document.querySelector("dialog[open]")) annuler(); });
@@ -831,7 +1021,7 @@
     $("forfait").close();
     if (fini()) return;
     // Tout ce qui était en cours s'arrête : la partie change de numéro.
-    partie++; choix = null; chaine = []; finirLecture(); $("chaine").hidden = true; $("vitrine").classList.remove("vu");
+    partie++; choix = null; chaine = []; finirLecture(); Animations.arreter(); $("chaine").hidden = true; $("vitrine").classList.remove("vu");
     if ($("cartes").open) $("cartes").close();
     noter(MOI, "Tu abandonnes.");
     e = Regles.abandonner(e, MOI).etat;

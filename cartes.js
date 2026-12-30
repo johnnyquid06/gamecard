@@ -39,7 +39,7 @@ const CARTES = {
   resurrection: { nom: "Résurrection", type: "magie", points: 5, cout: "sacrifice", choix: "cimetiere", effets: [{ fait: "ressuscite" }] },
   appel:      { nom: "Appel lointain", type: "magie", points: 5, cout: "normale", choix: "deck", effets: [{ fait: "appelle" }] },
   revive:     { nom: "Revive express", type: "survie", points: 3, survie: true },
-  stop:       { nom: "Stop",       type: "reponse", points: 3, repondA: "action", effets: [{ fait: "finTour" }] },
+  stop:       { nom: "Ta gueule",  type: "reponse", points: 5, repondA: "action", deLaMain: true, effets: [{ fait: "finTour" }] },
   esquive:    { nom: "Esquive",    type: "reponse", points: 4, repondA: "attaque", effets: [{ fait: "annule" }] },
   embuscade:  { nom: "Embuscade",  type: "reponse", points: 5, repondA: "invocation", effets: [{ fait: "detruire", cible: "evenement" }] },
   contresort: { nom: "Contresort", type: "reponse", points: 5, repondA: "magie", effets: [{ fait: "annule" }] },

@@ -222,6 +222,13 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   assert.equal(R.actionsPossibles(base(["revive"], []), 0).filter((a) => a.index === 0).length, 0);
   // Stop : annule l'attaque et passe au tour suivant ; ne sert pas pendant son propre tour
   e = f(f(base([], ["stop"], [u(80, "dragon")], [], "battle"), 0, A("h1")), 1, REP); assert.equal(e.joueurs[1].pv, 20); assert.equal(e.actif, 1); assert.equal(e.phase, "strat");
+  // Ta gueule se joue aussi depuis la main pendant le tour adverse ; une autre Réponse, non.
+  e = base([], [], [u(80, "dragon")], [], "battle"); e.joueurs[1].main = ["stop", "miroir"]; e = f(e, 0, A("h1"));
+  assert.deepEqual(R.actionsPossibles(e, 1).map((a) => a.type + (a.index ?? "")), ["repondre0", "passer"]);
+  e = f(e, 1, { type: "repondre", index: 0 }); assert.deepEqual([e.joueurs[1].pv, e.actif, e.joueurs[1].cimetiere[0]], [20, 1, "stop"]);
+  e = base(["veteran"], []); e.joueurs[1].main = ["stop"]; e = f(f(e, 0, J(0, ATK)), 1, { type: "repondre", index: 0 }); assert.deepEqual([e.joueurs[0].plateau.length, e.actif], [1, 1]);
+  // Elle annule aussi une magie.
+  e = base(["trait"], [], [], [u(90, "archer")]); e.joueurs[1].main = ["stop"]; e = f(f(e, 0, J(0, { cible: 90 })), 1, { type: "repondre", index: 0 }); assert.deepEqual([e.joueurs[1].plateau.length, e.actif], [1, 1]);
   e = f(f(base(["veteran"], ["stop"]), 0, J(0, ATK)), 1, REP); assert.equal(e.joueurs[0].plateau.length, 1); assert.equal(e.actif, 1);
   // ---- Cartes tirées des anciennes cartes ----
   const pv = (x) => x.joueurs.map((j) => j.pv), nb = (x) => x.joueurs.map((j) => j.plateau.length), M = (carte, o = {}) => ({ uid: 300, carte, visible: true, ...o });

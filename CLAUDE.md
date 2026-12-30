@@ -16,7 +16,10 @@ Alex est le directeur général. L'agent `directeur-production` compose l'équip
 - `regles.js` : moteur, sans affichage (à garder ainsi pour un futur mode en ligne)
 - `bot.js` : adversaires
 - `ecran.js`, `style.css`, `index.html` : affichage. Rythme : constante `RYTHME` dans `ecran.js`
-- `icones.js` : une illustration par carte (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
+- `sprites.js` : dessins des cartes en pixels, 48 x 48, 4 teintes (clé = id). Fichier produit : ne pas le modifier à la main
+- `outils/dessiner.js`, `outils/dessins/` : source des dessins. `node outils/dessiner.js` réécrit `sprites.js`. Style : `outils/dessins/CONSIGNES.md`
+- `animations.js` : animations d'attaque et d'effet, une par carte (clé = id), réglages en haut du fichier
+- `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
 - `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
 - `nouvelles-cartes.md` : liste des 62 cartes ajoutées
 
@@ -26,7 +29,7 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 ## Règles décidées
 - Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV ; à 2 joueurs, le second commence à 19.
 - 1 invocation normale par tour, qui n'attaque pas le tour où elle arrive. Spéciales sans limite, attaquent tout de suite.
-- Magies et pièges sont un seul type, jouables pendant son tour, ou en réponse si posés face cachée.
+- Magies et pièges sont un seul type, jouables pendant son tour, ou en réponse si posés face cachée. Exception : Ta gueule (`deLaMain`) se joue en réponse directement depuis la main.
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : dés, shifumi, invocation rituelle, types de monstre.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.

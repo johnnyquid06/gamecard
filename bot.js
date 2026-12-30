@@ -90,8 +90,8 @@ const Bot = (() => {
     let max = (passe ? note(R.appliquer(vue, n, passe).etat, n) : note(vue, n)) + 0.01;
     for (const x of actions) {
       if (passives.includes(x.type)) continue;
-      // Il garde Stop pour une attaque.
-      if (x.type === "repondre" && x.uid && C[R.chercher(vue, x.uid, "magies").u.carte].effets?.[0].fait === "finTour" && vue.pile[vue.pile.length - 1].t !== "attaque") continue;
+      // Il garde Ta gueule pour une attaque ou une magie, qu'elle soit posée ou en main.
+      if (x.type === "repondre" && C[x.uid ? R.chercher(vue, x.uid, "magies").u.carte : vue.joueurs[n].main[x.index]].effets?.[0].fait === "finTour" && vue.pile[vue.pile.length - 1].t === "invocation") continue;
       const s = noteAvecSuite(vue, n, x);
       if (s > max) { max = s; mieux = x; }
     }

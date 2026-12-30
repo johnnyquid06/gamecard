@@ -112,7 +112,7 @@ const Briques = (() => {
     echangeDecks: { texte: (n, c) => `échange ta pioche avec celle d'${CIBLES[c].texte}`, faire: (o, c) => o.echanger(c, ["deck", "deckTrie"]) },
     ressuscite: { texte: () => "invoque en spéciale une unité de n'importe quel cimetière", global: true, faire: (o) => o.invoquer(true) },
     appelle: { texte: () => "invoque une unité de ta pioche", global: true, faire: (o) => o.invoquer(false) },
-    finTour: { texte: () => "son tour s'arrête, son attaque en cours est annulée", global: true, faire: (o) => o.finirTour() },
+    finTour: { texte: () => "l'action en cours est annulée et son tour s'arrête immédiatement", global: true, faire: (o) => { o.annuler(); o.finirTour(); } },
     renvoie: { texte: () => "renvoie les dégâts à l'attaquant", global: true, faire: (o) => o.renvoyer() },
     moitie: { texte: (n, c) => `divise par 2 l'attaque et la défense de ${CIBLES[c].texte}`, faire: (o, c) => o.fixer(c, (x) => Math.ceil(x / 2)) },
     fixe: { texte: (n, c) => `l'attaque et la défense de base passent à ${n} pour ${CIBLES[c].texte}`, faire: (o, c, n) => o.fixer(c, () => n) },
@@ -163,6 +163,7 @@ const Briques = (() => {
       else if (TYPES[c.type].unite || f.quand) r.push(`${DECLENCHEURS[f.quand || "arrivee"]} : ${t}.`);
       else r.push(phrase(t));
     });
+    if (c.deLaMain) r.push("Jouable directement depuis ta main.");
     return r.join(" ");
   }
 
@@ -179,7 +180,7 @@ const Briques = (() => {
     normale: { nom: "Normale", unite: true }, speciale: { nom: "Spéciale", unite: true },
     survie: { nom: "Passive" }, magie: { nom: "Magie" }, reponse: { nom: "Réponse" }, continue: { nom: "Continue", reste: true }, equipement: { nom: "Équipement", reste: true },
   };
-  const PROPRIETES = [...Object.keys(MOTS), "jeton", "bonusSi", "bonusPar", "nom", "type", "niveau", "points", "atk", "def", "duree", "conditions", "exclusive", "retour", "survie", "choix", "cout", "repondA", "effets", "aura", "bonus"];
+  const PROPRIETES = [...Object.keys(MOTS), "jeton", "bonusSi", "bonusPar", "nom", "type", "niveau", "points", "atk", "def", "duree", "conditions", "exclusive", "retour", "survie", "choix", "cout", "repondA", "deLaMain", "effets", "aura", "bonus"];
   // Liste les erreurs d'écriture d'une carte ([] si tout va bien).
   function verifier(c) {
     const p = [], t = TYPES[c.type];
@@ -195,6 +196,7 @@ const Briques = (() => {
     if (!!c.choix !== (c.effets || []).some((f) => ["ressuscite", "appelle", "fouille"].includes(f.fait))) p.push("choix va avec ressuscite, appelle ou fouille");
     if ((c.type === "survie") !== !!c.survie) p.push("survie va avec le type survie");
     if ((c.type === "reponse") !== !!c.repondA || (c.repondA && !REPONSES[c.repondA])) p.push("repondA va avec le type reponse");
+    if (c.deLaMain && c.type !== "reponse") p.push("deLaMain va avec le type reponse");
     if ((c.type === "equipement") !== !!c.bonus) p.push("bonus va avec le type equipement");
     if (c.aura && !(t.unite ? ["autresAllies"] : c.type === "continue" ? ["mesUnites", "unitesAdverses"] : []).includes(c.aura.cible)) p.push("aura : continue avec mesUnites ou unitesAdverses, ou unité avec autresAllies");
     if (c.bonusSi && !(t.unite && CONDITIONS[c.bonusSi.condition])) p.push("bonusSi va avec une unité et une condition connue");

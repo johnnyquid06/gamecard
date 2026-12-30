@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Duel de cartes</title>
-<meta name="claude:search" content="Jeu de cartes jouable dans le navigateur, type TCG allégé, proche de Yu-Gi-Oh sans sacrifice. De 2 à 4 joueurs, chacun pour soi, les adversaires étant des bots : positions attaque et défense, unités face cachée, effets flip, magies posées, continues ou d'équipement, et un écran de chaîne pour les réponses. 101 cartes, écran d'accueil avec menu, plusieurs decks enregistrés et prêtés aux bots, en deux formats (Normal avec budget, No limit), cimetières consultables. Table bleu pétrole, unités rouge brique, magies violettes en arche, une illustration par carte. Animations de pose, d'attaque et de destruction, journal des actions, écran pensé pour le téléphone.">
+<meta name="claude:search" content="Jeu de cartes jouable dans le navigateur, type TCG allégé, proche de Yu-Gi-Oh sans sacrifice. De 2 à 4 joueurs, chacun pour soi, les adversaires étant des bots : positions attaque et défense, unités face cachée, effets flip, magies posées, continues ou d'équipement, et un écran de chaîne pour les réponses. 101 cartes, écran d'accueil avec menu, plusieurs decks enregistrés et prêtés aux bots, en deux formats (Normal avec budget, No limit), cimetières consultables. Style console portable des années 90 : pixels, quatre teintes par zone, table crème et noire, unités brique et orange, magies violettes en arche, une illustration par carte. Une animation d'attaque ou d'effet par carte, messages écrits lettre par lettre, journal des actions, écran pensé pour le téléphone.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -52,7 +52,7 @@
     <li>De 2 à 4 joueurs, chacun pour soi. Un héros à 0 PV est éliminé, le dernier en jeu gagne.</li>
     <li>Tour : Pioche, Strat (jouer ses cartes), Battle (attaquer), Stop. Le gros bouton mène à la phase suivante. Sans attaque possible, il passe directement à Stop, et le tour se termine seul après ta dernière attaque.</li>
     <li>Touche une carte, ou son nom dans un message, pour lire son texte. « Suivant » apparaît quand un bot joue une magie ou déclenche un effet : prends le temps de lire. Les combats et les poses simples passent seuls, avec un éclat jaune si l'invocation est spéciale.</li>
-    <li>Avance rapide (bouton ») : allumée en jaune, les fenêtres passent seules, et toucher l'écran accélère encore.</li>
+    <li>Avance rapide (bouton ») : allumée en jaune, les fenêtres passent seules et les textes s'affichent d'un coup. Toucher l'écran accélère encore.</li>
     <li id="regleDeck"></li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
@@ -68,7 +68,7 @@
   </ul>
   <h2 class="titre sort">Magies : cartes violettes, en arche</h2>
   <ul>
-    <li>Depuis ta main : seulement pendant ton tour.</li>
+    <li>Depuis ta main : seulement pendant ton tour, sauf Ta gueule, jouable directement quand un adversaire agit.</li>
     <li>Posée face cachée : aussi pendant le tour adverse, en réponse à une action.</li>
     <li>Réponse : attend l'évènement écrit sur la carte.</li>
     <li>Continue : reste active sur la table.</li>
@@ -135,9 +135,11 @@
 <script src="cartes.js"></script>
 <script src="decks.js"></script>
 <script src="icones.js"></script>
+<script src="sprites.js"></script>
 <script src="repliques.js"></script>
 <script src="regles.js"></script>
 <script src="bot.js"></script>
+<script src="animations.js"></script>
 <script src="ecran.js"></script>
 </body>
 </html>

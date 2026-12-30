@@ -60,7 +60,7 @@ const Decks = (() => {
   // Les decks de base, un par style de jeu. Format Normal.
   const MODELES = [
     { id: "base-attaque", nom: "Charge à la con", cartes: { fonceur: 2, faufileur: 2, doublelame: 2, cavalier: 2, duelliste: 2, bouffon: 2, increvable: 2, vengeur: 1, spectre: 1, recruteur: 1, epee: 2, lunette: 2, sang: 2, addition: 2, trait: 2, banniere: 1, etude: 1, foudre: 1 } },
-    { id: "base-defense", nom: "Revenez demain", cartes: { rempart: 2, argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 2, trait: 2, deviation: 1, contresort: 1, esquive: 1, stop: 1, foudre: 1, trounoir: 1, sang: 1 } },
+    { id: "base-defense", nom: "Revenez demain", cartes: { rempart: 2, argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 2, trait: 2, deviation: 1, frayeur: 1, esquive: 1, stop: 1, foudre: 1, trounoir: 1, sang: 1 } },
     { id: "base-horde", nom: "Secte et fils", cartes: { meneur: 2, meute: 2, capitaine: 2, dresseur: 2, gardien: 2, recruteur: 2, cavalier: 2, eclaireur: 1, revenante: 1, sauveur: 1, banniere: 2, sang: 2, trait: 2, renforts: 1, casting: 1, ambiance: 1, resurrection: 1, etude: 1, grigri: 1, bourrasque: 1 } },
   ];
   const modeles = () => MODELES.map((m) => ({ id: m.id, nom: m.nom, format: "normal", bots: true, cartes: { ...m.cartes } }));
