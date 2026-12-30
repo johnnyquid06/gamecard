@@ -48,7 +48,9 @@ const Briques = (() => {
 
   // Quand l'effet se produit. "arrivee" : la carte est jouée face visible. "flip" : une unité cachée est retournée.
   // Une unité cachée n'a pas d'effet de début de tour. "pouvoir" : activé par le joueur, une fois par tour et par unité visible, pendant son tour.
-  const DECLENCHEURS = { arrivee: "Arrivée", flip: "Flip", flipAttaque: "Flip par une attaque", debut: "Début de ton tour", mort: "Mort", tue: "Détruit une unité au combat", terme: "Au terme", pouvoir: "Pouvoir" };
+  const DECLENCHEURS = { arrivee: "Arrivée", flip: "Flip", flipAttaque: "Flip par une attaque", debut: "Début de ton tour", mort: "Mort", tue: "Détruit une unité au combat", terme: "Au terme", pouvoir: "Pouvoir", roue: "À chaque roue que tu fais tourner" };
+  // Ceux-là réagissent à ce que fait leur joueur. Valables aussi pour une magie qui reste.
+  const REACTIONS = ["roue"];
 
   // Évènements adverses auxquels une magie à condition (repondA) peut répondre.
   const REPONSES = { attaque: "Quand un adversaire attaque", invocation: "Quand un adversaire invoque", magie: "Quand un adversaire joue une magie", action: "Quand un adversaire agit pendant son tour" };
@@ -85,6 +87,7 @@ const Briques = (() => {
         return l.length ? [{ cible: l[0].uid }] : [];
       },
     },
+    soi: { texte: "cette unité", trouver: (e, n, x) => (x.uid ? [{ j: n, cible: x.uid }] : []) },
     autresAllies: { texte: "tes autres unités", trouver: (e, n, x) => unites(e, n).filter((c) => c.cible !== x.uid) },
     evenement: { texte: "cette unité", trouver: (e, n, x, ev) => (ev && ev.uid ? [{ cible: ev.uid }] : []) },
   };
@@ -107,7 +110,7 @@ const Briques = (() => {
     degats: { texte: (n, c, f) => `${CIBLES[c].texte} perd ${n} PV${f.par ? ` par ${COMPTES[f.par].texte}` : ""}`, faire: (o, c, n) => o.blesser(c, n) },
     soin: { texte: (n, c) => `${CIBLES[c].texte} récupère ${n} PV`, faire: (o, c, n) => o.soigner(c, n) },
     detruire: { texte: (n, c) => `détruit ${CIBLES[c].texte}`, faire: (o, c) => o.detruire(c) },
-    attaque: { texte: (n, c, f) => `${signe(n)} attaque pour ${CIBLES[c].texte}${duTour(f)}`, faire: (o, c, n, f) => o.modifier(c, "atk", n, f.tour) },
+    attaque: { texte: (n, c, f) => c === "soi" ? `elle ${n > 0 ? "gagne" : "perd"} ${Math.abs(n)} attaque${f.tour ? " ce tour" : ""}` : `${signe(n)} attaque pour ${CIBLES[c].texte}${duTour(f)}`, faire: (o, c, n, f) => o.modifier(c, "atk", n, f.tour) },
     defense: { texte: (n, c, f) => `${signe(n)} défense pour ${CIBLES[c].texte}${duTour(f)}`, faire: (o, c, n, f) => o.modifier(c, "def", n, f.tour) },
     pioche: { texte: (n, c) => (c === "moi" ? "pioche" : `${CIBLES[c].texte} pioche`) + ` ${n} carte${s(n)}`, faire: (o, c, n) => o.piocher(c, n) },
     normales: { texte: (n) => `${n} invocation${s(n)} normale${s(n)} de plus ce tour`, faire: (o, c, n) => o.normales(c, n) },
@@ -137,8 +140,12 @@ const Briques = (() => {
     meteo: { texte: (n, c, f) => METEO[f.sorte], global: true, faire: (o, f) => o.meteo(f.sorte) },
     devie: { texte: () => "elle frappe la plus forte autre unité de l'attaquant, sinon elle est annulée", global: true, faire: (o) => o.devier() },
     finBattle: { texte: () => "le tour de l'attaquant s'arrête", global: true, faire: (o) => o.finirTour() },
+    // Le hasard : le moteur tire une case, l'écran la montre sur une roue. cases : [{ p (chance en %), effets }], total 100. Pas de cible à choisir.
+    roue: { texte: (n, c, f) => `fais tourner la roue (${f.cases.map((k) => `${k.p}\u00a0%\u00a0: ${texteCase(k)}`).join(" ; ")})`, global: true, faire: (o, f) => o.tourner(f) },
     annule: { texte: () => "c'est annulé", global: true, faire: (o) => o.annuler() },
   };
+
+  const texteCase = (k) => k.effets.map((f) => EFFETS[f.fait].texte(f.n, f.cible || "moi", f)).join(" et ");
 
   const COUTS = { niveauCible: "Paie le niveau de la cible en PV.", sacrifice: "Sacrifie une de tes unités.", normale: "Utilise ton invocation normale du tour." };
   const phrase = (t) => t[0].toUpperCase() + t.slice(1) + ".";
@@ -217,7 +224,8 @@ const Briques = (() => {
     Object.keys(c.conditions || {}).forEach((k) => CONDITIONS[k] || p.push(`condition inconnue : ${k}`));
     (c.effets || []).forEach((f) => {
       if (!EFFETS[f.fait]) p.push(`effet inconnu : ${f.fait}`);
-      if (f.quand && !(DECLENCHEURS[f.quand] && (t.unite || (reste(c) && f.quand === "debut") || (c.duree && f.quand === "terme")))) p.push(`déclencheur impossible : ${f.quand}`);
+      if (f.quand && !(DECLENCHEURS[f.quand] && (t.unite || (reste(c) && ["debut", ...REACTIONS].includes(f.quand)) || (c.duree && f.quand === "terme")))) p.push(`déclencheur impossible : ${f.quand}`);
+      if (f.fait === "roue" && !(Array.isArray(f.cases) && f.cases.length > 1 && f.cases.reduce((t, k) => t + k.p, 0) === 100 && f.quand !== "roue" && f.cases.every((k) => k.p > 0 && k.effets.every((g) => EFFETS[g.fait] && !["roue", "ressuscite", "appelle", "fouille", "jeton"].includes(g.fait) && !(g.cible && (!CIBLES[g.cible] || CIBLES[g.cible].choix)))))) p.push("roue : au moins deux cases, total 100 %, sans cible à choisir ni autre roue");
       if (f.cible && !CIBLES[f.cible]) p.push(`cible inconnue : ${f.cible}`);
       else if (f.cible && CIBLES[f.cible].choix && ((f.quand && !["arrivee", "pouvoir"].includes(f.quand)) || c.repondA)) p.push("une cible choisie demande le déclencheur arrivee ou pouvoir");
     });
@@ -231,6 +239,6 @@ const Briques = (() => {
     return f ? CIBLES[f.cible] : null;
   }
 
-  return { TYPES, reste, COMPTES, MOTS, CONDITIONS, DECLENCHEURS, REPONSES, CIBLES, CHOIX, EFFETS, texte, pouvoir, aEffet, effetActif, verifier, cibleChoisie };
+  return { TYPES, reste, COMPTES, MOTS, CONDITIONS, DECLENCHEURS, REPONSES, CIBLES, CHOIX, EFFETS, texte, texteCase, pouvoir, aEffet, effetActif, verifier, cibleChoisie };
 })();
 if (typeof module !== "undefined") module.exports = Briques;

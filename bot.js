@@ -70,12 +70,25 @@ const Bot = (() => {
     return actions.filter((x) => !x.carte || top.has(x.carte));
   }
 
+  // La valeur moyenne d'une action selon f(situation). S'il y a un tirage, il examine chaque résultat, pondéré par ses chances : il ne connaît jamais le vrai.
+  function esperer(vue, n, action, f) {
+    const { etat, evenements } = R.appliquer(vue, n, action), x = evenements.find((y) => y.t === "roue" || y.t === "loterie");
+    if (!x) return f(etat);
+    const poids = x.t === "roue" ? C[x.carte].effets[x.effet].cases.map((k) => k.p) : C[x.carte].loterie.map(() => 1), total = poids.reduce((t, p) => t + p, 0);
+    let avant = 0;
+    return somme(poids, (p) => {
+      const s = R.appliquer({ ...vue, sort: (avant + p / 2) / total }, n, action).etat;
+      avant += p;
+      delete s.sort;
+      return (p / total) * f(s);
+    });
+  }
+
   const passives = ["fin", "battle", "passer"];
-  function noteAvecSuite(vue, n, action) {
-    const { etat } = R.appliquer(vue, n, action);
+  function noteAvecSuite(vue, n, etat) {
     let max = note(etat, n);
     if (vue.phase === "strat" && vue.attente === null && etat.attente === null && etat.actif === n) for (const b of elaguer(R.actionsPossibles(etat, n))) {
-      if (!passives.includes(b.type)) max = Math.max(max, note(R.appliquer(etat, n, b).etat, n) - 0.01);
+      if (!passives.includes(b.type)) max = Math.max(max, esperer(etat, n, b, (s) => note(s, n)) - 0.01);
     }
     return max;
   }
@@ -156,7 +169,8 @@ const Bot = (() => {
     const profond = niveau > 2 && vue.attente === null && vue.phase === "strat";
     if (profond) for (const x of actions) {
       if (passives.includes(x.type) || x.type === "position" || x.type === "poser") continue;
-      if (coupFatal(R.appliquer(vue, n, x).etat, n)) return x;
+      const r = R.appliquer(vue, n, x);
+      if (!r.evenements.some((y) => y.t === "roue") && coupFatal(r.etat, n)) return x;
     }
     const passe = actions.find((x) => x.type === "passer");
     let mieux = passe || { type: "fin" };
@@ -167,7 +181,7 @@ const Bot = (() => {
       // Il garde Ta gueule pour une attaque ou une magie, qu'elle soit posée ou en main.
       const sommet = vue.pile[vue.pile.length - 1];
       if (x.type === "repondre" && C[x.uid ? R.chercher(vue, x.uid, "magies").u.carte : vue.joueurs[n].main[x.index]].effets?.[0].fait === "finTour" && ["invocation", "pouvoir"].includes(sommet.t)) continue;
-      const s = profond ? noteProfonde(R.appliquer(vue, n, x).etat, n, 1) : niveau > 1 ? noteAvecSuite(vue, n, x) : note(R.appliquer(vue, n, x).etat, n, true) - (x.type === "repondre" ? 4 : x.type === "position" ? 2 : 0);
+      const s = esperer(vue, n, x, (t) => (profond ? noteProfonde(t, n, 1) : niveau > 1 ? noteAvecSuite(vue, n, t) : note(t, n, true))) - (niveau > 1 ? 0 : x.type === "repondre" ? 4 : x.type === "position" ? 2 : 0);
       if (s > max) { max = s; mieux = x; }
     }
     return mieux;

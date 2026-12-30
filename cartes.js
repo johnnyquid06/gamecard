@@ -121,6 +121,14 @@ const CARTES = {
   indic:      { nom: "Balance de quartier", type: "normale", niveau: 2, atk: 1, def: 3, effets: [{ quand: "pouvoir", fait: "revele", cible: "ennemiCache" }] },
   entremetteur: { nom: "Souteneur moral", type: "normale", niveau: 4, atk: 3, def: 3, effets: [{ quand: "pouvoir", fait: "attaque", n: 2, cible: "allie", tour: true }] },
 
+  // Hasard : une roue, dont les quartiers suivent les chances écrites (p, en %).
+  croupier:   { nom: "Croupier des retraites", type: "normale", niveau: 3, atk: 2, def: 3, effets: [{ quand: "pouvoir", fait: "roue", cases: [{ p: 50, effets: [{ fait: "pioche", n: 1 }] }, { p: 30, effets: [{ fait: "degats", n: 2, cible: "adversaires" }] }, { p: 20, effets: [{ fait: "degats", n: 3 }] }] }] },
+  parieur:    { nom: "Flambeur à découvert", type: "normale", niveau: 5, atk: 5, def: 4, effets: [{ quand: "pouvoir", fait: "roue", cases: [{ p: 60, effets: [{ fait: "attaque", n: 3, cible: "soi", tour: true }] }, { p: 40, effets: [{ fait: "attaque", n: -3, cible: "soi", tour: true }] }] }] },
+  mascotte:   { nom: "Mascotte de tombola", type: "normale", niveau: 2, atk: 1, def: 4, effets: [{ quand: "roue", fait: "attaque", n: 1, cible: "soi" }] },
+  roulette:   { nom: "Plan social à la roue", type: "magie", points: 4, effets: [{ fait: "roue", cases: [{ p: 25, effets: [{ fait: "detruire", cible: "unitesAdverses" }] }, { p: 50, effets: [{ fait: "detruire", cible: "plusForte" }] }, { p: 25, effets: [{ fait: "detruire", cible: "mesUnites" }] }] }] },
+  jackpot:    { nom: "Jackpot du notaire", type: "magie", points: 4, effets: [{ fait: "roue", cases: [{ p: 60, effets: [{ fait: "pioche", n: 1 }] }, { p: 30, effets: [{ fait: "pioche", n: 2 }] }, { p: 10, effets: [{ fait: "pioche", n: 4 }] }] }] },
+  bookmaker:  { nom: "Paris sur ton décès", type: "magie", points: 3, reste: true, effets: [{ quand: "roue", fait: "degats", n: 1, cible: "adversaires" }] },
+
   // Jetons : créés par une autre carte, jamais dans un deck, retirés du jeu quand ils quittent la table.
   disciple:   { nom: "Sous-gourou",   type: "normale", niveau: 1, atk: 2, def: 2, jeton: true },
   fauve:      { nom: "Chihuahua",      type: "normale", niveau: 1, atk: 3, def: 0, jeton: true },

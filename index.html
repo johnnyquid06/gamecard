@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
-<link rel="stylesheet" href="style.css?v=486d67c4">
+<link rel="stylesheet" href="style.css?v=213497ec">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dessins"></defs></svg>
@@ -44,6 +44,7 @@
 </main>
 <section id="chaine" aria-label="Chaîne" aria-live="polite" hidden></section>
 <div id="lecture" hidden><button type="button" id="suivant">Suivant</button><button type="button" id="passerTout" aria-label="Activer l'avance rapide">Rapide »</button></div>
+<section id="roue" aria-label="Roue du hasard" hidden><div><p id="titreRoue"></p><canvas id="disque" width="104" height="104" aria-hidden="true"></canvas><ol id="chances"></ol><p id="sortie" class="cache" aria-live="polite"></p></div></section>
 <div id="vitrine" aria-hidden="true"></div>
 <div id="effets" aria-hidden="true"></div>
 <dialog id="regles" aria-labelledby="titreRegles">
@@ -77,6 +78,11 @@
     <li>« Reste » ou « Loyer » : la magie reste active, pour quelques tours, contre des PV, ou jusqu'à destruction.</li>
     <li>3 magies au maximum sur ta table, posées et actives.</li>
     <li>Chaîne : les réponses s'empilent, la dernière jouée se résout en premier.</li>
+  </ul>
+  <h2>Hasard : la roue</h2>
+  <ul>
+    <li>Certaines cartes font tourner une roue. Les chances sont écrites sur la carte, et chaque quartier a exactement la taille de sa chance.</li>
+    <li>On répond à la carte avant que la roue tourne, jamais après.</li>
   </ul>
   <h2 class="titre sort equip">Équipements : cartes vertes, à coins coupés</h2>
   <ul>
@@ -154,16 +160,17 @@
   <img id="pyramide" src="icone.svg" alt="" width="144" height="144"><h1 id="titreFin"></h1><p id="bilan"></p>
   <div class="boutons"><button id="rejouer" type="button" class="fort">Rejouer</button><button type="button" data-accueil>Menu</button></div>
 </dialog>
-<script src="briques.js?v=9abd8964"></script>
-<script src="cartes.js?v=e2e43237"></script>
-<script src="decks.js?v=f1426cc7"></script>
+<script src="briques.js?v=e007c6f3"></script>
+<script src="cartes.js?v=a045292b"></script>
+<script src="decks.js?v=60eb8ba3"></script>
 <script src="icones.js?v=05c22402"></script>
-<script src="sprites.js?v=f6b75523"></script>
-<script src="repliques.js?v=c7841689"></script>
-<script src="regles.js?v=f9c6a12a"></script>
-<script src="bot.js?v=57629348"></script>
-<script src="animations.js?v=ce9ff66f"></script>
-<script src="ecran.js?v=154e198e"></script>
+<script src="sprites.js?v=db88a4d8"></script>
+<script src="repliques.js?v=cd13b320"></script>
+<script src="regles.js?v=658b3f14"></script>
+<script src="bot.js?v=7255545f"></script>
+<script src="animations.js?v=c416b667"></script>
+<script src="roue.js?v=fa751585"></script>
+<script src="ecran.js?v=9573b3ba"></script>
 <script src="collection.js?v=4e941c1e"></script>
 </body>
 </html>

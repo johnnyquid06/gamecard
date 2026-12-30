@@ -61,6 +61,9 @@ const ANIM_CARTES = {
   saboteur:    ["coup", { couleur: "gris", nombre: 2 }],
   indic:       ["tir", { couleur: "gris", nombre: 3, taille: 2, forme: "bulle" }],
   entremetteur: ["coup", { couleur: "rose", taille: 1.3 }],
+  croupier:    ["tir", { couleur: "or", nombre: 5, taille: 2, forme: "piece" }],
+  parieur:     ["charge", { couleur: "or" }],
+  mascotte:    ["tir", { couleur: "vert", nombre: 4, taille: 2, forme: "trefle" }],
   disciple:    ["tir", { couleur: "or", nombre: 2, taille: 1.5, forme: "piece" }],
   fauve:       ["griffe", { couleur: "sang", nombre: 3, taille: 0.7 }],
 
@@ -120,6 +123,9 @@ const ANIM_CARTES = {
   fouille:     ["tir", { couleur: "gris", nombre: 3, taille: 2, forme: "crane", retour: true }],
   menage:      ["tourbillon", { couleur: "gris", nombre: 44, taille: 1.1 }],
   fumee:       ["aura", { couleur: "gris", nombre: 7, taille: 3, forme: "nuage" }],
+  roulette:    ["tampon", { couleur: "magie", taille: 2, mot: "VIRÉ" }],
+  jackpot:     ["pluie", { couleur: "or", nombre: 12, taille: 2, forme: "piece" }],
+  bookmaker:   ["tampon", { couleur: "sang", taille: 1.6, mot: "PARI" }],
 };
 
 // L'effet d'une unité (arrivée, flip, mort, début de tour), quand il ne ressemble pas à son attaque.
@@ -146,6 +152,9 @@ const ANIM_EFFETS = {
   saboteur:    ["tampon", { couleur: "gris", taille: 1.6, mot: "FISSURE" }],
   indic:       ["projecteurs", { couleur: "or" }],
   entremetteur: ["aura", { couleur: "rose", nombre: 8, taille: 2, forme: "billet" }],
+  croupier:    ["pluie", { couleur: "or", nombre: 8, taille: 2, forme: "piece" }],
+  parieur:     ["pluie", { couleur: "or", nombre: 6, taille: 2, forme: "billet" }],
+  mascotte:    ["aura", { couleur: "vert", nombre: 7, taille: 2, forme: "trefle" }],
   revenante:   ["aura", { couleur: "rose", nombre: 7, taille: 2, forme: "coeur" }],
 };
 

@@ -71,7 +71,8 @@ const Decks = (() => {
   }
 
   // Recherche. Un mot-clé trouve les cartes qui font la chose, pas celles dont le texte contient le mot par hasard.
-  const effets = (c, test) => (c.effets || []).some(test);
+  // Les cases d'une roue comptent comme des effets de la carte.
+  const effets = (c, test) => (c.effets || []).flatMap((f) => [f, ...(f.cases || []).flatMap((k) => k.effets)]).some(test);
   const fait = (...l) => (c) => effets(c, (f) => l.includes(f.fait));
   const bonus = (c, signe) => effets(c, (f) => ["attaque", "defense"].includes(f.fait) && f.n * signe > 0) || (c.aura && ((c.aura.atk || 0) * signe > 0 || (c.aura.def || 0) * signe > 0));
   const contreAutrui = (f) => ["adversaire", "adversaires"].includes(f.cible);
@@ -94,7 +95,7 @@ const Decks = (() => {
     active: { mots: ["active", "continue"], test: (c) => c.reste },
     antimagie: { mots: ["antimagie"], test: (c) => effets(c, (f) => ["magie", "magiesAdverses", "toutesMagies"].includes(f.cible)) || c.repondA === "magie" || c.taxe },
     direct: { mots: ["direct"], test: (c) => c.direct },
-    hasard: { mots: ["hasard", "chance"], test: (c) => c.loterie },
+    hasard: { mots: ["hasard", "chance", "roue"], test: (c) => c.loterie || effets(c, (f) => f.fait === "roue" || f.quand === "roue") },
     rapide: { mots: ["rapide"], test: (c) => c.rapide || c.type === "speciale" },
   };
   const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");

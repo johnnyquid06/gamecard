@@ -40,7 +40,7 @@
     if (oui) finirLecture();
   }
   // Durées en millisecondes : tout le rythme du jeu se règle ici.
-  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, loterie: 750, finTour: 450,
+  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, roue: 2300, roueRapide: 900, roueFin: 1300, finTour: 450,
     // lettre : par caractère écrit, sans jamais dépasser frappe pour un message. animation : multiplie la durée des animations d'attaque et d'effet.
     lettre: 11, frappe: 650, animation: 1, animationRapide: 0.6, chute: 760 };
   // choix : { src, opt?, cible?, carte? }, rempli étape par étape. src : "m3" carte en main, "u5" unité, "p7" magie posée.
@@ -155,7 +155,7 @@
   const unite = (c) => Briques.TYPES[c.type].unite;
   const detail = (c) => Briques.texte(c) || "Sans effet.";
   // Le même texte, vu depuis le joueur j : « tes unités » d'un bot devient « ses unités ».
-  const detailDe = (j, c, texte = detail(c)) => (j === MOI ? texte : texte.replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("et toi aucune", "et lui aucune"));
+  const detailDe = (j, c, texte = detail(c)) => (j === MOI ? texte : texte.replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("que tu fais", "qu'il fait").replace("et toi aucune", "et lui aucune"));
   // Nom d'une cible tel que le joueur a le droit de le connaître.
   function nomCible(c, etat = e) {
     if (typeof c === "string") return +c.slice(1) === MOI ? "ton héros" : e.joueurs.length === 2 ? "le héros du bot" : "le héros de " + nomJoueur(+c.slice(1));
@@ -479,6 +479,7 @@
     const ajouter = (id, x, quand, de) => l.push({ id, j: x.j, effet: true, de, vers: vises(id, x, [quand], null) });
     evenements.forEach((x) => {
       if (x.t === "mort" && quands(x.carte).includes("mort")) ajouter(x.carte, x, "mort", []);
+      if (x.t === "reagit") ajouter(x.carte, x, x.quand, ["u" + x.uid, "p" + x.uid]);
       if (x.t === "survie") l.push({ id: x.carte, j: x.j, effet: true, de: [], vers: ["h" + x.j] });
     });
     if (assaut && assaut.cible !== "heros") [[assaut.uid, assaut.cible], [assaut.cible, assaut.uid]].forEach(([vif, mort]) => {
@@ -497,6 +498,12 @@
       halo.className = "halo";
       poser(halo, el.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "steps(12)" }).finished.then(() => halo.remove());
     });
+  }
+  // Les quartiers de la roue pour un tirage : chances et textes viennent de la carte.
+  function quartiers(x) {
+    if (x.t === "roue") return { tire: x.tire, cases: CARTES[x.carte].effets[x.effet].cases.map((k) => ({ p: k.p, texte: detailDe(x.j, CARTES[x.carte], Briques.texteCase(k)) })) };
+    const l = CARTES[x.carte].loterie, par = [...new Set(l)];
+    return { tire: par.indexOf(x.par), cases: par.map((d) => ({ p: Math.round((100 * l.filter((y) => y === d).length) / l.length), texte: `se bat avec ${Math.ceil(x.atk / d)} d'attaque` })) };
   }
   function annoncerTour(j) { if (!fini()) bandeau(j === MOI ? "À toi" : nomJoueur(j), j === MOI); }
   function bandeau(mot, moi) {
@@ -579,12 +586,15 @@
     let avale = false;
     if (scenes.length && enMain && !calme) enMain.style.visibility = "hidden";
     for (const s of scenes.filter((x) => !x.flip)) { avale = (await jouerScene(s, depart)) || avale; if (jeton !== partie) return; }
-    // Le résultat d'une loterie se découvre juste avant le choc.
-    for (const x of evenements.filter((y) => y.t === "loterie")) {
-      texte.push(`${CARTES[x.carte].nom} se bat avec ${x.force} d'attaque (divisée par ${x.par}).`);
-      bandeau(`Attaque ${x.force}`, x.j === MOI);
-      if (!calme) await attendre(RYTHME.loterie);
+    // Le résultat d'un tirage se découvre sur la roue, juste avant ses effets ou le choc.
+    for (const x of evenements.filter((y) => y.t === "loterie" || y.t === "roue")) {
+      const { cases, tire } = quartiers(x);
+      texte.push(x.t === "loterie" ? `${CARTES[x.carte].nom} se bat avec ${x.force} d'attaque (divisée par ${x.par}).` : `Roue, ${cases[tire].p} % de chances : ${cases[tire].texte}.`);
+      const finir = Roue.lancer({ titre: `${CARTES[x.carte].nom} (${x.j === MOI ? "toi" : nomJoueur(x.j)})`, cases, tire, calme, duree: rapide ? RYTHME.roueRapide : RYTHME.roue });
+      if (!calme) await attendre(rapide ? RYTHME.roueRapide : RYTHME.roue);
+      if (jeton === partie) { finir(); await attendre(RYTHME.roueFin); }
       if (jeton !== partie) return;
+      Roue.fermer();
     }
     if (assaut) {
       const a = element(assaut.j, assaut.uid), b = element(assaut.k, assaut.cible), r = Regles.chercher(e, assaut.uid);
@@ -636,6 +646,7 @@
       if (x.t === "jeton") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
       if (x.t === "revele") texte.push(`Révélée : ${CARTES[x.carte].nom}.`);
       if (x.t === "defausse") texte.push(`${x.j === MOI ? "Tu défausses" : leJoueur(x.j) + " défausse"} ${x.n} carte${x.n > 1 ? "s" : ""}.`);
+      if (x.t === "reagit") texte.push(`${CARTES[x.carte].nom} réagit.`);
       if (x.t === "stop") texte.push(`${x.j === MOI ? "Ton tour" : "Son tour"} s'arrête.`);
       if (x.t === "echange") texte.push(`${x.zone === "main" ? "Mains" : "Pioches"} échangées : ${nomJoueur(x.j)} et ${nomJoueur(x.avec)}.`);
       if (x.t === "invoque") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
@@ -794,7 +805,7 @@
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
     ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
-    Animations.arreter();
+    Animations.arreter(); Roue.fermer();
     e = nouveau(nb); enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0; sauver();
     occupe = true; dessiner(); dire("");
     suite("");
@@ -1037,7 +1048,7 @@
     $("forfait").close();
     if (fini()) return;
     // Tout ce qui était en cours s'arrête : la partie change de numéro.
-    partie++; choix = null; chaine = []; finirLecture(); Animations.arreter(); $("chaine").hidden = true; $("vitrine").classList.remove("vu");
+    partie++; choix = null; chaine = []; finirLecture(); Animations.arreter(); Roue.fermer(); $("chaine").hidden = true; $("vitrine").classList.remove("vu");
     if ($("cartes").open) $("cartes").close();
     noter(MOI, "Tu abandonnes.");
     e = Regles.abandonner(e, MOI).etat;

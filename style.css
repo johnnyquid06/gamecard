@@ -169,6 +169,20 @@ img{image-rendering:pixelated;user-select:none}
 .tour{position:absolute;z-index:2;inset:36% 0 auto;padding:12px;text-align:center;font:60px/.9 var(--titre);background:var(--f0);color:var(--f3);border-block:4px solid var(--f3);box-shadow:0 0 0 4px var(--f0)}
 .tour.moi{background:var(--or);color:var(--f0);border-color:var(--f0);box-shadow:0 0 0 4px var(--or)}
 
+/* Roue du hasard : les quartiers et leurs chances, puis le résultat. */
+#roue{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:12px;background:var(--trame) #181010c0;pointer-events:none}
+#roue>div{width:min(340px,100%);max-height:100%;overflow:auto;display:grid;justify-items:center;gap:6px;padding:4px 6px 6px;border:12px solid;border-image:var(--cadre) 6 fill/12px;color:var(--f0)}
+#roue p{margin:0;font:26px/1 var(--titre);text-align:center}
+#disque{width:208px;height:208px;image-rendering:pixelated}
+#chances{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:4px}
+#chances li{display:grid;grid-template-columns:18px 52px minmax(0,1fr);gap:8px;align-items:center;padding:4px 6px;font-size:15px;font-weight:500;line-height:1.2}
+#chances i{width:18px;height:18px;border:3px solid var(--f0)}
+#chances b{font:24px/1 var(--titre)}
+#chances .sorti{background:var(--f0);color:var(--or)}#chances .sorti i{border-color:var(--f3)}
+#chances:has(.sorti) li:not(.sorti){opacity:.5}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:900px) and (min-height:800px){#roue>div{width:400px}#disque{width:312px;height:312px}}
+
 /* Fenêtres */
 dialog{padding:12px;width:min(580px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;--focus:var(--s1)}
 dialog::backdrop{background:var(--trame) #181010d0}

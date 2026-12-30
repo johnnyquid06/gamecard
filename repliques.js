@@ -50,6 +50,9 @@ const REPLIQUES = {
   saboteur: "C'est porteur, ça ? Ah. C'était porteur, ça.",
   indic: "Je ne dénonce pas, je partage ma position. Enfin, la sienne.",
   entremetteur: "T'es le meilleur, mon grand. Ça fera cinquante balles, l'estime de soi.",
+  croupier: "Vos quarante annuités sur le rouge. Ah. Vous aimez travailler ?",
+  parieur: "J'ai un système infaillible. Il m'a déjà coûté deux maisons et Sandrine.",
+  mascotte: "Dans le costume, il fait cinquante degrés et il y a déjà quelqu'un.",
   disciple: "J'ai vendu mon rein. Il m'en reste un, si tu veux entrer au capital.",
   fauve: "Je pèse deux kilos, dont deux de haine.",
 };

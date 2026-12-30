@@ -26,6 +26,16 @@ const Regles = (() => {
     return [((t ^ (t >>> 14)) >>> 0) / 4294967296, g];
   }
 
+  // Tire un numéro dans une liste de poids. Sans graine (la vue d'un joueur), le tirage est inconnu : celui du milieu,
+  // ou celui que le bot veut examiner (sort, entre 0 et 1).
+  function tirer(e, poids) {
+    let x = typeof e.sort === "number" ? e.sort : 0.5;
+    if (e.hasard !== undefined) [x, e.hasard] = tirage(e.hasard);
+    x *= poids.reduce((t, p) => t + p, 0);
+    const k = poids.findIndex((p) => (x -= p) < 0);
+    return k < 0 ? poids.length - 1 : k;
+  }
+
   function melanger(liste, graine) {
     let g = graine >>> 0;
     const alea = () => { const [x, suite] = tirage(g); g = suite; return x; };
@@ -314,15 +324,33 @@ const Regles = (() => {
       finirTour: () => { e.finForcee = true; if (dessous && dessous.t === "attaque") dessous.annule = true; },
       renvoyer: () => { if (dessous) dessous.renvoi = true; },
       annuler: () => { if (dessous) dessous.annule = true; },
+      tourner: (f) => {
+        const k = tirer(e, f.cases.map((c) => c.p));
+        ev.push({ t: "roue", j: x.j, uid: x.uid, carte, effet: C[carte].effets.indexOf(f), tire: k });
+        f.cases[k].effets.forEach(executer);
+        signaler(e, x.j, "roue", ev);
+      },
     };
-    // Une carte inconnue ("?") n'a pas d'effet : utile au bot, qui ne voit pas tout.
-    for (const f of (C[carte] || {}).effets || []) {
-      if ((f.quand || "arrivee") !== quand || e.gagnant !== null) continue;
+    const executer = (f) => {
+      if (e.gagnant !== null) return;
       const effet = B.EFFETS[f.fait];
       if (effet.global) effet.faire(outils, f);
       else B.CIBLES[f.cible || "moi"].trouver(e, x.j, x, dessous).forEach((c) => effet.faire(outils, c, f.par ? f.n * B.COMPTES[f.par].compter(e, c.j, C) : f.n, f));
-    }
+    };
+    // Une carte inconnue ("?") n'a pas d'effet : utile au bot, qui ne voit pas tout.
+    ((C[carte] || {}).effets || []).filter((f) => (f.quand || "arrivee") === quand).forEach(executer);
     recalculer(e);
+  }
+
+  // Le joueur n vient de faire quelque chose : ses cartes visibles qui y réagissent agissent.
+  function signaler(e, n, quoi, ev) {
+    const j = e.joueurs[n];
+    if (j.elimine) return;
+    [...j.plateau.filter((u) => !u.cachee && !u.mort), ...j.magies.filter((m) => m.visible)].forEach((x) => {
+      if (!((C[x.carte] || {}).effets || []).some((f) => f.quand === quoi)) return;
+      ev.push({ t: "reagit", j: n, uid: x.uid, carte: x.carte, quand: quoi });
+      declencher(e, { j: n, uid: x.uid }, x.carte, quoi, null, ev);
+    });
   }
 
   function retirerMagie(e, { j, u }, ev) {
@@ -471,7 +499,11 @@ const Regles = (() => {
       if (e.joueurs[x.j].elimine) continue;
       ev.push({ t: "resout", i: e.pile.length, annule: !!x.annule });
       if (!x.annule) {
-        if (x.t === "attaque") resoudreAttaque(e, x, ev);
+        if (x.t === "attaque") {
+          const i = ev.length;
+          resoudreAttaque(e, x, ev);
+          ev.slice(i).filter((y) => y.t === "loterie").forEach((y) => signaler(e, y.j, "roue", ev));
+        }
         else declencher(e, x, x.carte, x.t === "pouvoir" ? "pouvoir" : "arrivee", e.pile[e.pile.length - 1], ev);
       }
       if (["magie", "equipement"].includes(x.t) && (x.annule || !B.reste(C[x.carte]) || !installer(e, x))) enterrer(e, x, x.j);
@@ -531,16 +563,14 @@ const Regles = (() => {
     return true;
   }
 
-  // Attaque d'une unité pour ce combat. Sans graine (la vue d'un joueur), le tirage est inconnu : on suppose le diviseur du milieu.
+  // Attaque d'une unité pour ce combat.
   function forceDe(e, u, j, ev) {
     const l = (C[u.carte] || {}).loterie;
     if (!l) return u.atk;
-    let k = l.length >> 1;
     // Un bot prudent suppose le pire pour celui qui attaque.
-    if (e.sort === "pire") k = l.indexOf(j === e.actif ? Math.max(...l) : Math.min(...l));
-    else if (e.hasard !== undefined) { const [x, suite] = tirage(e.hasard); e.hasard = suite; k = Math.floor(x * l.length); }
+    const k = e.sort === "pire" ? l.indexOf(j === e.actif ? Math.max(...l) : Math.min(...l)) : tirer(e, l.map(() => 1));
     const n = Math.ceil(u.atk / l[k]);
-    ev.push({ t: "loterie", j, uid: u.uid, carte: u.carte, par: l[k], force: n });
+    ev.push({ t: "loterie", j, uid: u.uid, carte: u.carte, par: l[k], atk: u.atk, force: n });
     return n;
   }
 

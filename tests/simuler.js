@@ -5,7 +5,7 @@ const C = require("../cartes.js"), R = require("../regles.js"), B = require("../
 const N = +process.argv[2] || 400, D = +process.argv[3] || 0;
 const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
 const PIOCHABLES = Object.keys(C).filter((id) => !C[id].jeton);
-assert.equal(PIOCHABLES.length, 105);
+assert.equal(PIOCHABLES.length, 111);
 Object.entries(C).forEach(([id, c]) => assert.deepEqual(Br.verifier(c), [], id));
 // Une carte est complète : dessin, animation, réplique pour une unité, nom qui tient sur mobile.
 {
@@ -54,7 +54,7 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   const p = K.pourBots(m, "normal", 3); assert.equal(new Set(p.map((x) => JSON.stringify(x))).size, 3);
   assert.deepEqual(K.pourBots([{ ...m[0], bots: false }, m[1]], "normal", 2), [m[1].cartes, m[1].cartes]);
   assert.deepEqual(K.problemes(K.pourBots(m, "libre", 1)[0], "libre"), []);
-  const pioche = ["eclaireur", "etude", "archiviste", "chasseur", "erudit", "pillage", "averse", "projecteurs", "donne", "cadeau"].sort();
+  const pioche = ["eclaireur", "etude", "archiviste", "chasseur", "erudit", "pillage", "averse", "projecteurs", "donne", "cadeau", "croupier", "jackpot"].sort();
   ["pioche", "Piocher", "piochent", "pio"].forEach((t) => assert.deepEqual(K.chercher(t).sort(), pioche, t));
   assert.deepEqual(K.chercher("flip pioche").sort(), ["archiviste", "eclaireur"]);
   assert(K.chercher("détruire").includes("foudre") && !K.chercher("détruire").includes("dragonnet"));
@@ -369,6 +369,17 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
     e = base([], [], [u(80, "faufileur", "def")], [u(90, "dragon")]); e.joueurs[1].pv = 2; assert.equal(joue(e, niveau), 0, "direct " + niveau);
     e = base([], [], [u(80, "veteran", "def"), u(81, "champion", "def")], [u(90, "archer", "def")]); e.joueurs[1].pv = 5; assert.equal(joue(e, niveau), 0, "bloqueur " + niveau);
   });
+  // Roue : chances respectées, tirage secret, mêmes graines mêmes résultats, réactions à chaque roue (loterie comprise)
+  {
+    const n = {}, lancer = (g) => { const x = base([], [], [u(80, "croupier"), u(81, "mascotte")]); x.hasard = g * 7919; x.joueurs[0].magies = [M("bookmaker")]; return x; };
+    for (let g = 0; g < 4000; g++) { const r = R.appliquer(lancer(g), 0, P(80)), k = r.evenements.find((x) => x.t === "roue").tire; n[k] = (n[k] || 0) + 1; if (g < 50) { assert.deepEqual(R.appliquer(lancer(g), 0, P(80)), r); assert.deepEqual([pv(r.etat), r.etat.joueurs[0].main.length, r.etat.joueurs[0].plateau[1].atk], [[[20, 19], 1, 2], [[20, 17], 0, 2], [[17, 19], 0, 2]][k]); } }
+    assert(Math.abs(n[0] - 2000) < 150 && Math.abs(n[1] - 1200) < 140 && Math.abs(n[2] - 800) < 120, JSON.stringify(n));
+    // Le bot décide pareil quelle que soit la graine : il ne la voit pas.
+    [1, 2, 3].forEach((niveau) => assert.equal(new Set([1, 2, 3, 4, 5, 6].map((g) => JSON.stringify(B.choisir(R.vuePour(lancer(g), 0), 0, niveau)))).size, 1));
+    e = base([], [], [u(80, "vibecoder"), u(81, "mascotte")], [], "battle"); e = f(e, 0, A("h1")); assert.equal(e.joueurs[0].plateau[1].atk, 2);
+    for (let g = 0; g < 30; g++) { e = base(["roulette"], [], [u(80, "archer")], [u(90, "dragon"), u(91, "veteran")]); e.hasard = g * 7919; const r = R.appliquer(e, 0, J(0)); assert.deepEqual(nb(r.etat), [[1, 0], [1, 1], [0, 2]][r.evenements.find((x) => x.t === "roue").tire]); }
+    assert.equal(Br.verifier({ nom: "X", type: "magie", points: 1, effets: [{ fait: "roue", cases: [{ p: 50, effets: [] }, { p: 40, effets: [] }] }] }).length, 1);
+  }
   // Pas de Battle au premier tour
   assert(!R.actionsPossibles(R.nouvellePartie(5, 0), 0).some((a) => a.type === "battle"));
 }
