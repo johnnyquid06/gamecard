@@ -22,6 +22,8 @@ const Briques = (() => {
     main: { texte: "carte dans sa main", compter: (e, n) => e.joueurs[n].main.length },
     allies: { texte: "autre unité sur ton terrain", compter: (e, n) => e.joueurs[n].plateau.length - 1 },
     // La vue du bot peut contenir des cartes inconnues : elles ne comptent pas.
+    portes: { texte: "équipement qu'elle porte", compter: (e, n, cartes, u) => e.joueurs.reduce((t, j) => t + j.magies.filter((m) => m.porteur === u.uid).length, 0) },
+    magiesMortes: { texte: "magie dans ton cimetière", compter: (e, n, cartes) => e.joueurs[n].cimetiere.filter((id) => cartes[id] && cartes[id].type === "magie").length },
     cimetiere: { texte: "unité dans ton cimetière", compter: (e, n, cartes) => e.joueurs[n].cimetiere.filter((id) => cartes[id] && TYPES[cartes[id].type].unite).length },
   };
 
@@ -48,9 +50,9 @@ const Briques = (() => {
 
   // Quand l'effet se produit. "arrivee" : la carte est jouée face visible. "flip" : une unité cachée est retournée.
   // Une unité cachée n'a pas d'effet de début de tour. "pouvoir" : activé par le joueur, une fois par tour et par unité visible, pendant son tour.
-  const DECLENCHEURS = { arrivee: "Arrivée", flip: "Flip", flipAttaque: "Flip par une attaque", debut: "Début de ton tour", mort: "Mort", tue: "Détruit une unité au combat", terme: "Au terme", pouvoir: "Pouvoir", roue: "À chaque roue que tu fais tourner" };
+  const DECLENCHEURS = { arrivee: "Arrivée", flip: "Flip", flipAttaque: "Flip par une attaque", debut: "Début de ton tour", mort: "Mort", tue: "Détruit une unité au combat", terme: "Au terme", pouvoir: "Pouvoir", roue: "À chaque roue que tu fais tourner", magie: "À chaque magie que tu joues", equipement: "À chaque équipement que tu joues", retourne: "À chaque flip d'une de tes unités" };
   // Ceux-là réagissent à ce que fait leur joueur. Valables aussi pour une magie qui reste.
-  const REACTIONS = ["roue"];
+  const REACTIONS = ["roue", "magie", "equipement", "retourne"];
 
   // Évènements adverses auxquels une magie à condition (repondA) peut répondre.
   const REPONSES = { attaque: "Quand un adversaire attaque", invocation: "Quand un adversaire invoque", magie: "Quand un adversaire joue une magie", action: "Quand un adversaire agit pendant son tour" };
@@ -130,6 +132,11 @@ const Briques = (() => {
     emprunte: { texte: (n, c) => `prends le contrôle d'${CIBLES[c].texte} jusqu'à la fin du tour`, faire: (o, c) => o.controler(c, true) },
     defausse: { texte: (n, c) => sujet(c, "défausse", "défausse") + (n ? ` ${n} carte${s(n)}, en commençant par la plus ancienne` : c === "moi" ? " ta main" : " sa main"), faire: (o, c, n) => o.defausser(c, n) },
     pille: { texte: (n, c) => `prends ${n > 1 ? `les ${n} premières cartes` : "la première carte"} de la pioche de ${CIBLES[c].texte}`, faire: (o, c, n) => o.piller(c, n) },
+    // genre : "magie" ou "equipement".
+    cherche: { texte: (n, c, f) => `prends en main ${f.genre === "magie" ? "la prochaine magie" : "le prochain équipement"} de ta pioche`, global: true, faire: (o, f) => o.trouverPioche(f.genre) },
+    recupere: { texte: (n, c, f) => `reprends en main ${f.genre === "magie" ? "la dernière magie" : "le dernier équipement"} de ton cimetière`, global: true, faire: (o, f) => o.recuperer(f.genre) },
+    // Remet une unité face cachée, en défense : son flip pourra resservir. Sans effet sur une unité déjà cachée.
+    recache: { texte: (n, c) => `recache ${CIBLES[c].texte}, en défense`, faire: (o, c) => o.recacher(c) },
     repeche: { texte: () => "reprends la dernière carte de ton cimetière", faire: (o, c) => o.reprendre(c.j) },
     recycle: { texte: () => "ton cimetière retourne dans ta pioche, mélangée", faire: (o, c) => o.recycler(c) },
     gagne: { texte: () => "gagne la partie", faire: (o, c) => o.gagner(c) },
@@ -164,6 +171,8 @@ const Briques = (() => {
     if (c.aura) r.push(phrase(`${stats(c.aura)} pour ${CIBLES[c.aura.cible].texte}`));
     if (c.bonus) r.push(phrase(`${stats(c.bonus)} pour ${CIBLES.allie.texte}`));
     if (c.bonus && c.bonus.percant) r.push("Elle devient Perçante : la différence blesse aussi en défense.");
+    if (c.bonus && c.bonus.double) r.push("Elle attaque 2 fois par tour.");
+    if (c.bonus && c.bonus.revient) r.push("Revient en main si son porteur quitte la table.");
     if (c.bonus && c.bonus.protege) r.push("Si elle devait être détruite, cette carte l'est à sa place.");
     if (c.bonusSi) r.push(phrase(`${stats(c.bonusSi)} ${CONDITIONS[c.bonusSi.condition].texte()}`));
     if (c.bonusPar) r.push(phrase(`${stats(c.bonusPar)} par ${COMPTES[c.bonusPar.quoi].texte}`));

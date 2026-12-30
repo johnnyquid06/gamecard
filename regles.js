@@ -223,7 +223,7 @@ const Regles = (() => {
       const c = C[u.carte] || {};
       j.plateau.forEach((x) => { const a = !x.cachee && x !== u && (C[x.carte] || {}).aura; if (a) b.push(a); });
       if (c.bonusSi && B.CONDITIONS[c.bonusSi.condition].test(e, n)) b.push(c.bonusSi);
-      if (c.bonusPar) { const k = B.COMPTES[c.bonusPar.quoi].compter(e, n, C); b.push({ atk: (c.bonusPar.atk || 0) * k, def: (c.bonusPar.def || 0) * k }); }
+      if (c.bonusPar) { const k = B.COMPTES[c.bonusPar.quoi].compter(e, n, C, u); b.push({ atk: (c.bonusPar.atk || 0) * k, def: (c.bonusPar.def || 0) * k }); }
       if (u.tmp) b.push(u.tmp);
       ["atk", "def"].forEach((s) => { u[s] = Math.max(0, b.reduce((t, x) => t + (x[s] || 0), u[s + "0"])); });
     }));
@@ -275,6 +275,18 @@ const Regles = (() => {
       reprendre: (p) => { const carte = e.joueurs[p].cimetiere.pop(); if (carte) versMain(e, p, carte, ev); },
       revenir: () => { const p = x.proprio ?? x.j, l = e.joueurs[p].cimetiere, i = l.lastIndexOf(carte); if (i >= 0 && !e.joueurs[p].elimine) { l.splice(i, 1); versMain(e, p, carte, ev); } },
       fouiller: () => { const [p, id] = x.choisie.split(":"), l = e.joueurs[p].cimetiere, i = l.indexOf(id); if (i >= 0) { l.splice(i, 1); versMain(e, x.j, id, ev); } },
+      recuperer: (genre) => { const l = e.joueurs[x.j].cimetiere, i = l.findLastIndex((id) => C[id] && C[id].type === genre); if (i >= 0) versMain(e, x.j, l.splice(i, 1)[0], ev); },
+      trouverPioche: (genre) => {
+        const j = e.joueurs[x.j], bon = (id) => C[id] && C[id].type === genre, i = j.deck.findIndex(bon), trouvee = i >= 0 ? j.deck[i] : (j.deckTrie || []).find(bon);
+        if (!trouvee) return;
+        // Dans sa propre vue, le joueur sait ce que contient sa pioche, pas où.
+        j.deck.splice(i >= 0 ? i : 0, 1);
+        if (j.deckTrie) j.deckTrie.splice(j.deckTrie.indexOf(trouvee), 1);
+        const place = j.main.length < REGLAGES.mainMax;
+        (place ? j.main : j.cimetiere).push(trouvee);
+        ev.push(place ? { t: "pioche", j: x.j } : { t: "perdue", j: x.j, carte: trouvee });
+      },
+      recacher: (c) => { const r = chercher(e, c.cible); if (r && !r.u.cachee && !r.u.mort) { r.u.cachee = true; r.u.mode = "def"; ev.push({ t: "recache", j: r.j, uid: r.u.uid }); } },
       recycler: (c) => {
         const j = e.joueurs[c.j];
         j.deck = melanger([...j.deck, ...j.cimetiere], e.tour * 7919 + e.prochainUid);
@@ -364,7 +376,11 @@ const Regles = (() => {
     for (;;) {
       const morts = e.joueurs.flatMap((j, n) => j.plateau.filter((u) => u.mort).map((u) => { enterrer(e, u, n); return { j: n, uid: u.uid, carte: u.carte, proprio: u.proprio }; }));
       e.joueurs.forEach((j) => { j.plateau = j.plateau.filter((u) => !u.mort); });
-      e.joueurs.forEach((j, n) => j.magies.filter((m) => m.porteur && !chercher(e, m.porteur)).forEach((u) => retirerMagie(e, { j: n, u }, ev)));
+      e.joueurs.forEach((j, n) => j.magies.filter((m) => m.porteur && !chercher(e, m.porteur)).forEach((u) => {
+        if (!C[u.carte].bonus.revient || j.elimine) return retirerMagie(e, { j: n, u }, ev);
+        j.magies = j.magies.filter((m) => m !== u);
+        versMain(e, u.proprio ?? n, u.carte, ev, u.uid);
+      }));
       recalculer(e);
       if (!morts.length) return;
       morts.forEach((m) => { e.joueurs[m.j].pertes++; ev.push({ t: "mort", ...m }); });
@@ -418,7 +434,7 @@ const Regles = (() => {
   // Pouvoirs activables : une action par unité, ou par cible. Sans cible possible, ou sans les PV pour payer, le pouvoir n'est pas proposé.
   const pouvoirs = (e, n) => e.joueurs[n].plateau.filter((u) => !u.cachee && !u.pouvoir).flatMap((u) => {
     const c = C[u.carte] || {};
-    if (!(c.effets || []).some((f) => f.quand === "pouvoir") || e.joueurs[n].pv <= (c.prixPouvoir || 0)) return [];
+    if (!(c.effets || []).some((f) => f.quand === "pouvoir" && (f.fait !== "recupere" || e.joueurs[n].cimetiere.some((id) => C[id] && C[id].type === f.genre))) || e.joueurs[n].pv <= (c.prixPouvoir || 0)) return [];
     const l = ciblesDe(e, n, c, "pouvoir"), a = { type: "pouvoir", uid: u.uid };
     return l ? l.map((cible) => ({ ...a, cible })) : [a];
   });
@@ -507,8 +523,9 @@ const Regles = (() => {
         else declencher(e, x, x.carte, x.t === "pouvoir" ? "pouvoir" : "arrivee", e.pile[e.pile.length - 1], ev);
       }
       if (["magie", "equipement"].includes(x.t) && (x.annule || !B.reste(C[x.carte]) || !installer(e, x))) enterrer(e, x, x.j);
+      if (!x.annule && ["magie", "equipement"].includes(x.t)) signaler(e, x.j, x.t, ev);
       // Le flip de l'attaquant a lieu après le combat, même si l'attaque est annulée.
-      if (x.flip) declencher(e, x, x.carte, "flip", null, ev);
+      if (x.flip) { declencher(e, x, x.carte, "flip", null, ev); signaler(e, x.j, "retourne", ev); }
       nettoyer(e, ev);
     }
     e.pile = [];
@@ -603,7 +620,7 @@ const Regles = (() => {
     } else frapper(d, n, dd - ua);
     if (d.mort && !u.mort) declencher(e, { j: n, uid: u.uid }, u.carte, "tue", null, ev);
     if (u.mort && !d.mort) declencher(e, { j: k, uid: d.uid }, d.carte, "tue", null, ev);
-    if (flip) ["flip", "flipAttaque"].forEach((q) => declencher(e, { j: k, uid: d.uid }, d.carte, q, { j: n, uid: x.uid }, ev));
+    if (flip) { ["flip", "flipAttaque"].forEach((q) => declencher(e, { j: k, uid: d.uid }, d.carte, q, { j: n, uid: x.uid }, ev)); signaler(e, k, "retourne", ev); }
   }
 
   const memeAction = (a, b) => ["type", "index", "uid", "cible", "mode", "cachee", "speciale", "carte"].every((k) => a[k] === b[k]);
@@ -642,7 +659,7 @@ const Regles = (() => {
       const { u } = chercher(e, action.uid);
       u.bouge = true;
       u.mode = u.mode === "atk" ? "def" : "atk";
-      if (retourner(u, n, ev)) { declencher(e, { j: n, uid: u.uid }, u.carte, "flip", null, ev); nettoyer(e, ev); }
+      if (retourner(u, n, ev)) { declencher(e, { j: n, uid: u.uid }, u.carte, "flip", null, ev); signaler(e, n, "retourne", ev); nettoyer(e, ev); }
     } else if (action.type === "pouvoir") {
       const { u } = chercher(e, action.uid);
       u.pouvoir = true;
@@ -654,7 +671,7 @@ const Regles = (() => {
       const { u } = chercher(e, action.uid);
       const c = C[u.carte] || {};
       u.attaques = (u.attaques || 0) + 1;
-      u.prete = !!c.double && u.attaques < 2;
+      u.prete = (!!c.double || moi.magies.some((m) => m.porteur === u.uid && C[m.carte].bonus.double)) && u.attaques < 2;
       u.aAttaque = true;
       if (c.prixAttaque) blesser(e, n, c.prixAttaque, ev, true);
       const flip = retourner(u, n, ev);

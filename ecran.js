@@ -155,7 +155,7 @@
   const unite = (c) => Briques.TYPES[c.type].unite;
   const detail = (c) => Briques.texte(c) || "Sans effet.";
   // Le même texte, vu depuis le joueur j : « tes unités » d'un bot devient « ses unités ».
-  const detailDe = (j, c, texte = detail(c)) => (j === MOI ? texte : texte.replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("que tu fais", "qu'il fait").replace("et toi aucune", "et lui aucune"));
+  const detailDe = (j, c, texte = detail(c)) => (j === MOI ? texte : texte.replace(/\btes\b/g, "ses").replace(/\bton\b/g, "son").replace(/\bta\b/g, "sa").replace(/\bte permet\b/g, "lui permet").replace("si tu as", "s'il a").replace("Si tu as", "S'il a").replace("que tu fais", "qu'il fait").replace("que tu joues", "qu'il joue").replace("et toi aucune", "et lui aucune"));
   // Nom d'une cible tel que le joueur a le droit de le connaître.
   function nomCible(c, etat = e) {
     if (typeof c === "string") return +c.slice(1) === MOI ? "ton héros" : e.joueurs.length === 2 ? "le héros du bot" : "le héros de " + nomJoueur(+c.slice(1));
@@ -401,7 +401,7 @@
     const main = $("main").children, n = Math.min(main.length, evenements.filter((x) => x.t === "pioche" && x.j === MOI).length);
     for (let i = main.length - n; i < main.length; i++) main[i].animate([{ transform: "translateY(-50px) rotate(6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 90 * (i - main.length + n), fill: "backwards", easing: "ease-out" });
     evenements.forEach((x) => {
-      if (x.t === "flip" || x.t === "revele") { const el = element(x.j, x.uid); if (el) el.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 260, easing: "steps(5)" }); }
+      if (["flip", "revele", "recache"].includes(x.t)) { const el = element(x.j, x.uid); if (el) el.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 260, easing: "steps(5)" }); }
       if (x.t === "degats" && x.n) clignoter(element(x.j, "heros"));
       if (x.t === "soin" && x.n) { const el = element(x.j, "heros"); if (el) el.animate([{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 300, easing: "steps(4)" }); }
       if (x.t === "attaque" && x.cible !== "heros" && !evenements.some((y) => y.t === "mort" && y.uid === x.cible)) clignoter(element(x.k, x.cible));
@@ -646,6 +646,7 @@
       if (x.t === "jeton") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
       if (x.t === "revele") texte.push(`Révélée : ${CARTES[x.carte].nom}.`);
       if (x.t === "defausse") texte.push(`${x.j === MOI ? "Tu défausses" : leJoueur(x.j) + " défausse"} ${x.n} carte${x.n > 1 ? "s" : ""}.`);
+      if (x.t === "recache") texte.push(`${nomUnite(x.uid)} repasse face cachée.`);
       if (x.t === "reagit") texte.push(`${CARTES[x.carte].nom} réagit.`);
       if (x.t === "stop") texte.push(`${x.j === MOI ? "Ton tour" : "Son tour"} s'arrête.`);
       if (x.t === "echange") texte.push(`${x.zone === "main" ? "Mains" : "Pioches"} échangées : ${nomJoueur(x.j)} et ${nomJoueur(x.avec)}.`);

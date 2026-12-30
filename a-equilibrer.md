@@ -14,3 +14,15 @@ Ajoutées avec une valeur provisoire, jamais mesurées. À traiter en session d'
 | Plan social à la roue | roulette | 4 points, roue 25/50/25 |
 | Jackpot du notaire | jackpot | 4 points, roue 60/30/10 |
 | Paris sur ton décès | bookmaker | 3 points, 1 PV par roue |
+| Armurier de maternelle | armurier | niveau 3, 2/3 |
+| Randonneur suréquipé | portemanteau | niveau 4, 2/2, +2/+1 par équipement |
+| Brocanteur de guerre | recycleur | niveau 3, 2/4 |
+| Vendeur de garanties | vendeur | niveau 4, 3/4, 1 carte par équipement |
+| Casque de location | casque | 3 points, +3 défense |
+| Paire de baffes neuves | doublons | 5 points, +1 attaque |
+| Podcasteur de comptoir | podcasteur | niveau 4, 3/4, 1 PV par magie |
+| Plagiaire primé | plagiaire | niveau 3, 2/3, pouvoir à 2 PV |
+| Archimage cumulard | archimage | niveau 6, 1/5, +1 par magie au cimetière |
+| Loueur de planques | cacheur | niveau 3, 2/4 |
+| Paparazzi de placard | voyeur | niveau 4, 3/4, 2 PV par flip |
+| On n'était pas là | rideau | 4 points |

@@ -129,6 +129,20 @@ const CARTES = {
   jackpot:    { nom: "Jackpot du notaire", type: "magie", points: 4, effets: [{ fait: "roue", cases: [{ p: 60, effets: [{ fait: "pioche", n: 1 }] }, { p: 30, effets: [{ fait: "pioche", n: 2 }] }, { p: 10, effets: [{ fait: "pioche", n: 4 }] }] }] },
   bookmaker:  { nom: "Paris sur ton décès", type: "magie", points: 3, reste: true, effets: [{ quand: "roue", fait: "degats", n: 1, cible: "adversaires" }] },
 
+  // Équipement, magie, flip.
+  armurier:   { nom: "Armurier de maternelle", type: "normale", niveau: 3, atk: 2, def: 3, effets: [{ fait: "cherche", genre: "equipement" }] },
+  portemanteau: { nom: "Randonneur suréquipé", type: "normale", niveau: 4, atk: 2, def: 2, bonusPar: { quoi: "portes", atk: 2, def: 1 } },
+  recycleur:  { nom: "Brocanteur de guerre", type: "normale", niveau: 3, atk: 2, def: 4, effets: [{ quand: "pouvoir", fait: "recupere", genre: "equipement" }] },
+  vendeur:    { nom: "Vendeur de garanties", type: "normale", niveau: 4, atk: 3, def: 4, effets: [{ quand: "equipement", fait: "pioche", n: 1 }] },
+  casque:     { nom: "Casque de location", type: "equipement", points: 3, bonus: { def: 3, revient: true } },
+  doublons:   { nom: "Paire de baffes neuves", type: "equipement", points: 5, bonus: { atk: 1, double: true } },
+  podcasteur: { nom: "Podcasteur de comptoir", type: "normale", niveau: 4, atk: 3, def: 4, effets: [{ quand: "magie", fait: "degats", n: 1, cible: "adversaires" }] },
+  plagiaire:  { nom: "Plagiaire primé", type: "normale", niveau: 3, atk: 2, def: 3, prixPouvoir: 2, effets: [{ quand: "pouvoir", fait: "recupere", genre: "magie" }] },
+  archimage:  { nom: "Archimage cumulard", type: "normale", niveau: 6, atk: 1, def: 5, bonusPar: { quoi: "magiesMortes", atk: 1 } },
+  cacheur:    { nom: "Loueur de planques", type: "normale", niveau: 3, atk: 2, def: 4, effets: [{ quand: "pouvoir", fait: "recache", cible: "allie" }] },
+  voyeur:     { nom: "Paparazzi de placard", type: "normale", niveau: 4, atk: 3, def: 4, effets: [{ quand: "retourne", fait: "degats", n: 2, cible: "adversaires" }] },
+  rideau:     { nom: "On n'était pas là", type: "magie", points: 4, effets: [{ fait: "recache", cible: "mesUnites" }, { fait: "pioche", n: 1 }] },
+
   // Jetons : créés par une autre carte, jamais dans un deck, retirés du jeu quand ils quittent la table.
   disciple:   { nom: "Sous-gourou",   type: "normale", niveau: 1, atk: 2, def: 2, jeton: true },
   fauve:      { nom: "Chihuahua",      type: "normale", niveau: 1, atk: 3, def: 0, jeton: true },

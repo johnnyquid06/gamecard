@@ -5,7 +5,7 @@ const C = require("../cartes.js"), R = require("../regles.js"), B = require("../
 const N = +process.argv[2] || 400, D = +process.argv[3] || 0;
 const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
 const PIOCHABLES = Object.keys(C).filter((id) => !C[id].jeton);
-assert.equal(PIOCHABLES.length, 111);
+assert.equal(PIOCHABLES.length, 123);
 Object.entries(C).forEach(([id, c]) => assert.deepEqual(Br.verifier(c), [], id));
 // Une carte est complète : dessin, animation, réplique pour une unité, nom qui tient sur mobile.
 {
@@ -54,9 +54,9 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   const p = K.pourBots(m, "normal", 3); assert.equal(new Set(p.map((x) => JSON.stringify(x))).size, 3);
   assert.deepEqual(K.pourBots([{ ...m[0], bots: false }, m[1]], "normal", 2), [m[1].cartes, m[1].cartes]);
   assert.deepEqual(K.problemes(K.pourBots(m, "libre", 1)[0], "libre"), []);
-  const pioche = ["eclaireur", "etude", "archiviste", "chasseur", "erudit", "pillage", "averse", "projecteurs", "donne", "cadeau", "croupier", "jackpot"].sort();
+  const pioche = ["eclaireur", "etude", "archiviste", "chasseur", "erudit", "pillage", "averse", "projecteurs", "donne", "cadeau", "croupier", "jackpot", "vendeur", "rideau"].sort();
   ["pioche", "Piocher", "piochent", "pio"].forEach((t) => assert.deepEqual(K.chercher(t).sort(), pioche, t));
-  assert.deepEqual(K.chercher("flip pioche").sort(), ["archiviste", "eclaireur"]);
+  assert.deepEqual(K.chercher("flip pioche").sort(), ["archiviste", "eclaireur", "rideau"]);
   assert(K.chercher("détruire").includes("foudre") && !K.chercher("détruire").includes("dragonnet"));
   assert.equal(K.chercher("").length, K.JOUABLES.length); assert.equal(K.chercher("zzz").length, 0);
   Object.values(K.MOTSCLES).forEach((k) => assert(k.mots.every((x) => K.chercher(x).length), k.mots[0]));
@@ -380,6 +380,24 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
     for (let g = 0; g < 30; g++) { e = base(["roulette"], [], [u(80, "archer")], [u(90, "dragon"), u(91, "veteran")]); e.hasard = g * 7919; const r = R.appliquer(e, 0, J(0)); assert.deepEqual(nb(r.etat), [[1, 0], [1, 1], [0, 2]][r.evenements.find((x) => x.t === "roue").tire]); }
     assert.equal(Br.verifier({ nom: "X", type: "magie", points: 1, effets: [{ fait: "roue", cases: [{ p: 50, effets: [] }, { p: 40, effets: [] }] }] }).length, 1);
   }
+  // Équipement : va chercher, compte, reprend, pioche ; casque qui revient, baffes qui font attaquer deux fois
+  e = base(["armurier"], []); e.joueurs[0].deck = ["trait", "epee", "dragon"]; assert.equal(R.appliquer(R.vuePour(e, 0), 0, J(0, ATK)).etat.joueurs[0].main[0], "epee"); e = f(e, 0, J(0, ATK)); assert.deepEqual([e.joueurs[0].main, e.joueurs[0].deck], [["epee"], ["trait", "dragon"]]);
+  e = base(["epee", "casque"], [], [u(80, "portemanteau"), u(81, "vendeur")]); e = f(f(e, 0, J(0, { cible: 80 })), 0, J(0, { cible: 80 })); assert.deepEqual([force(e), e.joueurs[0].main.length], [[8, 7], 2]);
+  e = f(e, 0, FIN); e.joueurs[1].main = ["trait"]; e = f(e, 1, J(0, { cible: 80 })); assert(e.joueurs[0].main.includes("casque") && e.joueurs[0].cimetiere.includes("epee")); assert.equal(e.joueurs[0].magies.length, 0);
+  e = base([], [], [u(80, "recycleur")]); e.joueurs[0].cimetiere = ["epee", "lunette", "trait"]; e = f(e, 0, P(80)); assert.deepEqual([e.joueurs[0].main, e.joueurs[0].cimetiere], [["lunette"], ["epee", "trait"]]);
+  e = base([], [], [u(80, "recycleur")]); e.joueurs[0].cimetiere = ["trait"]; assert(!R.actionsPossibles(e, 0).some((a) => a.type === "pouvoir"));
+  e = f(f(base(["doublons"], [], [u(80, "archer")]), 0, J(0, { cible: 80 })), 0, { type: "battle" }); e = f(f(e, 0, A("h1")), 0, A("h1")); assert.equal(e.joueurs[1].pv, 12); assert.throws(() => f(e, 0, A("h1")));
+  // Magie : chaque magie jouée compte, sauf annulée ; reprise payée 2 PV ; force selon le cimetière
+  e = f(base(["etude", "epee"], [], [u(80, "podcasteur"), u(81, "archimage")]), 0, J(0)); assert.deepEqual([pv(e), force(e, 1)], [[20, 19], [2, 5]]); assert.deepEqual(pv(f(e, 0, J(0, { cible: 80 }))), [20, 19]);
+  assert.deepEqual(pv(f(f(base(["etude"], ["contresort"], [u(80, "podcasteur")]), 0, J(0)), 1, REP)), [20, 20]);
+  e = base([], [], [u(80, "plagiaire")]); e.joueurs[0].cimetiere = ["trait", "etude", "epee"]; e = f(e, 0, P(80)); assert.deepEqual([e.joueurs[0].pv, e.joueurs[0].main], [18, ["etude"]]);
+  // Flip : recacher permet de refaire le flip, et redevient secret pour l'adversaire
+  e = f(base([], [], [u(80, "cacheur"), u(81, "eclaireur"), u(82, "voyeur")]), 0, P(80, { cible: 81 })); assert.deepEqual([e.joueurs[0].plateau[1].cachee, e.joueurs[0].plateau[1].mode], [true, "def"]); assert(!JSON.stringify(R.vuePour(e, 1).joueurs[0].plateau).includes("eclaireur"));
+  e = f(e, 0, { type: "position", uid: 81 }); assert.deepEqual([e.joueurs[0].main.length, pv(e)], [2, [20, 18]]);
+  e = f(base(["rideau"], [], [u(80, "archer"), u(81, "bandit", "def", true)]), 0, J(0)); assert(e.joueurs[0].plateau.every((x) => x.cachee && x.mode === "def")); assert.equal(e.joueurs[0].main.length, 1);
+  // Unité retournée par une attaque adverse, ou en attaquant
+  assert.deepEqual(pv(f(base([], [], [u(80, "archer")], [u(90, "rempart", "def", true), u(91, "voyeur")], "battle"), 0, A(90))), [14, 20]);
+  assert.deepEqual(pv(f(base([], [], [u(80, "archer", "atk", true), u(81, "voyeur")], [], "battle"), 0, A("h1"))), [20, 15]);
   // Pas de Battle au premier tour
   assert(!R.actionsPossibles(R.nouvellePartie(5, 0), 0).some((a) => a.type === "battle"));
 }
