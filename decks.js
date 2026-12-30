@@ -8,6 +8,12 @@ const Decks = (() => {
     normal: { nom: "Normal", min: 30, max: 40, copies: 2, budget: 120 },
     libre: { nom: "No limit", min: 30, max: 40, copies: 2 },
   };
+  // Mode aléatoire : tout le monde reçoit un deck tiré au sort, avec les mêmes bornes. doubles : chance qu'une carte tirée vienne en deux exemplaires.
+  // Sans budget, le tirage est pur : chaque exemplaire de chaque carte a la même chance.
+  const TIRAGES = {
+    equilibre: { nom: "Équilibré", min: 35, max: 40, copies: 2, plancher: 140, budget: 150, unites: 0.57, doubles: 0.8 },
+    full: { nom: "Full", min: 40, max: 40, copies: 2 },
+  };
   const JOUABLES = Object.keys(C).filter((id) => !C[id].jeton);
   const estUnite = (id) => C[id].niveau !== undefined;
   const cout = (id) => C[id].niveau ?? C[id].points;
@@ -53,6 +59,28 @@ const Decks = (() => {
       if (!sortantes.length) break;
       const a = auHasard(sortantes), l = JOUABLES.filter((id) => id !== a && place(id) && estUnite(id) === estUnite(a) && (c > f.budget ? cout(id) < cout(a) : cout(id) > cout(a) && c - cout(a) + cout(id) <= f.budget));
       if (l.length) { ajouter(a, -1); ajouter(auHasard(l)); }
+    }
+    return deck;
+  }
+
+  // Un deck entier au hasard, pour le mode aléatoire.
+  function tirer(mode, alea = Math.random) {
+    const f = TIRAGES[mode], hasard = (l) => l[Math.floor(alea() * l.length)], deck = {};
+    const nb = f.min + Math.floor(alea() * (f.max - f.min + 1));
+    if (!f.budget) {
+      const sac = JOUABLES.flatMap((id) => Array(f.copies).fill(id));
+      for (let i = 0; i < nb; i++) { const [id] = sac.splice(Math.floor(alea() * sac.length), 1); deck[id] = (deck[id] || 0) + 1; }
+      return deck;
+    }
+    const unites = Math.round(nb * f.unites);
+    [[true, unites], [false, nb - unites]].forEach(([genre, reste]) => {
+      while (reste) { const id = hasard(JOUABLES.filter((x) => !deck[x] && estUnite(x) === genre)); deck[id] = reste > 1 && alea() < f.doubles ? 2 : 1; reste -= deck[id]; }
+    });
+    // Une carte, avec son double, en remplace une autre du même genre jusqu'à entrer dans les bornes de points.
+    for (let c = bilan(deck).cout; c < f.plancher || c > f.budget; c = bilan(deck).cout) {
+      const a = hasard(Object.keys(deck)), n = deck[a];
+      const l = JOUABLES.filter((x) => { const apres = c + n * (cout(x) - cout(a)); return !deck[x] && estUnite(x) === estUnite(a) && (c > f.budget ? apres < c && apres >= f.plancher : apres > c && apres <= f.budget); });
+      if (l.length) { delete deck[a]; deck[hasard(l)] = n; }
     }
     return deck;
   }
@@ -117,6 +145,6 @@ const Decks = (() => {
     const mots = simple(saisie).split(/[\s,]+/).filter(Boolean).map((m) => ({ m, cles: Object.values(MOTSCLES).filter((k) => m.length > 2 && k.mots.some((x) => x.startsWith(m) || racine(x) === racine(m))) }));
     return parmi.filter((id) => mots.every(({ m, cles }) => textes[id].nom.includes(m) || (cles.length ? cles.some((k) => k.test(C[id])) : textes[id].texte.includes(m))));
   }
-  return { FORMATS, JOUABLES, MOTSCLES, estUnite, cout, liste, bilan, problemes, completer, modeles, empreinte, rafraichir, pourBots, chercher };
+  return { FORMATS, TIRAGES, tirer, JOUABLES, MOTSCLES, estUnite, cout, liste, bilan, problemes, completer, modeles, empreinte, rafraichir, pourBots, chercher };
 })();
 if (typeof module !== "undefined") module.exports = Decks;

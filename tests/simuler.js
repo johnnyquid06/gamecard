@@ -47,6 +47,22 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   assert.deepEqual([...e.joueurs[0].main, ...e.joueurs[0].deck].sort(), [...l].sort());
 }
 
+// Mode aléatoire : bornes de cartes et de points, beaucoup de doubles en équilibré, 40 cartes en full
+{
+  const mesure = (mode) => {
+    const f = K.TIRAGES[mode]; let doubles = 0, cartes = 0;
+    for (let i = 0; i < 1000; i++) {
+      const d = K.tirer(mode), b = K.bilan(d);
+      assert(b.cartes >= f.min && b.cartes <= f.max && Object.entries(d).every(([id, n]) => K.JOUABLES.includes(id) && [1, 2].includes(n)));
+      if (f.budget) assert(b.cout >= f.plancher && b.cout <= f.budget);
+      cartes += b.cartes; doubles += 2 * Object.values(d).filter((n) => n === 2).length;
+    }
+    return doubles / cartes;
+  };
+  assert.deepEqual([K.TIRAGES.equilibre.min, K.TIRAGES.equilibre.max, K.TIRAGES.equilibre.plancher, K.TIRAGES.equilibre.budget, K.TIRAGES.full.min, K.TIRAGES.full.max], [35, 40, 140, 150, 40, 40]);
+  assert(mesure("equilibre") > 0.7); assert(mesure("full") < 0.3);
+}
+
 // Decks de base, decks prêtés aux bots, recherche par mot-clé
 {
   const m = K.modeles(); assert.equal(m.length, 8);
@@ -433,7 +449,7 @@ Object.assign(R.REGLAGES, RG);
 const r = { places: Array(NB).fill(0), n: N, premier: 0, fatigue: 0, chaines: 0, cachees: 0, tours: [], jouees: {}, gagnees: {} };
 for (let g = D; g < D + N; g++) {
   const p = g % NB, vues = Array.from({ length: NB }, () => new Set());
-  let e = R.nouvellePartie(g * 104729 + 1, p, NB, format ? vues.map(() => K.liste(K.completer({}, format))) : [], [], format), actions = 0;
+  let e = R.nouvellePartie(g * 104729 + 1, p, NB, format ? vues.map(() => K.liste(K.TIRAGES[format] ? K.tirer(format) : K.completer({}, format))) : [], [], format), actions = 0;
   const CARTES_EN_JEU = e.joueurs.reduce((t, j) => t + j.deck.length + j.main.length, 0);
   while (e.gagnant === null) {
     const n = R.aQui(e), avant = JSON.stringify(e), a = B.choisir(R.vuePour(e, n), n), s = R.appliquer(e, n, a);

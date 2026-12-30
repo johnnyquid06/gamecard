@@ -18,8 +18,9 @@
   <p id="dicton"></p>
   <div id="bas">
     <button id="commencer" type="button">Appuie pour commencer</button>
-    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="serie">Série</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
+    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="serie">Série</button><button type="button" data-menu="aleatoire">Aléatoire</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
     <form id="preparer" hidden>
+      <div class="champ" id="champTirage" hidden>Hasard <div class="choix" id="choixTirage" role="group" aria-label="Degré de hasard"></div></div>
       <label>Ton deck <select id="choixDeck"></select></label>
       <div class="champ">Adversaires <div class="choix" role="group" aria-label="Nombre de bots"><button type="button" data-adv="1">1 bot</button><button type="button" data-adv="2">2 bots</button><button type="button" data-adv="3">3 bots</button></div></div>
       <label>Decks des bots <select id="choixBots"><option value="decks">Ceux que je leur prête</option><option value="hasard">Au hasard</option></select></label>
@@ -51,13 +52,14 @@
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
   <h1 id="titreRegles">Yu-Gi-Hess</h1>
   <ul>
-    <li>À 2 joueurs, celui qui joue en second commence à 19 PV au lieu de 15, et à 21 en No limit.</li>
+    <li>À 2 joueurs, celui qui joue en second commence à 19 PV au lieu de 15, et à 21 en No limit et en Aléatoire Full.</li>
     <li>De 2 à 4 joueurs, chacun pour soi. Un héros à 0 PV est éliminé, le dernier en jeu gagne.</li>
     <li>Tour : Pioche, Strat (jouer ses cartes), Battle (attaquer), Stop. Le gros bouton mène à la phase suivante. Sans attaque possible, il passe directement à Stop, et le tour se termine seul après ta dernière attaque.</li>
     <li>Touche une carte, ou son nom dans un message, pour lire son texte. « Suivant » apparaît quand un bot joue une magie ou déclenche un effet : prends le temps de lire. Les combats et les poses simples passent seuls, avec un éclat jaune si l'invocation est spéciale.</li>
     <li>Avance rapide (bouton ») : allumée en jaune, les fenêtres passent seules et les textes s'affichent d'un coup. Toucher l'écran accélère encore.</li>
     <li id="regleDeck"></li>
     <li>Série : cinq combats de plus en plus durs, chacun pour soi. Une défaite fait recommencer le combat, pas la série. Tu peux changer de deck entre deux combats.</li>
+    <li>Aléatoire : tout le monde joue un deck tiré au sort, retiré à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, beaucoup de doubles. Full : 40 cartes, sans compter les points.</li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
   </ul>
@@ -173,7 +175,7 @@
 </dialog>
 <script src="briques.js?v=42ece62c"></script>
 <script src="cartes.js?v=6a49c563"></script>
-<script src="decks.js?v=a2a15805"></script>
+<script src="decks.js?v=0c5e64a1"></script>
 <script src="icones.js?v=05c22402"></script>
 <script src="sprites.js?v=97d451c0"></script>
 <script src="repliques.js?v=b6a5bb25"></script>
@@ -182,7 +184,7 @@
 <script src="animations.js?v=ba90f23f"></script>
 <script src="serie.js?v=a542a3e5"></script>
 <script src="roue.js?v=fa751585"></script>
-<script src="ecran.js?v=4b0dae4c"></script>
+<script src="ecran.js?v=f299d146"></script>
 <script src="collection.js?v=4e941c1e"></script>
 </body>
 </html>

@@ -51,6 +51,7 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 - Exclus : shifumi, invocation rituelle, types de monstre.
 - Hasard en cours de partie : réservé à l'archétype hasard (effet `roue`, et `loterie` de Vibecoder). Le moteur tire, chances écrites sur la carte, et l'écran montre une roue dont les quartiers ont la taille des chances. Le bot ne connaît jamais le résultat d'avance.
 - Série : 5 combats (contre 1, 2, 1, 2 puis 3 adversaires, plus durs à partir du troisième), chacun pour soi, sans scénario. Défaite : on recommence le combat, pas la série. Toutes les cartes sont disponibles dès le début : rien à débloquer.
+- Mode aléatoire (`TIRAGES` dans `decks.js`) : même tirage pour le joueur et les bots, nouveau deck à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, doubles favorisés. Full : 40 cartes au hasard pur, second à 21 PV. 2 exemplaires max dans les deux.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
 - Titre : Yu-Gi-Hess, parodie assumée. Logo original, ne rien copier du vrai.
 - Noms de cartes sans personne réelle ni marque. Jeu privé entre amis adultes : humour trash assumé.

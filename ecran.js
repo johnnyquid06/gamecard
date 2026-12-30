@@ -50,7 +50,7 @@
   // Les decks du joueur. Incomplet, un deck est complété au hasard ; injouable, il est remplacé par un deck au hasard.
   // joue : le deck choisi pour jouer. edite : celui ouvert dans l'atelier. bots : "decks" (ceux prêtés) ou "hasard".
   const CLE_DECKS = "duel-decks-v2", ANCIENS_DECKS = "duel-decks-v1";
-  let atelier = { connus: Decks.modeles().map((m) => m.id), joue: "base-attaque", edite: null, bots: "decks", nb: 2, decks: Decks.modeles() }, filtre = "tout", groupe = "type", enCours = false, lance = false;
+  let atelier = { connus: Decks.modeles().map((m) => m.id), joue: "base-attaque", edite: null, bots: "decks", nb: 2, tirage: "equilibre", decks: Decks.modeles() }, filtre = "tout", groupe = "type", enCours = false, lance = false;
   const nettoyerNom = (t) => String(t || "").trim().slice(0, 24) || "Deck sans nom";
   const sur = (t) => t.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[x]));
   const nouvelId = () => "d" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -69,7 +69,7 @@
     // Les decks de base ajoutés depuis la dernière visite arrivent à la suite, une seule fois : un deck supprimé ne revient pas.
     const connus = Array.isArray(a.connus) ? a.connus : ["base-attaque", "base-defense", "base-horde"];
     if (decks.length) decks.push(...Decks.modeles().filter((m) => !connus.includes(m.id) && !decks.some((d) => d.id === m.id)));
-    if (decks.length) atelier = { connus: Decks.modeles().map((m) => m.id), joue: a.joue, edite: null, bots: a.bots === "hasard" ? "hasard" : "decks", nb: [2, 3, 4].includes(a.nb) ? a.nb : 2, decks };
+    if (decks.length) atelier = { connus: Decks.modeles().map((m) => m.id), joue: a.joue, edite: null, bots: a.bots === "hasard" ? "hasard" : "decks", nb: [2, 3, 4].includes(a.nb) ? a.nb : 2, tirage: Decks.TIRAGES[a.tirage] ? a.tirage : "equilibre", decks };
   };
   const deckJoue = () => atelier.decks.find((d) => d.id === atelier.joue) || atelier.decks[0];
   const deckEdite = () => atelier.decks.find((d) => d.id === atelier.edite);
@@ -77,15 +77,19 @@
   // La série : defi est le numéro du combat en cours, ou null en partie libre ; gagnes, le nombre de combats gagnés.
   const CLE_SERIE = "duel-serie-v1";
   let defi = null, gagnes = 0, vientDeGagner = false;
+  // tirage : le mode aléatoire de la partie en cours (clé de Decks.TIRAGES), ou null.
+  let tirage = null;
   const garderSerie = () => { try { localStorage.setItem(CLE_SERIE, JSON.stringify({ gagnes })); } catch {} };
   const pnj = (j) => (defi === null || j === MOI ? null : Serie.COMBATS[defi].adversaires[j - 1]);
   const nouveau = (nb) => {
+    // Mode aléatoire : le même tirage pour tout le monde. Sans budget, le second d'un duel a les PV du No limit.
+    if (tirage) return Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb, Array.from({ length: nb }, () => Decks.liste(Decks.tirer(tirage))), [], Decks.TIRAGES[tirage].budget ? "normal" : "libre");
     const { format, cartes } = deckJoue(), d = Decks.completer(cartes, format), mien = Decks.problemes(d, format).length ? Decks.completer({}, format) : d;
     const l = defi === null ? null : Serie.COMBATS[defi].adversaires;
     return Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb,
       l ? [mien, ...l.map((x) => x.cartes)].map(Decks.liste) : [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste), l ? [0, ...l.map((x) => x.pv)] : [], l ? "normal" : format);
   };
-  const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier, defi, gagnes });
+  const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier, defi, gagnes, tirage });
   function sauver(etat = e) { try { localStorage.setItem(CLE, JSON.stringify({ ...etatPage(), e: etat })); } catch {} }
   // Texte écrit lettre par lettre. Il est entier dans la page dès le début, pour les lecteurs d'écran et la mise en page :
   // seul l'affichage de la fin est retardé. Un navigateur trop ancien montre tout d'un coup.
@@ -712,6 +716,7 @@
       $("pyramide").src = g ? "icone.svg" : "icone-ko.svg";
       $("titreFin").textContent = g ? "Victoire" : "Défaite";
       $("bilan").textContent = `${e.joueurs.length > 2 && !g ? `Tu finis ${reste + 1}e sur ${e.joueurs.length}. ` : ""}Partie finie au tour ${Math.ceil(e.tour / e.joueurs.length)}. Bilan : ${bilan.v} victoire${bilan.v > 1 ? "s" : ""}, ${bilan.d} défaite${bilan.d > 1 ? "s" : ""}.`;
+      if (tirage) $("bilan").textContent = `Aléatoire ${Decks.TIRAGES[tirage].nom}. ` + $("bilan").textContent;
       const total = Serie.COMBATS.length, fin = defi === total - 1 && g;
       if (defi !== null) $("titreFin").textContent = fin ? "Série gagnée" : g ? "Combat gagné" : "Défaite";
       if (defi !== null) $("bilan").textContent = `Combat ${defi + 1} sur ${total}, ${Serie.COMBATS[defi].nom}. ` + (fin ? "Tu les as tous battus. Ils demandent une revanche, et un remboursement." : g ? "Le suivant t'attend." : "Ta progression est gardée : tu recommences ce combat, pas la série.");
@@ -832,9 +837,9 @@
 
   function ouvrirRegles() { $("regles").showModal(); $("regles").scrollTop = 0; }
 
-  // combat : numéro d'un combat de la série, ou null pour une partie libre.
-  function recommencer(nb, combat = null) {
-    defi = combat; partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
+  // combat : numéro d'un combat de la série, ou null. mode : tirage du mode aléatoire, ou null.
+  function recommencer(nb, combat = null, mode = null) {
+    defi = combat; tirage = mode; partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
     finirLecture();
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
@@ -886,7 +891,7 @@
   }
   $("rejouer").addEventListener("click", () => {
     if (defi !== null && e.gagnant === MOI) { ouvrirAccueil("menu"); return ouvrirSerie(); }
-    recommencer(e.joueurs.length, defi);
+    recommencer(e.joueurs.length, defi, tirage);
   });
 
   // L'écran de la série : le chemin des cinq combats, les vaincus barrés, le prochain en avant.
@@ -1054,8 +1059,11 @@
     if (!calme) el.animate([{ transform: "translateX(110vw) rotate(8deg)" }, { transform: "none" }], { duration: 550, delay: sortante ? 250 : 0, fill: "backwards", easing: "cubic-bezier(.2,.8,.3,1)" });
   }
   setInterval(() => { if (!$("accueil").hidden && !document.hidden && !document.querySelector("dialog[open]")) defiler(); }, calme ? 8000 : 4000);
-  // volet : "commencer" (écran titre), "menu" ou "preparer".
-  function ouvrirAccueil(volet = "commencer") {
+  // volet : "commencer" (écran titre), "menu" ou "preparer". alea : préparer une partie du mode aléatoire.
+  let alea = false;
+  $("choixTirage").innerHTML = Object.entries(Decks.TIRAGES).map(([k, f]) => `<button type="button" data-tirage="${k}">${f.nom}</button>`).join("");
+  function ouvrirAccueil(volet = "commencer", hasard = false) {
+    alea = hasard;
     ["resultat", "regles"].forEach((x) => $(x).open && $(x).close());
     if (!affichee) defiler();
     ["commencer", "menu", "preparer"].forEach((x) => ($(x).hidden = x !== volet));
@@ -1072,27 +1080,36 @@
     if (r) r();
   }
   function montrerPreparer() {
+    $("choixDeck").parentElement.hidden = $("choixBots").parentElement.hidden = alea;
+    $("champTirage").hidden = !alea;
     const d = deckJoue(), manque = Decks.problemes(d.cartes, d.format), prets = atelier.decks.some((x) => x.bots && x.format === d.format && !Decks.problemes(x.cartes, x.format).length);
     $("choixDeck").innerHTML = optionsDecks();
     $("choixBots").value = atelier.bots;
     document.querySelectorAll("[data-adv]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.adv === atelier.nb - 1));
+    document.querySelectorAll("[data-tirage]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tirage === atelier.tirage));
+    if (alea) {
+      const f = Decks.TIRAGES[atelier.tirage];
+      $("avis").textContent = f.budget ? `Decks tirés au sort : ${f.min} à ${f.max} cartes, ${f.plancher} à ${f.budget} points, beaucoup de doubles. Pareil pour les bots.` : `Decks tirés au sort : ${f.max} cartes, sans compter les points. Pareil pour les bots, et tant pis pour toi.`;
+      return;
+    }
     $("avis").textContent = [manque.length && (Decks.bilan(d.cartes).cartes < Decks.FORMATS[d.format].min ? "Ton deck est incomplet : il sera complété au hasard." : `Ton deck n'est pas jouable (${manque.join(", ")}) : il sera remplacé par un deck au hasard.`),
       atelier.bots === "decks" && !prets && `Aucun deck prêté aux bots en ${Decks.FORMATS[d.format].nom} : ils joueront au hasard.`].filter(Boolean).join(" ");
   }
   $("commencer").addEventListener("click", () => ouvrirAccueil("menu"));
   $("accueil").addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-menu],[data-adv]");
+    const b = ev.target.closest("[data-menu],[data-adv],[data-tirage]");
     if (!b) { if (!$("commencer").hidden) ouvrirAccueil("menu"); return; }
     if (b.dataset.adv) { atelier.nb = +b.dataset.adv + 1; garderDecks(); return montrerPreparer(); }
+    if (b.dataset.tirage) { atelier.tirage = b.dataset.tirage; garderDecks(); return montrerPreparer(); }
     ({
       continuer: () => { cacherAccueil(); if (!lance) { lance = true; suite(""); } },
-      jeu: () => ouvrirAccueil("preparer"), serie: ouvrirSerie, retour: () => ouvrirAccueil("menu"),
+      jeu: () => ouvrirAccueil("preparer"), aleatoire: () => ouvrirAccueil("preparer", true), serie: ouvrirSerie, retour: () => ouvrirAccueil("menu"),
       decks: () => { montrerDecks(); $("decks").showModal(); }, collection: () => Collection.ouvrir(), regles: ouvrirRegles,
     })[b.dataset.menu]();
   });
   $("choixDeck").addEventListener("change", () => { atelier.joue = $("choixDeck").value; garderDecks(); montrerPreparer(); });
   $("choixBots").addEventListener("change", () => { atelier.bots = $("choixBots").value; garderDecks(); montrerPreparer(); });
-  $("preparer").addEventListener("submit", (ev) => { ev.preventDefault(); recommencer(atelier.nb); });
+  $("preparer").addEventListener("submit", (ev) => { ev.preventDefault(); recommencer(atelier.nb, null, alea ? atelier.tirage : null); });
   // Flèches haut et bas dans le menu, comme sur console. Échap revient en arrière.
   $("accueil").addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && $("commencer").hidden) return ouvrirAccueil($("menu").hidden ? "menu" : "commencer");
@@ -1132,7 +1149,7 @@
     gagnes = Serie.lire(d && "gagnes" in d ? d : lire(CLE_SERIE));
     chargerDecks((d && d.atelier) || lire(CLE_DECKS) || lire(ANCIENS_DECKS));
     const s = d && d.version === 6 ? d : lire(CLE);
-    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; defi = Serie.COMBATS[s.defi] ? s.defi : null; enCours = defi === null || defi <= gagnes; if (fini() && !compte) { compter(); sauver(); } reprendreChaine(); dessiner(); return ouvrirAccueil(); }
+    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; defi = Serie.COMBATS[s.defi] ? s.defi : null; tirage = Decks.TIRAGES[s.tirage] ? s.tirage : null; enCours = defi === null || defi <= gagnes; if (fini() && !compte) { compter(); sauver(); } reprendreChaine(); dessiner(); return ouvrirAccueil(); }
     // Anciennes règles : la partie ne se convertit pas, le bilan est gardé.
     const vieux = [d, ...ANCIENNES.map(lire)].find((x) => x && x.bilan);
     if (vieux) bilan = vieux.bilan;
