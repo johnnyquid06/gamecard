@@ -60,14 +60,19 @@ const Decks = (() => {
   // Les decks de base, un par style de jeu. Format Normal.
   const MODELES = [
     { id: "base-attaque", nom: "Charge à la con", cartes: { fonceur: 2, faufileur: 2, doublelame: 2, cavalier: 2, duelliste: 2, bouffon: 2, increvable: 2, vengeur: 1, spectre: 1, recruteur: 1, epee: 2, lunette: 2, sang: 2, addition: 2, trait: 2, banniere: 1, etude: 1, foudre: 1 } },
-    { id: "base-defense", nom: "Revenez demain", cartes: { rempart: 2, argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 1, trait: 2, deviation: 1, frayeur: 2, esquive: 1, stop: 1, foudre: 1, trounoir: 1, sang: 1 } },
-    { id: "base-horde", nom: "Secte et fils", cartes: { meneur: 2, meute: 2, capitaine: 2, dresseur: 2, gardien: 2, recruteur: 2, cavalier: 2, eclaireur: 1, revenante: 1, sauveur: 1, banniere: 2, sang: 2, trait: 2, renforts: 1, casting: 1, ambiance: 1, resurrection: 1, etude: 1, grigri: 1, bourrasque: 1 } },
-    { id: "base-flip", nom: "Coucou, c'est l'huissier", cartes: { archer: 2, bandit: 2, eclaireur: 2, artificier: 1, archiviste: 2, tisseuse: 2, devaluateur: 1, cacheur: 2, voyeur: 2, argile: 2, rempart: 1, char: 1, rideau: 2, trait: 2, esquive: 2, miroir: 1, indic: 1, frayeur: 2, sang: 2, etude: 1, deviation: 1, ambiance: 1 } },
-    { id: "base-magie", nom: "Abracadabra mon cul", cartes: { podcasteur: 2, plagiaire: 2, archimage: 2, duelliste: 2, tyran: 1, stratege: 1, mage: 1, eclaireur: 2, argile: 2, rempart: 1, recruteur: 2, trait: 2, etude: 2, braquage: 2, addition: 2, projecteurs: 2, siege: 1, averse: 1, tempete: 1, menage: 1, sang: 2, festin: 1 } },
+    { id: "base-defense", nom: "Revenez demain", cartes: { argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 1, trait: 2, deviation: 1, frayeur: 2, foudre: 1, trounoir: 1, sang: 1, veteran: 1, chasseur: 1, addition: 1, faufileur: 1 } },
+    { id: "base-horde", nom: "Secte et fils", cartes: { meneur: 2, meute: 2, capitaine: 2, dresseur: 2, gardien: 2, recruteur: 2, cavalier: 2, eclaireur: 1, sauveur: 1, banniere: 2, sang: 2, trait: 2, renforts: 1, ambiance: 1, resurrection: 1, etude: 1, bourrasque: 1, vengeur: 1, carabine: 1, epee: 1 } },
+    { id: "base-flip", nom: "Coucou, c'est l'huissier", cartes: { archer: 2, bandit: 2, eclaireur: 2, artificier: 1, archiviste: 2, devaluateur: 1, cacheur: 2, voyeur: 2, argile: 2, rempart: 1, char: 1, rideau: 2, trait: 2, esquive: 1, miroir: 1, frayeur: 2, sang: 2, etude: 1, deviation: 1, rival: 1, increvable: 1, dragon: 1 } },
+    { id: "base-magie", nom: "Abracadabra mon cul", cartes: { podcasteur: 2, plagiaire: 2, archimage: 2, duelliste: 2, tyran: 1, mage: 1, eclaireur: 2, argile: 2, rempart: 1, recruteur: 2, trait: 2, etude: 2, braquage: 2, addition: 2, projecteurs: 1, menage: 1, sang: 2, foudre: 1, brute: 1 } },
     { id: "base-equipement", nom: "Mourir bien équipé", cartes: { armurier: 2, portemanteau: 2, recycleur: 2, vendeur: 2, faufileur: 2, dragonnet: 2, increvable: 1, entremetteur: 2, cavalier: 2, eclaireur: 1, recruteur: 1, epee: 2, grigri: 2, lunette: 2, carabine: 2, casque: 2, doublons: 2, trait: 2, sang: 2 } },
-    { id: "base-hasard", nom: "On mange ou on joue", cartes: { croupier: 2, parieur: 2, mascotte: 2, vibecoder: 2, fonceur: 2, argile: 2, rempart: 2, eclaireur: 2, recruteur: 1, revenante: 1, increvable: 1, roulette: 2, jackpot: 2, bookmaker: 2, epee: 1, sang: 2, surchauffe: 1, trait: 2, grigri: 1, etude: 1, esquive: 1 } },
-    { id: "base-cimetiere", nom: "Morts mais motivés", cartes: { devoreur: 2, chiffonnier: 2, erudit: 2, revenante: 2, vengeur: 2, artificier: 2, eclaireur: 2, recruteur: 1, bandit: 2, dragon: 1, sauveur: 1, gifleur: 1, resurrection: 2, fouille: 1, trounoir: 1, donne: 1, trait: 2, menage: 1, sang: 2, table: 1, saboteur: 1, frayeur: 1 } },
+    { id: "base-hasard", nom: "On mange ou on joue", cartes: { croupier: 2, parieur: 2, mascotte: 2, vibecoder: 2, fonceur: 2, argile: 2, eclaireur: 2, recruteur: 1, increvable: 2, roulette: 2, jackpot: 2, bookmaker: 2, epee: 1, sang: 2, trait: 2, grigri: 1, etude: 1, esquive: 1, rival: 1 } },
+    { id: "base-cimetiere", nom: "Morts mais motivés", cartes: { devoreur: 2, chiffonnier: 2, erudit: 2, revenante: 2, vengeur: 2, artificier: 2, eclaireur: 2, recruteur: 1, bandit: 2, sauveur: 1, gifleur: 1, resurrection: 2, fouille: 1, trounoir: 1, donne: 1, trait: 2, menage: 1, sang: 2, table: 1, saboteur: 2, frayeur: 1 } },
   ];
+  // Empreintes des versions passées des decks de base : un deck enregistré resté tel quel prend la nouvelle version, un deck retouché ne change pas.
+  // En changeant un deck de base, ajouter ici l'empreinte de l'ancien.
+  const ANCIENS = {"base-attaque": ["16rpp0c"], "base-defense": ["la2st5", "4zejkc", "dn35qk"], "base-horde": ["55tqob"], "base-flip": ["1mq518y"], "base-magie": ["16gykey"], "base-equipement": ["3glgab"], "base-hasard": ["9ht6my"], "base-cimetiere": ["nl5xv"]};
+  const empreinte = (cartes) => { let h = 5381; for (const x of Object.entries(cartes).map(([id, n]) => id + n).sort().join()) h = (Math.imul(h, 33) ^ x.charCodeAt(0)) >>> 0; return h.toString(36); };
+  const rafraichir = (deck) => { const m = MODELES.find((x) => x.id === deck.id); return m && ANCIENS[m.id].includes(empreinte(deck.cartes)) ? { ...deck, cartes: { ...m.cartes } } : deck; };
   const modeles = () => MODELES.map((m) => ({ id: m.id, nom: m.nom, format: "normal", bots: true, cartes: { ...m.cartes } }));
   // Un deck par bot, parmi ceux que le joueur leur prête, dans son format et prêts à jouer. Sans deck prêté : au hasard.
   function pourBots(decks, format, nb, alea = Math.random) {
@@ -112,6 +117,6 @@ const Decks = (() => {
     const mots = simple(saisie).split(/[\s,]+/).filter(Boolean).map((m) => ({ m, cles: Object.values(MOTSCLES).filter((k) => m.length > 2 && k.mots.some((x) => x.startsWith(m) || racine(x) === racine(m))) }));
     return parmi.filter((id) => mots.every(({ m, cles }) => textes[id].nom.includes(m) || (cles.length ? cles.some((k) => k.test(C[id])) : textes[id].texte.includes(m))));
   }
-  return { FORMATS, JOUABLES, MOTSCLES, estUnite, cout, liste, bilan, problemes, completer, modeles, pourBots, chercher };
+  return { FORMATS, JOUABLES, MOTSCLES, estUnite, cout, liste, bilan, problemes, completer, modeles, empreinte, rafraichir, pourBots, chercher };
 })();
 if (typeof module !== "undefined") module.exports = Decks;

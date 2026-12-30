@@ -12,7 +12,7 @@
 const Regles = (() => {
   const C = typeof CARTES !== "undefined" ? CARTES : require("./cartes.js");
   const B = typeof Briques !== "undefined" ? Briques : require("./briques.js");
-  const REGLAGES = { pv: 15, pvSecond: 4, cartesSecond: 0, mainDepart: 4, mainMax: 8, plateauMax: 5, magiesMax: 3, deckUnites: 20, deckMagies: 20 };
+  const REGLAGES = { pv: 15, pvSecond: 4, pvSecondLibre: 6, cartesSecond: 0, mainDepart: 4, mainMax: 8, plateauMax: 5, magiesMax: 3, deckUnites: 20, deckMagies: 20 };
   const copie = (x) => JSON.parse(JSON.stringify(x));
   const type = (id) => B.TYPES[C[id].type];
   // Les équipements sont rangés avec les magies, reconnus par leur porteur, mais ne prennent pas de place.
@@ -49,14 +49,15 @@ const Regles = (() => {
 
   // listes : le deck de chaque joueur (liste d'identifiants) ; sans liste, un tirage au hasard parmi toutes les cartes.
   // pvs : PV de départ de chaque joueur, quand ils ne sont pas ordinaires (série de combats).
-  function nouvellePartie(graine, premier = 0, nb = 2, listes = [], pvs = []) {
+  // format : en No limit ("libre"), le second d'un duel reçoit pvSecondLibre.
+  function nouvellePartie(graine, premier = 0, nb = 2, listes = [], pvs = [], format = "normal") {
     const e = { version: 6, hasard: (graine ^ 0x5bd1e995) >>> 0, meteo: null, actif: premier, phase: "strat", tour: 0, gagnant: null, attente: null, aDemander: [], pile: [], aInvoquer: [], finForcee: false, prochainUid: 1, joueurs: [] };
     for (let n = 0; n < nb; n++) {
       const second = nb === 2 && n !== premier;
       const cartes = melanger(Object.keys(C).filter((id) => !C[id].jeton), graine + n * 7919 + 13);
       const deck = melanger(listes[n] || [...cartes.filter((id) => type(id).unite).slice(0, REGLAGES.deckUnites), ...cartes.filter((id) => !type(id).unite).slice(0, REGLAGES.deckMagies)], graine + n * 7919);
       e.joueurs.push({
-        pv: REGLAGES.pv + (second ? REGLAGES.pvSecond : 0), fatigue: 0, normales: 0, magieJouee: false, pertes: 0, elimine: false,
+        pv: REGLAGES.pv + (second ? (format === "libre" ? REGLAGES.pvSecondLibre : REGLAGES.pvSecond) : 0), fatigue: 0, normales: 0, magieJouee: false, pertes: 0, elimine: false,
         main: deck.splice(0, REGLAGES.mainDepart + (second ? REGLAGES.cartesSecond : 0)), plateau: [], magies: [], cimetiere: [], deck,
       });
     }

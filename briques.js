@@ -98,7 +98,8 @@ const Briques = (() => {
   const visibles = [{ mode: "atk" }, { mode: "def" }];
   const CHOIX = {
     cimetiere: { modes: visibles, liste: (e) => [...new Set(e.joueurs.flatMap((j, k) => j.cimetiere.map((id) => k + ":" + id)))] },
-    tonCimetiere: { modes: [{}], toutes: true, liste: (e, n) => [...new Set(e.joueurs[n].cimetiere)].map((id) => n + ":" + id) },
+    // Une Fouille ne reprend pas une Fouille : deux exemplaires se rejoueraient sans fin.
+    tonCimetiere: { modes: [{}], toutes: true, liste: (e, n) => [...new Set(e.joueurs[n].cimetiere)].filter((id) => id !== "fouille").map((id) => n + ":" + id) },
     // deckTrie : le contenu de sa propre pioche, sans son ordre, dans la vue d'un joueur.
     deck: { modes: [...visibles, ...visibles.map((m) => ({ ...m, cachee: true }))], liste: (e, n) => [...new Set(e.joueurs[n].deckTrie || e.joueurs[n].deck)].filter((id) => id !== "?").sort().map((id) => n + ":" + id) },
   };
@@ -142,7 +143,7 @@ const Briques = (() => {
     gagne: { texte: () => "gagne la partie", faire: (o, c) => o.gagner(c) },
     jeton: { texte: (n, c, f) => `crée ${n} ${f.nom}${s(n)} (${f.atk}/${f.def}) en défense`, global: true, faire: (o, f) => o.creer(f) },
     revient: { texte: () => "revient dans la main de son propriétaire", global: true, faire: (o) => o.revenir() },
-    fouille: { texte: () => "reprends en main une carte de ton cimetière", global: true, faire: (o) => o.fouiller() },
+    fouille: { texte: () => "reprends en main une carte de ton cimetière, sauf une Fouille", global: true, faire: (o) => o.fouiller() },
     moyenne: { texte: () => "les PV de chaque héros passent à la moyenne de tous, arrondie au-dessus", global: true, faire: (o) => o.moyenne() },
     meteo: { texte: (n, c, f) => METEO[f.sorte], global: true, faire: (o, f) => o.meteo(f.sorte) },
     devie: { texte: () => "elle frappe la plus forte autre unité de l'attaquant, sinon elle est annulée", global: true, faire: (o) => o.devier() },

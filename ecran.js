@@ -65,7 +65,7 @@
       if (joue) atelier.joue = joue.id;
       return;
     }
-    const decks = a.decks.filter((d) => d && d.id && Decks.FORMATS[d.format]).map((d) => ({ id: String(d.id), nom: nettoyerNom(d.nom), format: d.format, bots: !!d.bots, cartes: propre(d.cartes) }));
+    const decks = a.decks.filter((d) => d && d.id && Decks.FORMATS[d.format]).map((d) => ({ id: String(d.id), nom: nettoyerNom(d.nom), format: d.format, bots: !!d.bots, cartes: propre(d.cartes) })).map(Decks.rafraichir);
     // Les decks de base ajoutés depuis la dernière visite arrivent à la suite, une seule fois : un deck supprimé ne revient pas.
     const connus = Array.isArray(a.connus) ? a.connus : ["base-attaque", "base-defense", "base-horde"];
     if (decks.length) decks.push(...Decks.modeles().filter((m) => !connus.includes(m.id) && !decks.some((d) => d.id === m.id)));
@@ -83,7 +83,7 @@
     const { format, cartes } = deckJoue(), d = Decks.completer(cartes, format), mien = Decks.problemes(d, format).length ? Decks.completer({}, format) : d;
     const l = defi === null ? null : Serie.COMBATS[defi].adversaires;
     return Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb,
-      l ? [mien, ...l.map((x) => x.cartes)].map(Decks.liste) : [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste), l ? [0, ...l.map((x) => x.pv)] : []);
+      l ? [mien, ...l.map((x) => x.cartes)].map(Decks.liste) : [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste), l ? [0, ...l.map((x) => x.pv)] : [], l ? "normal" : format);
   };
   const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier, defi, gagnes });
   function sauver(etat = e) { try { localStorage.setItem(CLE, JSON.stringify({ ...etatPage(), e: etat })); } catch {} }

@@ -51,6 +51,10 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
 {
   const m = K.modeles(); assert.equal(m.length, 8);
   m.forEach((d) => assert.deepEqual(K.problemes(d.cartes, d.format), [], d.nom));
+  // Un deck de base enregistré suit la nouvelle version s'il n'a pas été retouché.
+  const vieux = { id: "base-cimetiere", nom: "À moi", bots: false, cartes: { ...m[7].cartes, dragon: 1, saboteur: 1 } };
+  assert.deepEqual(K.rafraichir(vieux), { ...vieux, cartes: m[7].cartes });
+  [{ ...vieux, id: "d1" }, { ...vieux, cartes: { ...vieux.cartes, dragon: 2 } }, m[7]].forEach((d) => assert.equal(K.rafraichir(d), d));
   const p = K.pourBots(m, "normal", 3); assert.equal(new Set(p.map((x) => JSON.stringify(x))).size, 3);
   assert.deepEqual(K.pourBots([{ ...m[0], bots: false }, m[1]], "normal", 2), [m[1].cartes, m[1].cartes]);
   assert.deepEqual(K.problemes(K.pourBots(m, "libre", 1)[0], "libre"), []);
@@ -295,8 +299,8 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = f(base(["fonceur"], []), 0, J(0, { ...ATK, cachee: true })); assert.equal(e.joueurs[0].plateau[0].prete, false);
   // Bonus calculés
   const force = (x, i = 0) => [x.joueurs[0].plateau[i].atk, x.joueurs[0].plateau[i].def];
-  e = f(base(["ambiance"], [], [u(80, "tyran")], [u(90, "archer")]), 0, J(0)); assert.deepEqual(force(e), [7, 7]); assert.equal(e.joueurs[1].plateau[0].atk, 2);
-  e = base(["etude"], [], [u(80, "devoreur"), u(81, "meute")]); e.joueurs[0].cimetiere = ["archer", "dragon", "trait"]; e = f(e, 0, J(0)); assert.deepEqual([force(e), force(e, 1)], [[3, 3], [5, 2]]);
+  e = f(base(["ambiance"], [], [u(80, "tyran")], [u(90, "archer")]), 0, J(0)); assert.deepEqual(force(e), [7, 7]); assert.equal(e.joueurs[1].plateau[0].atk, 1);
+  e = base(["etude"], [], [u(80, "devoreur"), u(81, "meute")]); e.joueurs[0].cimetiere = ["archer", "dragon", "trait"]; e = f(e, 0, J(0)); assert.deepEqual([force(e), force(e, 1)], [[3, 3], [4, 2]]);
   e = f(base(["dresseur"], [], [u(80, "archer")]), 0, J(0, ATK)); assert.deepEqual([force(e), force(e, 1)], [[4, 3], [3, 3]]);
   // Bouclier et Porte-bonheur : une seule fois
   e = base(["trait", "trait"], [], [], [u(90, "increvable")]); e = f(e, 0, J(0, { cible: 90 })); assert.deepEqual(nb(e), [0, 1]); assert.deepEqual(nb(f(e, 0, J(0, { cible: 90 }))), [0, 0]);
@@ -306,7 +310,7 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = base([], [], [u(80, "archer")]); e.joueurs[0].magies = [M("carabine", { porteur: 80 })]; e = f(f(e, 0, FIN), 1, FIN); assert.equal(e.joueurs[0].pv, 19); assert.equal(e.joueurs[0].plateau[0].atk, 7);
   // Flips
   const flip = (id, p1 = [], p0 = []) => f(base([], [], [u(80, id, "def", true), ...p0], p1), 0, { type: "position", uid: 80 });
-  e = flip("artificier", [u(90, "dragon"), u(91, "rempart", "def", true)]); assert.deepEqual([pv(e), nb(e)], [[20, 18], [0, 0]]);
+  e = flip("artificier", [u(90, "dragon"), u(91, "rempart", "def", true)]); assert.deepEqual([pv(e), nb(e)], [[18, 18], [0, 0]]);
   e = flip("devaluateur", [u(90, "veteran"), u(91, "rempart", "def", true)]); assert.deepEqual(e.joueurs[1].plateau.map((x) => [x.atk, x.def]), [[3, 2], [1, 7]]);
   e = base([], [], [u(80, "archiviste", "def", true)]); e.joueurs[0].cimetiere = ["dragon", "trait"]; { const t = e.joueurs[0].deck.length; e = f(e, 0, { type: "position", uid: 80 }); assert.deepEqual([e.joueurs[0].cimetiere.length, e.joueurs[0].deck.length, e.joueurs[0].main.length], [0, t + 1, 1]); }
   e = f(att("veteran", [u(90, "tisseuse", "def", true)]), 0, A(90)); assert.equal(e.actif, 1); assert.equal(flip("tisseuse").actif, 0);
@@ -337,11 +341,15 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = att("veteran", [], ["envers"]); e.joueurs[1].pv = 8; e = f(f(e, 0, A("h1")), 1, REP); assert.equal(e.joueurs[1].pv, 13); assert.equal(f(e, 0, FIN).meteo, null);
   // Rideau de fumée
   e = att("veteran", []); e.joueurs[1].magies = [M("fumee")]; assert.equal(f(e, 0, A("h1")).joueurs[1].pv, 17);
+  // PV du second d'un duel, selon le format
+  assert.deepEqual([["normal", 2], ["libre", 2], ["libre", 3]].map(([x, n]) => R.nouvellePartie(5, 0, n, [], [], x).joueurs[1].pv), [19, 21, 15]);
   // Mains et pioches
   e = base(["pillage"], []); e.joueurs[0].deck = ["trait"]; e.joueurs[1].deck = ["dragon", "epee"]; e = f(e, 0, J(0)); assert.deepEqual([e.joueurs[0].main, e.joueurs[1].deck], [["dragon", "trait"], ["epee"]]);
   e = base(["mainforcee"], []); e.joueurs[1].main = ["trait", "epee", "dragon"]; e = f(e, 0, J(0, { cible: "h1" })); assert.equal(e.joueurs[1].main.length, 2); assert.equal(e.joueurs[1].cimetiere.length, 3);
   assert.equal(f(base(["donne", "trait", "epee"], []), 0, J(0)).joueurs[0].main.length, 3); assert.deepEqual(pv(f(base(["cadeau"], [], []), 0, J(0))), [20, 20]);
   e = base(["fouille"], []); assert.equal(R.blocage(e, 0, "fouille"), "cible"); e.joueurs[0].cimetiere = ["trait", "dragon"]; e = f(e, 0, J(0, { carte: "0:trait" })); assert.deepEqual([e.joueurs[0].main, [...e.joueurs[0].cimetiere].sort()], [["trait"], ["dragon", "fouille"]]);
+  // Une Fouille ne reprend pas une Fouille : deux exemplaires se rejoueraient sans fin.
+  e = base(["fouille"], []); e.joueurs[0].cimetiere = ["fouille"]; assert.equal(R.blocage(e, 0, "fouille"), "cible"); assert.throws(() => f(e, 0, J(0, { carte: "0:fouille" })));
   e = base([], []); e.joueurs[0].magies = [M("tirelaine", { reste: 3 })]; e.joueurs[1].main = ["trait", "epee"]; e = f(e, 0, FIN); e = f(e, 1, FIN); assert.equal(e.joueurs[1].cimetiere[0], "trait"); assert.equal(e.joueurs[1].main.length, 2);
   e = base([], []); e.joueurs[0].magies = [M("averse")]; e = f(f(e, 0, FIN), 1, FIN); assert.deepEqual(e.joueurs.map((j) => j.main.length), [2, 2]);
   // Table
@@ -407,7 +415,7 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   // Mélange : l'ordre reste inconnu dans la vue du joueur
   e = base([], [], [u(80, "archiviste", "def", true)]); e.joueurs[0].cimetiere = ["dragon", "trait", "epee"]; assert.deepEqual(R.appliquer(R.vuePour(e, 0), 0, { type: "position", uid: 80 }).etat.joueurs[0].main, ["?"]);
   // Magie : chaque magie jouée compte, sauf annulée ; reprise payée 2 PV ; force selon le cimetière
-  e = f(base(["etude", "epee"], [], [u(80, "podcasteur"), u(81, "archimage")]), 0, J(0)); assert.deepEqual([pv(e), force(e, 1)], [[20, 19], [2, 5]]); assert.deepEqual(pv(f(e, 0, J(0, { cible: 80 }))), [20, 19]);
+  e = f(base(["etude", "epee"], [], [u(80, "podcasteur"), u(81, "archimage")]), 0, J(0)); assert.deepEqual([pv(e), force(e, 1)], [[20, 19], [4, 5]]); assert.deepEqual(pv(f(e, 0, J(0, { cible: 80 }))), [20, 19]);
   assert.deepEqual(pv(f(f(base(["etude"], ["contresort"], [u(80, "podcasteur")]), 0, J(0)), 1, REP)), [20, 20]);
   e = base([], [], [u(80, "plagiaire")]); e.joueurs[0].cimetiere = ["trait", "etude", "epee"]; e = f(e, 0, P(80)); assert.deepEqual([e.joueurs[0].pv, e.joueurs[0].main], [18, ["etude"]]);
   // Flip : recacher permet de refaire le flip, et redevient secret pour l'adversaire
@@ -425,7 +433,7 @@ Object.assign(R.REGLAGES, RG);
 const r = { places: Array(NB).fill(0), n: N, premier: 0, fatigue: 0, chaines: 0, cachees: 0, tours: [], jouees: {}, gagnees: {} };
 for (let g = D; g < D + N; g++) {
   const p = g % NB, vues = Array.from({ length: NB }, () => new Set());
-  let e = R.nouvellePartie(g * 104729 + 1, p, NB, format ? vues.map(() => K.liste(K.completer({}, format))) : []), actions = 0;
+  let e = R.nouvellePartie(g * 104729 + 1, p, NB, format ? vues.map(() => K.liste(K.completer({}, format))) : [], [], format), actions = 0;
   const CARTES_EN_JEU = e.joueurs.reduce((t, j) => t + j.deck.length + j.main.length, 0);
   while (e.gagnant === null) {
     const n = R.aQui(e), avant = JSON.stringify(e), a = B.choisir(R.vuePour(e, n), n), s = R.appliquer(e, n, a);
@@ -436,7 +444,7 @@ for (let g = D; g < D + N; g++) {
     if (a.cachee) r.cachees++;
     e = s.etat;
     assert.equal(e.pile.length > 0, e.attente !== null);
-    e.joueurs.forEach((j) => assert(j.plateau.length <= 5 && j.main.length <= 8 && j.pv <= R.REGLAGES.pv + R.REGLAGES.pvSecond && j.plateau.every((x) => x.rendre === undefined || e.phase !== "fin") && j.normales >= 0 && j.magies.filter((m) => !m.porteur).length <= 3 && (!j.elimine || !j.plateau.length) && j.plateau.every((u) => !u.mort && u.atk >= 0)));
+    e.joueurs.forEach((j) => assert(j.plateau.length <= 5 && j.main.length <= 8 && j.pv <= R.REGLAGES.pv + (format === "libre" ? R.REGLAGES.pvSecondLibre : R.REGLAGES.pvSecond) && j.plateau.every((x) => x.rendre === undefined || e.phase !== "fin") && j.normales >= 0 && j.magies.filter((m) => !m.porteur).length <= 3 && (!j.elimine || !j.plateau.length) && j.plateau.every((u) => !u.mort && u.atk >= 0)));
     // Aucune carte ne se perd ni ne se duplique
     if (!e.pile.length && !e.joueurs.some((j) => j.elimine)) assert.equal(e.joueurs.reduce((t, j) => t + j.deck.length + j.main.length + j.plateau.filter((u) => !C[u.carte].jeton).length + j.magies.length + j.cimetiere.length, 0), CARTES_EN_JEU);
     assert(++actions < 3000, "partie sans fin");

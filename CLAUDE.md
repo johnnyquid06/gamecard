@@ -38,7 +38,7 @@ Avant chaque envoi, si un `.js` ou `style.css` a changé : `node outils/version.
 Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 
 ## Règles décidées
-- Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV ; à 2 joueurs, le second commence à 19.
+- Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV ; à 2 joueurs, le second commence à 19 (21 en No limit, hors série).
 - 1 invocation normale par tour, qui n'attaque pas le tour où elle arrive. Spéciales sans limite, attaquent tout de suite.
 - Hors unités, deux types seulement : magie et équipement. Aucun sous-type : les conditions sont écrites sur la carte.
 - Magie : depuis la main pendant son tour, ou posée face cachée puis jouée pendant le tour adverse, en réponse à une action, avant son effet. 3 au maximum sur sa table.

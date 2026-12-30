@@ -6,22 +6,22 @@
 |---|---|---|---|
 | Lobbyiste de couloir | 3 | 2/1 | Peut attaquer un héros même s'il a des unités. |
 | Slasheur à deux jobs | 4 | 3/2 | Attaque 2 fois par tour. |
-| Mâle alpha certifié | 6 | 8/6 | N'inflige aucun dégât aux héros. |
+| Mâle alpha certifié | 6 | 7/6 | N'inflige aucun dégât aux héros. |
 | Fils du patron | 2 | 1/1 | Ne peut pas être détruite au combat. |
-| SUV de sortie d'école | 4 | 1/9 | Visible, elle empêche d'attaquer tes autres unités. Début de ton tour : ton héros perd 1 PV. |
+| SUV de sortie d'école | 3 | 1/9 | Visible, elle empêche d'attaquer tes autres unités. Début de ton tour : ton héros perd 1 PV. |
 | Coup d'un soir | 6 | 7/7 | Attaque dès le tour où elle arrive. Reste 1 tour. |
 | Livreur sans mutuelle | 4 | 4/1 | Attaque dès le tour où elle arrive. |
 | Tyran de copropriété | 5 | 2/2 | +5 attaque et +5 défense si une de tes magies est active. |
-| Actionnaire d'Ehpad | 7 | 1/1 | +1 attaque et +1 défense par unité dans ton cimetière. |
-| Meute de gros lâches | 4 | 3/2 | +2 attaque par autre unité sur ton terrain. |
-| Candidat mis en examen | 5 | 5/3 | Survit à sa première destruction. |
-| Kamikaze en CDD | 3 | 1/1 | Flip : détruit toutes les unités, les tiennes aussi. Flip : chaque adversaire perd 2 PV. |
+| Actionnaire d'Ehpad | 5 | 1/1 | +1 attaque et +1 défense par unité dans ton cimetière. |
+| Meute de gros lâches | 4 | 2/2 | +2 attaque par autre unité sur ton terrain. |
+| Candidat mis en examen | 5 | 4/3 | Survit à sa première destruction. |
+| Kamikaze en CDD | 4 | 1/1 | Flip : détruit toutes les unités, les tiennes aussi. Flip : chaque joueur perd 2 PV. |
 | Trieur de cadavres | 2 | 1/3 | Flip : ton cimetière retourne dans ta pioche, mélangée. Flip : pioche 1 carte. |
 | Tisseuse de réunions | 2 | 1/2 | Flip par une attaque : le tour de l'attaquant s'arrête. |
 | Juge aux divorces | 2 | 1/1 | Flip : divise par 2 l'attaque et la défense de toutes les unités visibles, les tiennes aussi. |
 | Idole à code promo | 6 | 5/4 | Arrivée : prends le contrôle d'une unité adverse visible jusqu'à la fin du tour. |
 | Chineur de cercueils | 2 | 2/0 | Début de ton tour : reprends la dernière carte de ton cimetière. |
-| Gourou pyramidal | 5 | 3/5 | Début de ton tour : crée 1 Sous-gourou (2/2) en défense. |
+| Gourou pyramidal | 4 | 3/5 | Arrivée : crée 1 Sous-gourou (2/2) en défense. Début de ton tour : crée 1 Sous-gourou (2/2) en défense. |
 | Parano en bunker | 6 | 1/7 | Arrivée : crée 2 Chihuahuas (3/0) en défense. |
 | Dresseur de lèche-culs | 4 | 3/3 | +1 attaque et +1 défense pour tes autres unités. |
 | Beau-frère compétitif | 6 | 6/4 | Détruit une unité au combat : chaque adversaire perd 2 PV. |
@@ -66,7 +66,7 @@
 | Dernière carte | Reste 3 tours. Jouable si tu as 1 carte en main ou moins et aucune unité. Au terme : gagne la partie. |
 | Taxe magique | Tout joueur qui joue une magie perd 2 PV. Reste jusqu'à destruction. |
 | Voleurs à la tire | Reste 3 tours. Début de ton tour : chaque adversaire défausse 1 carte, en commençant par la plus ancienne. |
-| Mauvaise ambiance | Loyer : 1 PV au début de ton tour, sinon elle est détruite. -1 attaque pour toutes les unités adverses. |
+| Mauvaise ambiance | Loyer : 1 PV au début de ton tour, sinon elle est détruite. -2 attaque pour toutes les unités adverses. |
 | Rideau de fumée | Chaque perte de PV de ton héros est réduite de 2. Reste jusqu'à destruction. -1 attaque pour tes unités. |
 
 ## Équipements
