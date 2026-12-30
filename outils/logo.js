@@ -47,7 +47,7 @@ function ecrire(t, texte, x0, y0, e) {
   }
 }
 
-const COULEURS = { "#": NOIR, o: CREME, y: OR, a: ORANGE, r: BRIQUE, g: "#287038", v: "#70b848", s: "#b0a490" };
+const COULEURS = { "#": NOIR, o: CREME, y: OR, a: ORANGE, r: BRIQUE, s: "#b0a490" };
 function embleme(t, x0, y0, ferme, lisere) {
   const l = pyramide(ferme);
   if (lisere) l.forEach((r, y) => [...r].forEach((c, x) => { if (c !== "." && c !== "s") for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) poser(t, x0 + x + i, y0 + y + j, CREME); }));

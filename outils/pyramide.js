@@ -1,5 +1,5 @@
 // La pyramide du fonsdé, emblème du jeu, 48 x 48. Sert au logo, à l'onglet, à l'écran de fin (outils/logo.js) et au dos des cartes (outils/dessiner.js).
-// pyramide(ferme) rend 48 lignes : . vide, # noir, o crème, y or, a orange, r brique, g vert foncé, v vert clair, s fumée. ferme = l'oeil a lâché.
+// pyramide(ferme) rend 48 lignes : . vide, # noir, o crème, y or, a orange, r brique, s fumée. ferme = l'oeil a lâché.
 const T = 48;
 function pyramide(ferme) {
   const g = Array.from({ length: T }, () => Array(T).fill("."));
@@ -76,15 +76,8 @@ function pyramide(ferme) {
     "  ss    ",
     "  s     ",
   ]);
-
-  // La feuille, en bas à gauche : moitié gauche et nervure, l'autre moitié en miroir.
-  const feuille = [
-    ".......v", "......vv", "......vv", ".v....vv", ".vv...vv", "..vv..vv", "..vvv.vv", "...vv.vv",
-    "v...vv.v", "vvv..vvv", ".vvvvvvv", "...vvvvv", ".....vvv", "..vvvv.v", ".vvv...v", ".......v",
-  ];
-  forme((x, y) => { const l = feuille[y - 30]; return !!l && x >= 0 && x < 15 && l[x < 8 ? x : 14 - x] === "v"; }, (x) => (x < 8 ? "v" : "g"));
   return g.map((l) => l.join(""));
 }
 // En quatre teintes, pour le dos des cartes.
-const TEINTE = { ".": ".", "#": "0", r: "1", g: "1", a: "1", y: "2", v: "2", o: "3", s: "3" };
+const TEINTE = { ".": ".", "#": "0", r: "1", a: "1", y: "2", o: "3", s: "3" };
 module.exports = { pyramide, dos: () => pyramide(false).map((l) => [...l].map((c) => TEINTE[c]).join("")) };
