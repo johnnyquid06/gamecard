@@ -49,7 +49,7 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
 
 // Decks de base, decks prêtés aux bots, recherche par mot-clé
 {
-  const m = K.modeles(); assert.equal(m.length, 3);
+  const m = K.modeles(); assert.equal(m.length, 8);
   m.forEach((d) => assert.deepEqual(K.problemes(d.cartes, d.format), [], d.nom));
   const p = K.pourBots(m, "normal", 3); assert.equal(new Set(p.map((x) => JSON.stringify(x))).size, 3);
   assert.deepEqual(K.pourBots([{ ...m[0], bots: false }, m[1]], "normal", 2), [m[1].cartes, m[1].cartes]);

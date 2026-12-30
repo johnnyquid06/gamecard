@@ -50,7 +50,7 @@
   // Les decks du joueur. Incomplet, un deck est complété au hasard ; injouable, il est remplacé par un deck au hasard.
   // joue : le deck choisi pour jouer. edite : celui ouvert dans l'atelier. bots : "decks" (ceux prêtés) ou "hasard".
   const CLE_DECKS = "duel-decks-v2", ANCIENS_DECKS = "duel-decks-v1";
-  let atelier = { joue: "base-attaque", edite: null, bots: "decks", nb: 2, decks: Decks.modeles() }, filtre = "tout", groupe = "type", enCours = false, lance = false;
+  let atelier = { connus: Decks.modeles().map((m) => m.id), joue: "base-attaque", edite: null, bots: "decks", nb: 2, decks: Decks.modeles() }, filtre = "tout", groupe = "type", enCours = false, lance = false;
   const nettoyerNom = (t) => String(t || "").trim().slice(0, 24) || "Deck sans nom";
   const sur = (t) => t.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[x]));
   const nouvelId = () => "d" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -66,7 +66,10 @@
       return;
     }
     const decks = a.decks.filter((d) => d && d.id && Decks.FORMATS[d.format]).map((d) => ({ id: String(d.id), nom: nettoyerNom(d.nom), format: d.format, bots: !!d.bots, cartes: propre(d.cartes) }));
-    if (decks.length) atelier = { joue: a.joue, edite: null, bots: a.bots === "hasard" ? "hasard" : "decks", nb: [2, 3, 4].includes(a.nb) ? a.nb : 2, decks };
+    // Les decks de base ajoutés depuis la dernière visite arrivent à la suite, une seule fois : un deck supprimé ne revient pas.
+    const connus = Array.isArray(a.connus) ? a.connus : ["base-attaque", "base-defense", "base-horde"];
+    if (decks.length) decks.push(...Decks.modeles().filter((m) => !connus.includes(m.id) && !decks.some((d) => d.id === m.id)));
+    if (decks.length) atelier = { connus: Decks.modeles().map((m) => m.id), joue: a.joue, edite: null, bots: a.bots === "hasard" ? "hasard" : "decks", nb: [2, 3, 4].includes(a.nb) ? a.nb : 2, decks };
   };
   const deckJoue = () => atelier.decks.find((d) => d.id === atelier.joue) || atelier.decks[0];
   const deckEdite = () => atelier.decks.find((d) => d.id === atelier.edite);
