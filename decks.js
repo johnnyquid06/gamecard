@@ -97,11 +97,11 @@ const Decks = (() => {
   };
   const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
   const racine = (m) => m.replace(/(ent|er|es|e|s)$/, "");
-  const textes = Object.fromEntries(JOUABLES.map((id) => [id, { nom: simple(C[id].nom), texte: simple(B.TYPES[C[id].type].nom + " " + B.texte(C[id])) }]));
-  // Rend les cartes qui répondent à tous les mots de la saisie.
-  function chercher(saisie) {
+  const textes = Object.fromEntries(Object.keys(C).map((id) => [id, { nom: simple(C[id].nom), texte: simple(B.TYPES[C[id].type].nom + " " + B.texte(C[id])) }]));
+  // Rend les cartes qui répondent à tous les mots de la saisie, parmi celles données (par défaut, sans les jetons).
+  function chercher(saisie, parmi = JOUABLES) {
     const mots = simple(saisie).split(/[\s,]+/).filter(Boolean).map((m) => ({ m, cles: Object.values(MOTSCLES).filter((k) => m.length > 2 && k.mots.some((x) => x.startsWith(m) || racine(x) === racine(m))) }));
-    return JOUABLES.filter((id) => mots.every(({ m, cles }) => textes[id].nom.includes(m) || (cles.length ? cles.some((k) => k.test(C[id])) : textes[id].texte.includes(m))));
+    return parmi.filter((id) => mots.every(({ m, cles }) => textes[id].nom.includes(m) || (cles.length ? cles.some((k) => k.test(C[id])) : textes[id].texte.includes(m))));
   }
   return { FORMATS, JOUABLES, MOTSCLES, estUnite, cout, liste, bilan, problemes, completer, modeles, pourBots, chercher };
 })();

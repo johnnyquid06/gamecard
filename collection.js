@@ -3,6 +3,8 @@
 const Collection = (() => {
   const $ = (id) => document.getElementById(id);
   const { grande, image, famille, calme } = Ecran;
+  // Toutes les cartes, jetons compris.
+  const TOUTES = Object.keys(CARTES);
   const carte = (id) => CARTES[id], unite = Decks.estUnite;
   const quand = (debut) => (id) => unite(id) && (carte(id).effets || []).some((f) => (f.quand || "arrivee").startsWith(debut));
 
@@ -11,7 +13,7 @@ const Collection = (() => {
   const AILLEURS = ["flip", "réponse", "active"];
   const majuscule = (t) => t[0].toUpperCase() + t.slice(1);
   const GROUPES = [
-    { nom: "Famille", choix: { "Unités": unite, Magies: (id) => carte(id).type === "magie", "Équipements": (id) => carte(id).type === "equipement" } },
+    { nom: "Famille", choix: { "Unités": unite, Magies: (id) => carte(id).type === "magie", "Équipements": (id) => carte(id).type === "equipement", Jetons: (id) => !!carte(id).jeton } },
     { nom: "Effet des unités", choix: { "Avec effet": (id) => unite(id) && Briques.aEffet(carte(id)), "Sans effet": (id) => unite(id) && !Briques.aEffet(carte(id)) } },
     { nom: "Invocation", choix: { Normale: (id) => carte(id).type === "normale", "Spéciale": (id) => carte(id).type === "speciale" } },
     { nom: "Déclencheur", choix: { "Arrivée": quand("arrivee"), Flip: quand("flip"), "Début du tour": quand("debut"), Mort: quand("mort"), "Combat gagné": quand("tue") } },
@@ -29,7 +31,7 @@ const Collection = (() => {
     def: { nom: "Par défense", ordre: parStat("def") },
   };
   const STATS = { atk: "Attaque", def: "Défense" };
-  const max = (s) => Math.max(...Decks.JOUABLES.map((id) => carte(id)[s] ?? 0));
+  const max = (s) => Math.max(...TOUTES.map((id) => carte(id)[s] ?? 0));
 
   const choisis = GROUPES.map(() => new Set());
   const bornes = {};
@@ -44,7 +46,7 @@ const Collection = (() => {
       const menu = (i, mot) => `<select data-stat="${s}" data-bout="${i}" aria-label="${n} ${mot}">${Array.from({ length: max(s) + 1 }, (_, v) => `<option>${v}</option>`).join("")}</select>`;
       return `<fieldset><legend>${n}</legend><div class="bornes">de ${menu(0, "minimum")} à ${menu(1, "maximum")}</div></fieldset>`;
     }).join("");
-  const VIGNETTES = Object.fromEntries(Decks.JOUABLES.map((id) => {
+  const VIGNETTES = Object.fromEntries(TOUTES.map((id) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "vignette " + famille(carte(id)); b.dataset.id = id; b.title = carte(id).nom;
     b.setAttribute("aria-label", carte(id).nom);
@@ -58,7 +60,7 @@ const Collection = (() => {
 
   // premiere : revient au début de la liste. Sinon la carte affichée reste, si elle passe encore les filtres.
   function filtrer(premiere) {
-    const trouvees = Decks.chercher($("chercheCollection").value);
+    const trouvees = Decks.chercher($("chercheCollection").value, TOUTES);
     liste = trouvees.filter((id) => passe(id)).sort(TRIS[$("triCollection").value].ordre);
     // Un choix qui ne donnerait aucune carte est pâli.
     document.querySelectorAll("#tamis [data-choix]").forEach((b) => {
