@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Duel de cartes</title>
+<meta name="claude:search" content="Jeu de cartes jouable dans le navigateur, type TCG allégé, proche de Yu-Gi-Oh sans sacrifice. De 2 à 4 joueurs, chacun pour soi, les adversaires étant des bots : positions attaque et défense, unités face cachée, effets flip, magies posées, continues ou d'équipement, et un écran de chaîne pour les réponses. 101 cartes, composition de deck en deux formats (Normal avec budget, No limit), cimetières consultables. Table bleu pétrole, unités rouge brique, magies violettes en arche, une illustration par carte. Animations de pose, d'attaque et de destruction, journal des actions, écran pensé pour le téléphone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dessins"></defs></svg>
+<main id="jeu" aria-label="Table de jeu">
+  <div id="adversaires"></div>
+  <section id="plateau0" class="plateau" aria-label="Tes unités"></section>
+  <section id="barre0" class="barre"></section>
+  <div id="dock">
+    <section id="milieu">
+      <ol id="phases" aria-label="Phases du tour"><li>Pioche</li><li>Strat</li><li>Battle</li><li>Stop</li></ol>
+      <p id="info" aria-live="polite"></p>
+      <div id="commandes"><button id="histo" type="button">Journal</button><button id="aide" type="button">Règles</button><button type="button" data-atelier>Deck</button><button id="avance" type="button">Stop</button></div>
+      <div id="options" hidden></div>
+    </section>
+    <section id="main" aria-label="Ta main"></section>
+  </div>
+</main>
+<section id="chaine" aria-label="Chaîne" aria-live="polite" hidden></section>
+<div id="vitrine" aria-hidden="true"></div>
+<div id="effets" aria-hidden="true"></div>
+<dialog id="regles" aria-labelledby="titreRegles">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreRegles">Duel de cartes</h1>
+  <ul>
+    <li>De 2 à 4 joueurs, chacun pour soi. Un héros à 0 PV est éliminé, le dernier en jeu gagne.</li>
+    <li>Tour : Pioche, Strat (jouer ses cartes), Battle (attaquer), Stop. Le gros bouton mène à la phase suivante. Sans attaque possible, il passe directement à Stop, et le tour se termine seul après ta dernière attaque.</li>
+    <li>Touche une carte, ou son nom dans un message, pour lire son texte. Touche l'écran pour accélérer le tour des bots.</li>
+    <li id="regleDeck"></li>
+    <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
+  </ul>
+  <h2 class="titre monstre">Unités : cartes rouges, avec attaque et défense</h2>
+  <ul>
+    <li>Normale : 1 par tour, visible ou cachée, attaque au tour suivant.</li>
+    <li>Spéciale : sans limite si sa condition est remplie, attaque tout de suite. Sinon, elle peut servir d'invocation normale.</li>
+    <li>Spéciale uniquement (rare) : jamais en invocation normale.</li>
+    <li>Position : en Strat, chaque unité déjà en jeu peut en changer 1 fois. Une unité cachée est alors révélée.</li>
+    <li>Flip : effet quand une unité cachée est révélée.</li>
+  </ul>
+  <h2 class="titre sort">Magies : cartes violettes, en arche</h2>
+  <ul>
+    <li>Depuis ta main : seulement pendant ton tour.</li>
+    <li>Posée face cachée : aussi pendant le tour adverse, en réponse à une action.</li>
+    <li>Réponse : attend l'évènement écrit sur la carte.</li>
+    <li>Continue : reste active sur la table.</li>
+    <li>Équipement : s'attache à une de tes unités et part avec elle.</li>
+    <li>Passive : agit seule tant qu'elle est dans ta main.</li>
+    <li>3 magies au maximum sur ta table.</li>
+    <li>Chaîne : les réponses s'empilent, la dernière jouée se résout en premier.</li>
+  </ul>
+  <h2>Combat</h2>
+  <table>
+    <tr><th>Attaque contre attaque</th><td>Le plus faible est détruit et son joueur perd la différence en PV. Égalité : les deux sont détruits.</td></tr>
+    <tr><th>Attaque contre défense</th><td>Attaque plus forte : l'unité est détruite, sans perte de PV. Égalité : rien. Attaque plus faible : l'attaquant perd la différence en PV.</td></tr>
+  </table>
+  <details><summary>Les 101 cartes</summary><div id="liste"></div><p class="credit">Illustrations : <a href="https://game-icons.net">game-icons.net</a> (Lorc, Delapouite et autres), licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>.</p></details>
+  <div class="boutons"><button id="fermer" type="button" class="fort">Jouer</button><button type="button" data-atelier>Composer mon deck</button></div>
+  <h2>Nouvelle partie</h2>
+  <div class="boutons"><button type="button" data-nb="2">2 joueurs</button><button type="button" data-nb="3">3 joueurs</button><button type="button" data-nb="4">4 joueurs</button></div>
+</dialog>
+<dialog id="atelier" aria-labelledby="titreAtelier">
+  <header>
+    <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+    <h1 id="titreAtelier">Ton deck</h1>
+    <div id="formats" class="choix" role="group" aria-label="Format"></div>
+    <div id="compte" aria-live="polite"></div>
+    <div id="filtres" class="choix" role="group" aria-label="Cartes affichées"><button type="button" data-filtre="tout">Toutes</button><button type="button" data-filtre="unites">Unités</button><button type="button" data-filtre="magies">Magies</button><button type="button" data-filtre="deck">Mon deck</button></div>
+    <input id="recherche" type="search" placeholder="Chercher un nom ou un effet" aria-label="Chercher une carte">
+  </header>
+  <div id="rayon"></div>
+  <footer>
+    <div class="boutons"><button type="button" id="vider">Vider</button><button type="button" id="completer" class="fort">Compléter au hasard</button></div>
+    <div class="boutons" id="lancer"><button type="button" class="fort" data-nb="2">Jouer à 2</button><button type="button" data-nb="3">À 3</button><button type="button" data-nb="4">À 4</button></div>
+  </footer>
+</dialog>
+<dialog id="journal" aria-labelledby="titreJournal">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreJournal">Journal</h1><div id="recit"></div>
+</dialog>
+<dialog id="fiche" aria-label="Carte">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button><div id="ficheCarte"></div>
+</dialog>
+<dialog id="cimetiere" aria-labelledby="titreCimetiere">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreCimetiere"></h1><div id="defunts"></div>
+</dialog>
+<dialog id="cartes" aria-labelledby="titreCartes">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreCartes">Choisis une carte</h1><div id="choixCartes"></div>
+</dialog>
+<dialog id="resultat" aria-labelledby="titreFin">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreFin"></h1><p id="bilan"></p>
+  <div class="boutons"><button id="rejouer" type="button" class="fort">Rejouer</button><button type="button" data-atelier>Modifier mon deck</button><button type="button" data-nb="2">2 joueurs</button><button type="button" data-nb="3">3 joueurs</button><button type="button" data-nb="4">4 joueurs</button></div>
+</dialog>
+<script src="briques.js"></script>
+<script src="cartes.js"></script>
+<script src="decks.js"></script>
+<script src="icones.js"></script>
+<script src="regles.js"></script>
+<script src="bot.js"></script>
+<script src="ecran.js"></script>
+</body>
+</html>
