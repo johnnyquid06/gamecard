@@ -764,9 +764,11 @@
     avancer();
   });
 
+  // Carte en grand, avec sa réplique. Sert aussi à la collection.
+  const grande = (id) => `<div class="carte ${famille(CARTES[id])}">${carteHtml(CARTES[id])}</div>${REPLIQUES[id] ? `<p class="replique">«\u00a0${REPLIQUES[id]}\u00a0»</p>` : ""}`;
+  window.Ecran = { grande, image, famille, calme };
   function voir(id) {
-    const c = CARTES[id];
-    $("ficheCarte").innerHTML = `<div class="carte ${famille(c)}">${carteHtml(c)}</div>${REPLIQUES[id] ? `<p class="replique">« ${REPLIQUES[id]} »</p>` : ""}`;
+    $("ficheCarte").innerHTML = grande(id);
     if (!$("fiche").open) $("fiche").showModal();
   }
   document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-voir]"); if (b) voir(b.dataset.voir); });
@@ -994,7 +996,7 @@
     ({
       continuer: () => { cacherAccueil(); if (!lance) { lance = true; suite(""); } },
       jeu: () => ouvrirAccueil("preparer"), retour: () => ouvrirAccueil("menu"),
-      decks: () => { montrerDecks(); $("decks").showModal(); }, regles: ouvrirRegles,
+      decks: () => { montrerDecks(); $("decks").showModal(); }, collection: () => Collection.ouvrir(), regles: ouvrirRegles,
     })[b.dataset.menu]();
   });
   $("choixDeck").addEventListener("change", () => { atelier.joue = $("choixDeck").value; garderDecks(); montrerPreparer(); });

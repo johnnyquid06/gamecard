@@ -201,15 +201,15 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 #fiche{width:fit-content;padding:8px}
 #fiche .croix{position:static;margin:0 0 8px 8px}
 #ficheCarte{clear:both}
-#fiche .carte{width:min(250px,72vw);height:auto;min-height:390px;margin:auto;grid-template-rows:auto 150px auto 1fr auto}
-#fiche .carte.sort{grid-template-rows:auto 150px auto 1fr}
-#fiche .haut{font-size:32px;padding-bottom:6px}
-#fiche .sorte,#fiche .genre{font-size:21px}
-#fiche .carte p,#fiche .carte p.long{font-size:17px;line-height:1.25;margin:8px 10px 0}
-#fiche .sort p,#fiche .sort p.long{margin:0 3px 3px;padding:6px 8px 0}
-#fiche .art .dessin{width:144px;height:144px}
-#fiche .stats{font-size:42px;padding:0 10px 8px}#fiche .stats .signe{width:27px;height:27px}
-#ficheCarte .replique{width:min(262px,76vw);margin:10px auto 0;padding:0 2px;font:italic 500 17px/1.25 var(--texte);text-align:center;overflow-wrap:anywhere}
+:is(#fiche,#grande) .carte{width:min(250px,72vw);height:auto;min-height:390px;margin:auto;grid-template-rows:auto 150px auto 1fr auto}
+:is(#fiche,#grande) .carte.sort{grid-template-rows:auto 150px auto 1fr}
+:is(#fiche,#grande) .haut{font-size:32px;padding-bottom:6px}
+:is(#fiche,#grande) .sorte,:is(#fiche,#grande) .genre{font-size:21px}
+:is(#fiche,#grande) .carte p,:is(#fiche,#grande) .carte p.long{font-size:17px;line-height:1.25;margin:8px 10px 0}
+:is(#fiche,#grande) .sort p,:is(#fiche,#grande) .sort p.long{margin:0 3px 3px;padding:6px 8px 0}
+:is(#fiche,#grande) .art .dessin{width:144px;height:144px}
+:is(#fiche,#grande) .stats{font-size:42px;padding:0 10px 8px}:is(#fiche,#grande) .stats .signe{width:27px;height:27px}
+:is(#ficheCarte,#grande) .replique{width:min(262px,76vw);margin:10px auto 0;padding:0 2px;font:italic 500 17px/1.25 var(--texte);text-align:center;overflow-wrap:anywhere}
 
 /* Chaîne : prend la place de la main et des boutons, la table reste visible au-dessus. */
 #chaine{--focus:var(--s1);position:fixed;z-index:3;inset:auto 0 0;margin:auto;max-width:984px;max-height:60dvh;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:0 2px}
@@ -311,6 +311,59 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 #atelier .boutons{margin:0;gap:4px;flex-wrap:nowrap;flex:auto}#atelier #lancer{flex:4}
 #atelier .boutons button{flex:1;white-space:nowrap;padding:0 8px;min-height:44px}#atelier .boutons .fort{flex:2}
 
+/* Collection : une carte en grand, les filtres et les vignettes autour. Petit écran : les filtres remplacent la carte. */
+#collection{padding:0;width:min(1240px,100%);height:min(960px,100dvh);max-width:100%;max-height:100dvh;overflow:hidden}
+#collection[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#collection header{padding:4px 6px 8px;border-bottom:3px solid var(--f0)}
+#collection .croix{position:static;margin:3px 3px 0 10px}
+#collection h1{margin:0;line-height:50px}
+#collection .outils{clear:both}#chercheCollection{flex:1;min-width:0}
+#tamis{display:none;overflow-y:auto;overscroll-behavior:contain;padding:0 6px}
+.tamise #tamis{display:block;grid-row:2/4}
+.tamise :is(#scene,#planche){display:none}
+#tamis fieldset{border:0;margin:10px 0 0;padding:0;min-width:0}
+#tamis legend{padding:0;font:22px/1 var(--titre)}
+.puces{flex-wrap:wrap}.puces button{flex:none;min-width:40px;padding:0 9px}
+.puces .rien:not([aria-pressed=true]){opacity:.45}
+.bornes{display:flex;align-items:center;gap:8px;margin-top:4px}
+#tamis .boutons{position:sticky;bottom:0;margin-top:10px;padding:6px 0;background:var(--f3)}#voirTamis{flex:1}
+#scene{display:grid;grid-template:minmax(min-content,1fr) auto/auto minmax(0,1fr) auto;align-items:center;padding:4px 2px;overflow:hidden auto;touch-action:pan-y}
+#grande .boutons{justify-content:center}
+#grande{text-align:center;padding:6px 0}
+#grande .carte{width:min(250px,100%)}
+#numero{grid-column:1/-1;margin:0;text-align:center;font:24px/1 var(--titre)}
+.fleche{width:44px;height:88px;display:grid;place-items:center}
+.fleche:focus-visible{outline-offset:-3px}
+.fleche::before{content:"";border:16px solid transparent;border-left:20px solid var(--f0);border-right:0}
+#precedente::before{rotate:180deg}
+.fleche:disabled{opacity:.25;cursor:default}
+#planche{position:relative;display:flex;gap:8px;overflow-x:auto;padding:10px 8px;border-top:3px solid var(--f0)}
+#planche:empty{display:none}
+#planche .vignette{flex:none}
+#planche [aria-current]{clip-path:none;outline:3px solid var(--or);box-shadow:0 0 0 6px var(--f0)}
+@media(min-width:900px){
+  #collection[open]{grid-template:auto minmax(0,1fr)/300px minmax(0,1fr) 262px}
+  #collection header{grid-column:1/-1}
+  #collection header .choix,#voirTamis{display:none}
+  #tamis,.tamise #tamis{display:block;grid-row:2;border-right:3px solid var(--f0)}
+  .tamise #scene{display:grid}.tamise #planche{display:flex}
+  #effacerTamis{flex:1}
+  #planche{flex-wrap:wrap;align-content:flex-start;overflow:hidden auto;border:0;border-left:3px solid var(--f0)}
+}
+/* Petit écran : titre, filtres et croix sur une ligne. */
+@media(max-width:899px){
+  #collection header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+  #collection h1{order:-2}#collection header .choix{order:-1}#collection .outils{grid-column:1/-1}
+  #ouvrirTamis{padding:0 14px}
+}
+@media(max-width:899px) and (max-height:740px){
+  #grande .carte{min-height:320px;grid-template-rows:auto 98px auto 1fr auto}#grande .carte.sort{grid-template-rows:auto 98px auto 1fr}
+  #grande .art .dessin{width:96px;height:96px}#grande .haut{font-size:27px}
+  #grande .replique{font-size:15px;margin-top:4px}#planche{padding-block:7px}
+}
+/* Assez de place : carte et dessin agrandis d'un tiers, le dessin garde des pixels entiers (144 à 192). */
+@media(min-width:900px) and (min-height:860px){#grande .carte{zoom:1.33333}#grande .replique{width:330px;font-size:20px}}
+
 /* Plusieurs adversaires */
 .multi .adv .barre{padding-inline:12px;gap:8px}
 .multi .adv .heros{font-size:21px;padding:2px 8px}.multi .adv .heros b{font-size:30px}
@@ -388,4 +441,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 @media(max-height:720px){#atelier header{padding-block:2px 6px}#atelier h1{margin-bottom:4px}#compte{margin:5px 0}}
 /* Écran bas : le réglage de la partie prend la place de la carte. */
 @media(max-height:760px){#accueil:has(#preparer:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#preparer:not([hidden])) :is(#defile,#dicton){display:none}}
+/* Écran bas : la réplique s'efface et le logo rétrécit, pour que tout le menu soit visible. */
+@media(max-height:760px){#accueil:has(#menu:not([hidden])){grid-template-rows:auto minmax(120px,1fr) auto}#accueil:has(#menu:not([hidden])) h1{width:min(100%,50dvh)}#accueil:has(#menu:not([hidden])) #dicton{display:none}}
 @media(prefers-reduced-motion:reduce){#commencer{animation:none}}

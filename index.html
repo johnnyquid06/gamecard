@@ -18,7 +18,7 @@
   <p id="dicton"></p>
   <div id="bas">
     <button id="commencer" type="button">Appuie pour commencer</button>
-    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="regles">Règles</button></nav>
+    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
     <form id="preparer" hidden>
       <label>Ton deck <select id="choixDeck"></select></label>
       <div class="champ">Adversaires <div class="choix" role="group" aria-label="Nombre de bots"><button type="button" data-adv="1">1 bot</button><button type="button" data-adv="2">2 bots</button><button type="button" data-adv="3">3 bots</button></div></div>
@@ -117,6 +117,22 @@
     <div class="boutons" id="lancer"><button type="button" class="fort" id="jouerDeck">Jouer</button></div>
   </footer>
 </dialog>
+<dialog id="collection" aria-labelledby="titreCollection">
+  <header>
+    <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+    <h1 id="titreCollection">Collection</h1>
+    <div class="outils"><input id="chercheCollection" type="search" list="motscles" placeholder="Nom ou mot-clé : pioche, soin…" aria-label="Chercher une carte par nom ou mot-clé" autocomplete="off"><select id="triCollection" aria-label="Trier les cartes"></select></div>
+    <div class="choix"><button type="button" id="ouvrirTamis" aria-expanded="false" aria-controls="tamis">Filtres</button></div>
+  </header>
+  <section id="tamis" aria-label="Filtres"><div id="groupesTamis"></div><div class="boutons"><button type="button" id="effacerTamis">Effacer</button><button type="button" id="voirTamis" class="fort"></button></div></section>
+  <section id="scene" aria-label="Carte affichée">
+    <button type="button" id="precedente" class="fleche" aria-label="Carte précédente"></button>
+    <div id="grande" aria-live="polite"></div>
+    <button type="button" id="suivante" class="fleche" aria-label="Carte suivante"></button>
+    <p id="numero"></p>
+  </section>
+  <nav id="planche" aria-label="Toutes les cartes trouvées"></nav>
+</dialog>
 <dialog id="journal" aria-labelledby="titreJournal">
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
   <h1 id="titreJournal">Journal</h1><div id="recit"></div>
@@ -147,5 +163,6 @@
 <script src="bot.js"></script>
 <script src="animations.js"></script>
 <script src="ecran.js"></script>
+<script src="collection.js"></script>
 </body>
 </html>

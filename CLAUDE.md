@@ -16,6 +16,7 @@ Alex est le directeur général. L'agent `directeur-production` compose l'équip
 - `regles.js` : moteur, sans affichage (à garder ainsi pour un futur mode en ligne)
 - `bot.js` : adversaires
 - `ecran.js`, `style.css`, `index.html` : affichage. Rythme : constante `RYTHME` dans `ecran.js`
+- `collection.js` : page Collection, cartes en grand avec recherche et filtres (`GROUPES`)
 - `sprites.js` : dessins des cartes en pixels, 48 x 48, 4 teintes (clé = id). Fichier produit : ne pas le modifier à la main
 - `outils/dessiner.js`, `outils/dessins/` : source des dessins. `node outils/dessiner.js` réécrit `sprites.js`. Style : `outils/dessins/CONSIGNES.md`
 - `logo.svg`, `icone.svg`, `icone-ko.svg` : logo, icône d'onglet et de victoire, icône de défaite, produits par `node outils/logo.js`. Ne pas les modifier à la main
