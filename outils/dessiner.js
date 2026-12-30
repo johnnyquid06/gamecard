@@ -9,7 +9,7 @@
 // - trait noir de 1 px autour de chaque forme, doublé à 2 px sur le pourtour du sujet
 // - teintes : 0 noir, 1 ombre, 2 couleur, 3 lumière
 // Une carte = des formes empilées de l'arrière vers l'avant, puis des retouches au pixel (tampon).
-const fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path"), { dos } = require("./pyramide.js");
 const T = 48;
 
 // ---- Masques : tableaux de T x T, 1 = dans la forme ----
@@ -410,12 +410,12 @@ function planche(sprites, fichier, gros) {
 }
 if (require.main === module) {
   const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
-  const sprites = produire();
+  const sprites = produire(), tout = { ...sprites, dosUnite: dos(), dosMagie: dos() };
   if (!LOT) fs.writeFileSync(path.join(__dirname, "..", "sprites.js"),
     `// Illustrations originales des cartes, en pixels. Fichier produit par outils/dessiner.js : modifier le dessin là-bas.
 // Format : id de cartes.js -> 48 chaînes de 48 caractères. "." transparent, "0" teinte la plus sombre à "3" la plus claire.
 const SPRITES = {
-${Object.keys(sprites).map(id => `  ${id}: [\n${sprites[id].map(l => `    "${l}",`).join("\n")}\n  ],`).join("\n")}
+${Object.keys(tout).map(id => `  ${id}: [\n${tout[id].map(l => `    "${l}",`).join("\n")}\n  ],`).join("\n")}
 };
 if (typeof module !== "undefined") module.exports = SPRITES;
 `);

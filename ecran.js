@@ -657,6 +657,7 @@
       occupe = false; dessiner();
       const g = e.gagnant === MOI, reste = e.joueurs.filter((j) => !j.elimine).length;
       dire(g ? "Victoire." : "Défaite.");
+      $("pyramide").src = g ? "icone.svg" : "icone-ko.svg";
       $("titreFin").textContent = g ? "Victoire" : "Défaite";
       $("bilan").textContent = `${e.joueurs.length > 2 && !g ? `Tu finis ${reste + 1}e sur ${e.joueurs.length}. ` : ""}Partie finie au tour ${Math.ceil(e.tour / e.joueurs.length)}. Bilan : ${bilan.v} victoire${bilan.v > 1 ? "s" : ""}, ${bilan.d} défaite${bilan.d > 1 ? "s" : ""}.`;
       if (!$("resultat").open) $("resultat").showModal();

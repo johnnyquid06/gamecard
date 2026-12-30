@@ -1,8 +1,8 @@
-// Dessine le logo en pixels et écrit logo.svg (accueil) et icone.svg (onglet) : node outils/logo.js
+// Dessine le logo en pixels et écrit logo.svg (accueil), icone.svg (onglet, victoire) et icone-ko.svg (défaite) : node outils/logo.js
 // Parodie : dessin original, ne pas reprendre le vrai logo ni ses images.
-const fs = require("fs"), path = require("path");
-const L = 186, H = 94;
-const NOIR = "#181010", CREME = "#f8f0d8", OR = "#f8c020", ORANGE = "#f09040", BRIQUE = "#a83018", GRIS = "#585048", CIEL = "#40c8f8";
+const fs = require("fs"), path = require("path"), { pyramide } = require("./pyramide.js");
+const L = 186, H = 103;
+const NOIR = "#181010", CREME = "#f8f0d8", OR = "#f8c020", ORANGE = "#f09040", BRIQUE = "#a83018";
 
 // Lettres dans une case de 10 de haut : [largeur, points du contour].
 const LETTRES = {
@@ -47,30 +47,11 @@ function ecrire(t, texte, x0, y0, e) {
   }
 }
 
-// Pyramide à l'envers et son oeil qui n'a pas dormi depuis mardi. 32 x 32.
-function pyramide(t, x0, y0) {
-  const demi = y => 15 - Math.max(0, y - 5) * .6;
-  for (let y = 2; y < 31; y++) for (let x = 0; x < 32; x++) {
-    const d = Math.abs(x - 15.5);
-    if (d > demi(y)) continue;
-    const bord = d > demi(y) - 2 || y < 4 || y > 28;
-    poser(t, x0 + x, y0 + y, bord ? NOIR : y === 4 || x - 15.5 < 3 - demi(y) ? CREME : x - 15.5 > demi(y) - 4 ? ORANGE : OR);
-  }
-  // . rien, # noir, o blanc, r brique, g cerne, b larme
-  const oeil = [
-    "..############..",
-    ".##rrrrrrrrrr##.",
-    "##rrrrrrrrrrrr##",
-    "################",
-    ".#ooor####rooo#.",
-    "..#ooo####ooo#..",
-    "...##########...",
-    "...g........gb..",
-    "....gggggggg.bb.",
-    "......gggg...bb.",
-  ];
-  const c = { "#": NOIR, o: CREME, r: BRIQUE, g: GRIS, b: CIEL };
-  oeil.forEach((l, y) => [...l].forEach((k, x) => { if (c[k]) poser(t, x0 + 8 + x, y0 + 7 + y, c[k]); }));
+const COULEURS = { "#": NOIR, o: CREME, y: OR, a: ORANGE, r: BRIQUE, g: "#287038", v: "#70b848", s: "#b0a490" };
+function embleme(t, x0, y0, ferme, lisere) {
+  const l = pyramide(ferme);
+  if (lisere) l.forEach((r, y) => [...r].forEach((c, x) => { if (c !== "." && c !== "s") for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) poser(t, x0 + x + i, y0 + y + j, CREME); }));
+  l.forEach((r, y) => [...r].forEach((c, x) => { if (COULEURS[c]) poser(t, x0 + x, y0 + y, COULEURS[c]); }));
 }
 
 function svg(t, fichier, titre) {
@@ -85,10 +66,12 @@ function svg(t, fichier, titre) {
 }
 
 const logo = toile(L, H);
-pyramide(logo, 140, 2);
-ecrire(logo, "YU-GI-", 10, 7, 2.4);
-ecrire(logo, "HESS", 7, 43, 3.7);
+embleme(logo, 138, 1, false, true);
+ecrire(logo, "YU-GI-", 10, 13, 2.4);
+ecrire(logo, "HESS", 7, 52, 3.7);
 svg(logo, "logo.svg", "Yu-Gi-Hess");
-const icone = toile(32, 32);
-pyramide(icone, 0, 0);
-svg(icone, "icone.svg", "Yu-Gi-Hess");
+for (const [fichier, ferme] of [["icone.svg", false], ["icone-ko.svg", true]]) {
+  const t = toile(48, 48);
+  embleme(t, 0, 0, ferme);
+  svg(t, fichier, "La pyramide du fonsdé");
+}

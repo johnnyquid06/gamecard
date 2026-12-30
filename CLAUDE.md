@@ -18,7 +18,8 @@ Alex est le directeur général. L'agent `directeur-production` compose l'équip
 - `ecran.js`, `style.css`, `index.html` : affichage. Rythme : constante `RYTHME` dans `ecran.js`
 - `sprites.js` : dessins des cartes en pixels, 48 x 48, 4 teintes (clé = id). Fichier produit : ne pas le modifier à la main
 - `outils/dessiner.js`, `outils/dessins/` : source des dessins. `node outils/dessiner.js` réécrit `sprites.js`. Style : `outils/dessins/CONSIGNES.md`
-- `logo.svg`, `icone.svg` : logo et icône d'onglet, produits par `node outils/logo.js`. Ne pas les modifier à la main
+- `logo.svg`, `icone.svg`, `icone-ko.svg` : logo, icône d'onglet et de victoire, icône de défaite, produits par `node outils/logo.js`. Ne pas les modifier à la main
+- `outils/pyramide.js` : la pyramide du fonsdé, emblème du jeu et dos des cartes. Après modification : `node outils/logo.js` puis `node outils/dessiner.js`
 - `animations.js` : animations d'attaque et d'effet, une par carte (clé = id), réglages en haut du fichier
 - `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
 - `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
