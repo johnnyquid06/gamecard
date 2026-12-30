@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <title>Yu-Gi-Hess</title>
-<meta name="claude:search" content="Jeu de cartes jouable dans le navigateur, type TCG allégé, proche de Yu-Gi-Oh sans sacrifice. De 2 à 4 joueurs, chacun pour soi, les adversaires étant des bots : positions attaque et défense, unités face cachée, effets flip, magies posées, continues ou d'équipement, et un écran de chaîne pour les réponses. 101 cartes, écran d'accueil avec menu, plusieurs decks enregistrés et prêtés aux bots, en deux formats (Normal avec budget, No limit), cimetières consultables. Style console portable des années 90 : pixels, quatre teintes par zone, table crème et noire, unités brique et orange, magies violettes en arche, une illustration par carte. Une animation d'attaque ou d'effet par carte, messages écrits lettre par lettre, journal des actions, écran pensé pour le téléphone.">
+<meta name="claude:search" content="Jeu de cartes jouable dans le navigateur, type TCG allégé, proche de Yu-Gi-Oh sans sacrifice. De 2 à 4 joueurs, chacun pour soi, les adversaires étant des bots : positions attaque et défense, unités face cachée, effets flip, magies posées ou actives, équipements sans limite, et un écran de chaîne pour les réponses. 101 cartes, écran d'accueil avec menu, plusieurs decks enregistrés et prêtés aux bots, en deux formats (Normal avec budget, No limit), cimetières consultables. Style console portable des années 90 : pixels, quatre teintes par zone, table crème et noire, unités brique et orange, magies violettes en arche, équipements verts, une illustration par carte. Une animation d'attaque ou d'effet par carte, messages écrits lettre par lettre, journal des actions, écran pensé pour le téléphone.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
@@ -70,14 +70,18 @@
   </ul>
   <h2 class="titre sort">Magies : cartes violettes, en arche</h2>
   <ul>
-    <li>Depuis ta main : seulement pendant ton tour, sauf Ta gueule, jouable directement quand un adversaire agit.</li>
-    <li>Posée face cachée : aussi pendant le tour adverse, en réponse à une action.</li>
-    <li>Réponse : attend l'évènement écrit sur la carte.</li>
-    <li>Continue : reste active sur la table.</li>
-    <li>Équipement : s'attache à une de tes unités et part avec elle.</li>
-    <li>Passive : agit seule tant qu'elle est dans ta main.</li>
-    <li>3 magies au maximum sur ta table.</li>
+    <li>Depuis ta main : pendant ton tour.</li>
+    <li>Posée face cachée : aussi pendant le tour adverse, en réponse à une action, avant son effet.</li>
+    <li>Exceptions : elles sont écrites sur la carte. « Quand un adversaire... » : seulement en réponse. « Depuis ta main » : sans la poser.</li>
+    <li>« Reste » ou « Loyer » : la magie reste active, pour quelques tours, contre des PV, ou jusqu'à destruction.</li>
+    <li>3 magies au maximum sur ta table, posées et actives.</li>
     <li>Chaîne : les réponses s'empilent, la dernière jouée se résout en premier.</li>
+  </ul>
+  <h2 class="titre sort equip">Équipements : cartes vertes, à coins coupés</h2>
+  <ul>
+    <li>Depuis ta main, pendant ton tour, sur une de tes unités visibles. Jamais posés face cachée.</li>
+    <li>Sans limite, et sans prendre la place d'une magie.</li>
+    <li>Détruits avec leur unité. Ce ne sont pas des magies : ce qui touche les magies ne les touche pas, sauf mention.</li>
   </ul>
   <h2>Combat</h2>
   <table>
@@ -104,7 +108,7 @@
     <h1 id="titreAtelier"><input id="nomDeck" maxlength="24" aria-label="Nom du deck" autocomplete="off"></h1>
     <div id="formats" class="choix" role="group" aria-label="Format"></div>
     <div id="compte" aria-live="polite"></div>
-    <div id="filtres" class="choix" role="group" aria-label="Cartes affichées"><button type="button" data-filtre="tout">Toutes</button><button type="button" data-filtre="unites">Unités</button><button type="button" data-filtre="magies">Magies</button><button type="button" data-filtre="deck">Mon deck</button></div>
+    <div id="filtres" class="choix" role="group" aria-label="Cartes affichées"><button type="button" data-filtre="tout">Toutes</button><button type="button" data-filtre="unites">Unités</button><button type="button" data-filtre="magies">Magies</button><button type="button" data-filtre="equipements">Équipements</button><button type="button" data-filtre="deck">Mon deck</button></div>
     <div class="outils"><input id="recherche" type="search" list="motscles" placeholder="Nom ou mot-clé : pioche, soin…" aria-label="Chercher une carte par nom ou mot-clé"><datalist id="motscles"></datalist><select id="groupe" aria-label="Regrouper les cartes"><option value="type">Par type</option><option value="niveau">Par niveau</option></select></div>
   </header>
   <div id="rayon"></div>

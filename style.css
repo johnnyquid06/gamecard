@@ -15,6 +15,10 @@
   /* Haut en arche, en escalier : la forme des magies. */
   --arche:polygon(0 24px,4px 24px,4px 14px,8px 14px,8px 8px,14px 8px,14px 4px,24px 4px,24px 0,calc(100% - 24px) 0,calc(100% - 24px) 4px,calc(100% - 14px) 4px,calc(100% - 14px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 14px,calc(100% - 4px) 14px,calc(100% - 4px) 24px,100% 24px,100% 100%,0 100%);
   --petiteArche:polygon(0 12px,3px 12px,3px 6px,6px 6px,6px 3px,12px 3px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 3px,calc(100% - 6px) 3px,calc(100% - 6px) 6px,calc(100% - 3px) 6px,calc(100% - 3px) 12px,100% 12px,100% 100%,0 100%)}
+/* Équipements : la carte d'une magie, en vert et à coins coupés. */
+.equip,.genre.equipement,.portee{--s0:#082018;--s1:#186050;--s2:#70c8a0;--s3:#f0f8f0;
+  --arche:polygon(0 12px,12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);
+  --petiteArche:polygon(0 6px,6px 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -49,7 +53,7 @@ img{image-rendering:pixelated;user-select:none}
 .heros.danger .portrait{background:var(--f3)}
 .stock{margin-left:auto;text-align:right;font:18px/1.1 var(--titre)}
 .stock .tombe{display:block;margin:3px 3px 3px auto;min-height:30px;padding:0 10px;font-size:18px}
-.poses{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.poses{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:thin}
 /* Magies sur la table : arche claire si active, sombre si posée face cachée, hachurée si inconnue. */
 .pose{position:relative;isolation:isolate;flex:none;max-width:100%;min-height:44px;padding:0 12px 0 8px;color:var(--s3);font:19px/1 var(--titre);display:flex;align-items:center;gap:6px;text-align:left}
 .pose::before,.pose::after{content:"";position:absolute;z-index:-1;inset:0;background:var(--s2);clip-path:var(--petiteArche)}
@@ -136,7 +140,7 @@ img{image-rendering:pixelated;user-select:none}
 .sorte{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:5px 6px 0;font:18px/1 var(--titre);white-space:nowrap}
 .genre{padding:2px 5px 3px;font:17px/1 var(--titre);background:var(--m1);color:var(--m3)}
 .genre.speciale{background:var(--or);color:var(--f0)}
-.genre.magie,.genre.reponse,.genre.continue,.genre.equipement,.genre.survie{background:var(--s1);color:var(--s3)}
+.genre.magie,.genre.equipement{background:var(--s1);color:var(--s3)}
 .carte p{margin:4px 6px 0;font:500 14px/1.2 var(--texte);color:var(--f0)}
 .carte p.long{font-size:12px;line-height:1.15}
 .sort .sorte{justify-content:center;background:var(--s3);margin:0 3px;padding:4px 3px 2px}
@@ -360,7 +364,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
   .plateau{min-height:104px;padding:8px 6px;gap:6px}
   .pose,.pose.visible{width:36px;padding:0;justify-content:center}
   .pose span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .poses{gap:4px;flex-wrap:nowrap}
+  .poses{gap:4px;scrollbar-width:none}
   .unite{border-width:2px}.unite strong{border-bottom-width:2px;font-size:clamp(12px,3.4vw,16px);line-height:.92;-webkit-line-clamp:3}
   .stats{padding-inline:3px}.unite .stats{font-size:24px;padding:1px 2px 3px}.unite .stats .signe{width:9px;height:9px}.unite .stats span{gap:1px}
   .unite.atk .v,.unite.def .a{font-size:20px}

@@ -31,7 +31,11 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 ## Règles décidées
 - Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV ; à 2 joueurs, le second commence à 19.
 - 1 invocation normale par tour, qui n'attaque pas le tour où elle arrive. Spéciales sans limite, attaquent tout de suite.
-- Magies et pièges sont un seul type, jouables pendant son tour, ou en réponse si posés face cachée. Exception : Ta gueule (`deLaMain`) se joue en réponse directement depuis la main.
+- Hors unités, deux types seulement : magie et équipement. Aucun sous-type : les conditions sont écrites sur la carte.
+- Magie : depuis la main pendant son tour, ou posée face cachée puis jouée pendant le tour adverse, en réponse à une action, avant son effet. 3 au maximum sur sa table.
+- Magie jouable depuis la main au tour adverse : rare, très chère en points ou très situationnelle. Ta gueule (`deLaMain`, 8 points) ne change pas d'effet.
+- Magie qui reste (`reste`) : jusqu'à destruction, pour une `duree`, ou contre un `loyer` en PV au début de son tour.
+- Équipement : depuis la main, pendant son tour, sur une de ses unités visibles. Sans limite, jamais posé, ne prend pas de place. Ce n'est pas une magie ; Rouille et Table renversée le détruisent.
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : dés, shifumi, invocation rituelle, types de monstre.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.

@@ -15,6 +15,8 @@ const Regles = (() => {
   const REGLAGES = { pv: 15, pvSecond: 4, cartesSecond: 0, mainDepart: 4, mainMax: 8, plateauMax: 5, magiesMax: 3, deckUnites: 20, deckMagies: 20 };
   const copie = (x) => JSON.parse(JSON.stringify(x));
   const type = (id) => B.TYPES[C[id].type];
+  // Les équipements sont rangés avec les magies, reconnus par leur porteur, mais ne prennent pas de place.
+  const placeMagie = (j) => j.magies.filter((m) => !m.porteur).length < REGLAGES.magiesMax;
 
   function melanger(liste, graine) {
     let g = graine >>> 0;
@@ -63,6 +65,13 @@ const Regles = (() => {
     e.meteo = null;
     ev.push({ t: "tour", j: n });
     piocher(e, n, 1, ev);
+    // Loyers : payés si le héros y survit, sinon la magie est détruite.
+    j.magies.filter((m) => m.visible && C[m.carte].loyer).forEach((m) => {
+      const prix = C[m.carte].loyer;
+      if (j.pv <= prix) return retirerMagie(e, { j: n, u: m }, ev);
+      ev.push({ t: "loyer", j: n, carte: m.carte });
+      blesser(e, n, prix, ev, true);
+    });
     [...j.plateau.filter((u) => !u.cachee), ...j.magies.filter((m) => m.visible)].forEach((x) => declencher(e, { j: n, uid: x.uid }, x.carte, "debut", null, ev));
     nettoyer(e, ev);
   }
@@ -346,13 +355,14 @@ const Regles = (() => {
   function blocage(e, n, id, lieu = "main") {
     const c = C[id], moi = e.joueurs[n];
     // Depuis la main : pendant son tour, avec une carte faite pour ça (deLaMain), ou avec une unité qui le permet (vif).
+    // Un équipement ne se joue que pendant son tour.
     const libre = e.actif === n || (c && c.deLaMain) || moi.plateau.some((u) => !u.cachee && (C[u.carte] || {}).vif);
     if (!c) return "inconnue";
     const unite = type(id).unite;
     if (e.attente === n) {
-      // Une Réponse demande son évènement ; les autres magies posées répondent à tout évènement du tour adverse.
+      // Une magie avec repondA demande son évènement ; les autres magies posées répondent à tout évènement du tour adverse.
       const sommet = e.pile[e.pile.length - 1];
-      if (unite || (c.repondA ? !repond(e, n, c, sommet) || (lieu === "main" && !libre) : e.actif === n || (lieu === "main" && !libre))) return "evenement";
+      if (unite || c.type === "equipement" || (c.repondA ? !repond(e, n, c, sommet) || (lieu === "main" && !libre) : e.actif === n || (lieu === "main" && !libre))) return "evenement";
     } else {
       if (e.attente !== null || e.actif !== n) return "tour";
       if (e.phase !== "strat") return "phase";
@@ -366,7 +376,7 @@ const Regles = (() => {
       if ((l && !l.length) || (c.choix && !choixDe(e, n, c).length)) return "cible";
       if (c.cout === "normale" && moi.normales <= 0) return "normale";
       if (c.cout === "normale" && moi.plateau.length >= REGLAGES.plateauMax) return "plein";
-      return type(id).reste && lieu === "main" && moi.magies.length >= REGLAGES.magiesMax ? "zone" : null;
+      return c.reste && lieu === "main" && !placeMagie(moi) ? "zone" : null;
     }
     if (moi.plateau.length >= REGLAGES.plateauMax) return "plein";
     if (enSpeciale(e, n, c) || enNormale(e, n, c)) return null;
@@ -402,7 +412,7 @@ const Regles = (() => {
           ["atk", "def"].forEach((mode) => r.push({ type: "jouer", index, mode, cachee: true }));
         } else {
           if (libre) r.push(...viser(c, { type: "jouer", index }));
-          if (moi.magies.length < REGLAGES.magiesMax && !c.survie) r.push({ type: "poser", index });
+          if (c.type === "magie" && placeMagie(moi) && !c.survie) r.push({ type: "poser", index });
         }
       });
       posees.forEach((m) => r.push(...viser(C[m.carte], { type: "activer", uid: m.uid })));
@@ -452,7 +462,7 @@ const Regles = (() => {
         if (x.t === "attaque") resoudreAttaque(e, x, ev);
         else declencher(e, x, x.carte, "arrivee", e.pile[e.pile.length - 1], ev);
       }
-      if (x.t === "magie" && (x.annule || !type(x.carte).reste || !installer(e, x))) enterrer(e, x, x.j);
+      if (["magie", "equipement"].includes(x.t) && (x.annule || !B.reste(C[x.carte]) || !installer(e, x))) enterrer(e, x, x.j);
       // Le flip de l'attaquant a lieu après le combat, même si l'attaque est annulée.
       if (x.flip) declencher(e, x, x.carte, "flip", null, ev);
       nettoyer(e, ev);
@@ -491,7 +501,7 @@ const Regles = (() => {
     else empiler(e, { t: "invocation", j: n, carte: id, uid: u.uid, cible }, ev);
   }
 
-  // Une magie Continue ou un Équipement prend place, face visible. Un équipement sans porteur est perdu.
+  // Une magie qui reste ou un équipement prend place, face visible. Un équipement sans porteur est perdu.
   function installer(e, x) {
     const c = C[x.carte];
     if (e.joueurs[x.j].elimine || (c.bonus && !chercher(e, x.cible))) return false;
@@ -550,6 +560,7 @@ const Regles = (() => {
     e.aInvoquer = e.aInvoquer || [];
     const deLaMain = () => moi.main.splice(action.index, 1)[0];
     const jouerMagie = () => {
+      // Un équipement s'empile sous son propre nom : ni Contresort ni Taxe magique ne le touchent.
       const m = action.index !== undefined ? { uid: e.prochainUid++, carte: deLaMain() } : moi.magies.splice(moi.magies.findIndex((x) => x.uid === action.uid), 1)[0];
       ev.push({ t: "jouer", j: n, carte: m.carte });
       // Le coût se paie en jouant la carte, même si elle est ensuite annulée.
@@ -557,10 +568,11 @@ const Regles = (() => {
       if (C[m.carte].prix) blesser(e, n, C[m.carte].prix, ev, true);
       if (C[m.carte].cout === "normale") moi.normales--;
       if (C[m.carte].cout === "sacrifice") { chercher(e, action.cible).u.mort = true; nettoyer(e, ev); }
-      if (e.actif === n) moi.magieJouee = true;
-      const taxe = e.joueurs.reduce((t, j) => t + j.magies.reduce((s, x) => s + ((x.visible && C[x.carte].taxe) || 0), 0), 0);
+      const t = C[m.carte].type;
+      if (t === "magie" && e.actif === n) moi.magieJouee = true;
+      const taxe = t === "equipement" ? 0 : e.joueurs.reduce((t, j) => t + j.magies.reduce((s, x) => s + ((x.visible && C[x.carte].taxe) || 0), 0), 0);
       if (taxe) blesser(e, n, taxe, ev);
-      empiler(e, { t: "magie", j: n, carte: m.carte, uid: m.uid, cible: action.cible, choisie: action.carte, mode: action.mode, cachee: action.cachee }, ev);
+      empiler(e, { t, j: n, carte: m.carte, uid: m.uid, cible: action.cible, choisie: action.carte, mode: action.mode, cachee: action.cachee }, ev);
     };
     if (action.type === "jouer" && type(moi.main[action.index]).unite) {
       const id = deLaMain();

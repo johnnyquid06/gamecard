@@ -1,12 +1,13 @@
 // Les cartes : uniquement des données, faites avec les briques de briques.js.
 // Unités : "normale" (1 par tour, visible ou cachée, attaque au tour suivant), "speciale" (sans limite, sous conditions, attaque tout de suite ;
 //          jouable aussi en invocation normale, sauf si exclusive).
-// Magies : "magie" (effet immédiat), "reponse" (répond à un évènement), "continue" (reste active), "equipement" (s'attache à une unité),
-//          "survie" (agit seule, depuis la main).
-//          Depuis la main : seulement pendant son tour. Posée face cachée : aussi pendant le tour adverse.
+// "magie" : depuis la main pendant son tour ; posée face cachée, aussi pendant le tour adverse, en réponse à une action. Exceptions, en propriétés :
+//          repondA (seulement en réponse à cet évènement), deLaMain (aussi depuis la main, très cher ou très situationnel), survie (agit seule depuis la main),
+//          reste (reste active, jusqu'à destruction, pour une duree ou contre un loyer en PV).
+// "equipement" : pas une magie. Depuis la main, pendant son tour, sur une de ses unités visibles, sans limite.
 // Effet : { quand (défaut "arrivee"), fait, n, cible (défaut "moi"), par (multiplie n), tour (jusqu'à la fin du tour) }.
 // Principe : les faibles ont un gros atout, les fortes une contrepartie.
-// Coût dans un deck à budget : le niveau (1 à 8) pour une unité, points (1 à 8) pour une magie, réglé sur sa force mesurée.
+// Coût dans un deck à budget : le niveau (1 à 8) pour une unité, points (1 à 8) pour une magie ou un équipement, réglé sur sa force mesurée.
 const CARTES = {
   dragon:     { nom: "Dragon non imposable", type: "normale", niveau: 8, atk: 8, def: 4 },
   colosse:    { nom: "Ministre en sursis",    type: "normale", niveau: 8, atk: 10, def: 8, duree: 3 },
@@ -30,7 +31,7 @@ const CARTES = {
   etude:      { nom: "Étude",      type: "magie", points: 6, effets: [{ fait: "pioche", n: 2 }] },
   tempete:    { nom: "Tempête",    type: "magie", points: 3, effets: [{ fait: "attaque", n: -2, cible: "unitesAdverses" }] },
   chantage:   { nom: "Chantage",   type: "magie", points: 7, cout: "niveauCible", effets: [{ fait: "controle", cible: "ennemiPayable" }] },
-  miroir:     { nom: "Miroir",     type: "reponse", points: 5, repondA: "attaque", effets: [{ fait: "renvoie" }] },
+  miroir:     { nom: "Miroir",     type: "magie", points: 5, repondA: "attaque", effets: [{ fait: "renvoie" }] },
   foudre:     { nom: "Foudre",     type: "magie", points: 8, prix: 2, effets: [{ fait: "detruire", cible: "unitesAdverses" }] },
   trounoir:   { nom: "Trou noir",  type: "magie", points: 5, effets: [{ fait: "detruire", cible: "toutesUnites" }] },
   bourrasque: { nom: "Bourrasque", type: "magie", points: 5, effets: [{ fait: "detruire", cible: "magiesAdverses" }] },
@@ -38,13 +39,13 @@ const CARTES = {
   decks:      { nom: "Échange de decks", type: "magie", points: 2, effets: [{ fait: "echangeDecks", cible: "adversaire" }] },
   resurrection: { nom: "Résurrection", type: "magie", points: 5, cout: "sacrifice", choix: "cimetiere", effets: [{ fait: "ressuscite" }] },
   appel:      { nom: "Appel lointain", type: "magie", points: 5, cout: "normale", choix: "deck", effets: [{ fait: "appelle" }] },
-  revive:     { nom: "Revive express", type: "survie", points: 3, survie: true },
-  stop:       { nom: "Ta gueule",  type: "reponse", points: 5, repondA: "action", deLaMain: true, effets: [{ fait: "finTour" }] },
-  esquive:    { nom: "Esquive",    type: "reponse", points: 4, repondA: "attaque", effets: [{ fait: "annule" }] },
-  embuscade:  { nom: "Embuscade",  type: "reponse", points: 5, repondA: "invocation", effets: [{ fait: "detruire", cible: "evenement" }] },
-  contresort: { nom: "Contresort", type: "reponse", points: 5, repondA: "magie", effets: [{ fait: "annule" }] },
-  banniere:   { nom: "Bannière",   type: "continue", points: 6, aura: { cible: "mesUnites", atk: 1 } },
-  siege:      { nom: "Siège",      type: "continue", points: 2, aura: { cible: "unitesAdverses", def: -2 } },
+  revive:     { nom: "Revive express", type: "magie", points: 3, survie: true },
+  stop:       { nom: "Ta gueule",  type: "magie", points: 8, repondA: "action", deLaMain: true, effets: [{ fait: "finTour" }] },
+  esquive:    { nom: "Esquive",    type: "magie", points: 4, repondA: "attaque", effets: [{ fait: "annule" }] },
+  embuscade:  { nom: "Embuscade",  type: "magie", points: 5, repondA: "invocation", effets: [{ fait: "detruire", cible: "evenement" }] },
+  contresort: { nom: "Contresort", type: "magie", points: 5, repondA: "magie", effets: [{ fait: "annule" }] },
+  banniere:   { nom: "Bannière",   type: "magie", points: 4, reste: true, loyer: 1, aura: { cible: "mesUnites", atk: 1 } },
+  siege:      { nom: "Siège",      type: "magie", points: 2, reste: true, aura: { cible: "unitesAdverses", def: -2 } },
   epee:       { nom: "Épée",       type: "equipement", points: 3, bonus: { atk: 2 } },
   rouille:    { nom: "Rouille",    type: "magie", points: 4, effets: [{ fait: "detruire", cible: "magie" }] },
   // Cartes tirées des anciennes cartes d'Alex (effets ramenés à l'échelle du jeu).
@@ -55,7 +56,7 @@ const CARTES = {
   char:       { nom: "SUV de sortie d'école", type: "normale", niveau: 4, atk: 1, def: 9, garde: true, effets: [{ quand: "debut", fait: "degats", n: 1 }] },
   comete:     { nom: "Coup d'un soir",     type: "normale", niveau: 6, atk: 7, def: 7, rapide: true, duree: 1 },
   fonceur:    { nom: "Livreur sans mutuelle",    type: "normale", niveau: 4, atk: 4, def: 1, rapide: true },
-  tyran:      { nom: "Tyran de copropriété",      type: "normale", niveau: 5, atk: 2, def: 2, bonusSi: { condition: "continueActive", atk: 5, def: 5 } },
+  tyran:      { nom: "Tyran de copropriété",      type: "normale", niveau: 5, atk: 2, def: 2, bonusSi: { condition: "magieActive", atk: 5, def: 5 } },
   devoreur:   { nom: "Actionnaire d'Ehpad", type: "normale", niveau: 7, atk: 1, def: 1, bonusPar: { quoi: "cimetiere", atk: 1, def: 1 } },
   meute:      { nom: "Meute de gros lâches",      type: "normale", niveau: 4, atk: 3, def: 2, bonusPar: { quoi: "allies", atk: 2 } },
   increvable: { nom: "Candidat mis en examen", type: "normale", niveau: 5, atk: 5, def: 3, bouclier: true },
@@ -83,34 +84,34 @@ const CARTES = {
   tropplein:  { nom: "Trop-plein", type: "magie", points: 2, effets: [{ fait: "degats", n: 1, par: "main", cible: "tous" }] },
   sang:       { nom: "Coup de sang", type: "magie", points: 1, effets: [{ fait: "attaque", n: 3, cible: "mesUnites", tour: true }, { fait: "defense", n: 3, cible: "mesUnites", tour: true }] },
   grigri:     { nom: "Porte-bonheur", type: "equipement", points: 3, bonus: { def: 1, protege: true } },
-  lunette:    { nom: "Lunette de visée", type: "equipement", points: 3, bonus: { atk: 1, percant: true } },
+  lunette:    { nom: "Lunette de visée", type: "equipement", points: 4, bonus: { atk: 1, percant: true } },
   carabine:   { nom: "Vieille carabine", type: "equipement", points: 4, bonus: { atk: 4 }, effets: [{ quand: "debut", fait: "degats", n: 1 }] },
   pillage:    { nom: "Pillage",    type: "magie", points: 6, effets: [{ fait: "pille", n: 1, cible: "adversaires" }, { fait: "pioche", n: 1 }] },
   nivellement: { nom: "Nivellement", type: "magie", points: 4, effets: [{ fait: "fixe", n: 3, cible: "toutesVisibles" }] },
   partage:    { nom: "Partage équitable", type: "magie", points: 3, effets: [{ fait: "moyenne" }] },
   surchauffe: { nom: "Surchauffe", type: "magie", points: 2, effets: [{ fait: "meteo", sorte: "double" }] },
-  envers:     { nom: "Monde à l'envers", type: "reponse", points: 4, repondA: "attaque", effets: [{ fait: "meteo", sorte: "inverse" }] },
+  envers:     { nom: "Monde à l'envers", type: "magie", points: 4, repondA: "attaque", effets: [{ fait: "meteo", sorte: "inverse" }] },
   table:      { nom: "Table renversée", type: "magie", points: 1, effets: [{ fait: "defausse" }, { fait: "detruire", cible: "toutesUnites" }, { fait: "detruire", cible: "toutesMagies" }] },
-  frayeur:    { nom: "Frayeur",    type: "reponse", points: 2, repondA: "invocation", effets: [{ fait: "epuise", cible: "unitesAdverses" }] },
+  frayeur:    { nom: "Frayeur",    type: "magie", points: 2, repondA: "invocation", effets: [{ fait: "epuise", cible: "unitesAdverses" }] },
   casting:    { nom: "Erreur de casting", type: "magie", points: 2, effets: [{ fait: "enMain", cible: "sacrifice" }, { fait: "normales", n: 1 }] },
-  averse:     { nom: "Averse de cartes", type: "continue", points: 2, effets: [{ quand: "debut", fait: "pioche", n: 1, cible: "tous" }] },
-  treve:      { nom: "Trêve",      type: "continue", points: 1, treve: true, duree: 2 },
+  averse:     { nom: "Averse de cartes", type: "magie", points: 2, reste: true, effets: [{ quand: "debut", fait: "pioche", n: 1, cible: "tous" }] },
+  treve:      { nom: "Trêve",      type: "magie", points: 1, reste: true, treve: true, duree: 2 },
   projecteurs: { nom: "Projecteurs", type: "magie", points: 2, effets: [{ fait: "revele", cible: "unitesAdverses" }, { fait: "pioche", n: 1 }] },
   mobilisation: { nom: "Mobilisation", type: "magie", points: 3, effets: [{ fait: "enAttaque", cible: "unitesAdverses" }] },
   charme:     { nom: "Charme",     type: "magie", points: 4, effets: [{ fait: "emprunte", cible: "ennemiVisible" }] },
-  derniere:   { nom: "Dernière carte", type: "continue", points: 5, duree: 3, conditions: { derniere: true }, effets: [{ quand: "terme", fait: "gagne" }] },
-  taxe:       { nom: "Taxe magique", type: "continue", points: 2, taxe: 2 },
-  tirelaine:  { nom: "Voleurs à la tire", type: "continue", points: 3, duree: 3, effets: [{ quand: "debut", fait: "defausse", n: 1, cible: "adversaires" }] },
-  veto:       { nom: "Veto",       type: "reponse", points: 4, repondA: "action", prix: 3, effets: [{ fait: "annule" }] },
-  deviation:  { nom: "Déviation",  type: "reponse", points: 5, repondA: "attaque", effets: [{ fait: "devie" }] },
+  derniere:   { nom: "Dernière carte", type: "magie", points: 5, reste: true, duree: 3, conditions: { derniere: true }, effets: [{ quand: "terme", fait: "gagne" }] },
+  taxe:       { nom: "Taxe magique", type: "magie", points: 2, reste: true, taxe: 2 },
+  tirelaine:  { nom: "Voleurs à la tire", type: "magie", points: 3, reste: true, duree: 3, effets: [{ quand: "debut", fait: "defausse", n: 1, cible: "adversaires" }] },
+  veto:       { nom: "Veto",       type: "magie", points: 4, repondA: "action", prix: 3, effets: [{ fait: "annule" }] },
+  deviation:  { nom: "Déviation",  type: "magie", points: 5, repondA: "attaque", effets: [{ fait: "devie" }] },
   mainforcee: { nom: "Main forcée", type: "magie", points: 2, effets: [{ fait: "defausse", cible: "adversaire" }, { fait: "pioche", n: 2, cible: "adversaire" }] },
   donne:      { nom: "Nouvelle donne", type: "magie", points: 6, effets: [{ fait: "defausse" }, { fait: "pioche", n: 3 }] },
   cadeau:     { nom: "Cadeau empoisonné", type: "magie", points: 7, effets: [{ fait: "soin", n: 3, cible: "adversaires" }, { fait: "pioche", n: 3 }] },
   renforts:   { nom: "Renforts",   type: "magie", points: 3, effets: [{ fait: "normales", n: 2 }] },
-  ambiance:   { nom: "Mauvaise ambiance", type: "continue", points: 5, aura: { cible: "unitesAdverses", atk: -1 } },
+  ambiance:   { nom: "Mauvaise ambiance", type: "magie", points: 4, reste: true, loyer: 1, aura: { cible: "unitesAdverses", atk: -1 } },
   fouille:    { nom: "Fouille",    type: "magie", points: 5, choix: "tonCimetiere", effets: [{ fait: "fouille" }] },
   menage:     { nom: "Grand ménage", type: "magie", points: 3, effets: [{ fait: "detruire", cible: "faibles" }] },
-  fumee:      { nom: "Rideau de fumée", type: "continue", points: 3, armure: 2, aura: { cible: "mesUnites", atk: -1 } },
+  fumee:      { nom: "Rideau de fumée", type: "magie", points: 3, reste: true, armure: 2, aura: { cible: "mesUnites", atk: -1 } },
 
   // Jetons : créés par une autre carte, jamais dans un deck, retirés du jeu quand ils quittent la table.
   disciple:   { nom: "Sous-gourou",   type: "normale", niveau: 1, atk: 2, def: 2, jeton: true },

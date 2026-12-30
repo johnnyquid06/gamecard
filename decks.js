@@ -13,8 +13,8 @@ const Decks = (() => {
   const cout = (id) => C[id].niveau ?? C[id].points;
   const liste = (deck) => Object.entries(deck).flatMap(([id, n]) => Array(n).fill(id));
   function bilan(deck) {
-    const l = liste(deck), unites = l.filter(estUnite).length;
-    return { cartes: l.length, unites, magies: l.length - unites, cout: l.reduce((t, id) => t + cout(id), 0) };
+    const l = liste(deck), unites = l.filter(estUnite).length, equipements = l.filter((id) => C[id].type === "equipement").length;
+    return { cartes: l.length, unites, equipements, magies: l.length - unites - equipements, cout: l.reduce((t, id) => t + cout(id), 0) };
   }
   // Ce qui empêche de jouer ce deck ([] s'il est prêt).
   function problemes(deck, format) {
@@ -60,7 +60,7 @@ const Decks = (() => {
   // Les decks de base, un par style de jeu. Format Normal.
   const MODELES = [
     { id: "base-attaque", nom: "Charge à la con", cartes: { fonceur: 2, faufileur: 2, doublelame: 2, cavalier: 2, duelliste: 2, bouffon: 2, increvable: 2, vengeur: 1, spectre: 1, recruteur: 1, epee: 2, lunette: 2, sang: 2, addition: 2, trait: 2, banniere: 1, etude: 1, foudre: 1 } },
-    { id: "base-defense", nom: "Revenez demain", cartes: { rempart: 2, argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 2, trait: 2, deviation: 1, frayeur: 1, esquive: 1, stop: 1, foudre: 1, trounoir: 1, sang: 1 } },
+    { id: "base-defense", nom: "Revenez demain", cartes: { rempart: 2, argile: 2, archer: 2, bandit: 2, tisseuse: 1, guerisseur: 2, eclaireur: 2, char: 1, increvable: 1, rival: 1, dragon: 1, miroir: 2, embuscade: 1, trait: 2, deviation: 1, frayeur: 2, esquive: 1, stop: 1, foudre: 1, trounoir: 1, sang: 1 } },
     { id: "base-horde", nom: "Secte et fils", cartes: { meneur: 2, meute: 2, capitaine: 2, dresseur: 2, gardien: 2, recruteur: 2, cavalier: 2, eclaireur: 1, revenante: 1, sauveur: 1, banniere: 2, sang: 2, trait: 2, renforts: 1, casting: 1, ambiance: 1, resurrection: 1, etude: 1, grigri: 1, bourrasque: 1 } },
   ];
   const modeles = () => MODELES.map((m) => ({ id: m.id, nom: m.nom, format: "normal", bots: true, cartes: { ...m.cartes } }));
@@ -89,6 +89,8 @@ const Decks = (() => {
     annuler: { mots: ["annuler", "annule", "stopper"], test: fait("annule", "finTour", "finBattle") },
     renfort: { mots: ["renfort", "renforcer", "bonus"], test: (c) => bonus(c, 1) || c.bonus || c.bonusSi || c.bonusPar },
     affaiblir: { mots: ["affaiblir", "malus"], test: (c) => bonus(c, -1) || fait("moitie", "fixe")(c) },
+    "réponse": { mots: ["reponse", "repondre"], test: (c) => c.repondA },
+    active: { mots: ["active", "continue"], test: (c) => c.reste },
     antimagie: { mots: ["antimagie"], test: (c) => effets(c, (f) => ["magie", "magiesAdverses", "toutesMagies"].includes(f.cible)) || c.repondA === "magie" || c.taxe },
     direct: { mots: ["direct"], test: (c) => c.direct },
     rapide: { mots: ["rapide"], test: (c) => c.rapide || c.type === "speciale" },

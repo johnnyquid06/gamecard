@@ -146,7 +146,7 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = f(base(["etude", "duelliste"], []), 0, { type: "poser", index: 0 }); assert.throws(() => f(e, 0, J(0, SPE)));
   e = f(e, 0, { type: "activer", uid: e.joueurs[0].magies[0].uid }); assert.equal(e.joueurs[0].main.length, 3); assert.equal(f(e, 0, J(0, SPE)).joueurs[0].plateau.length, 1);
   assert.throws(() => f(base(["trait"], []), 0, J(0)), "Trait sans cible");
-  assert.throws(() => f(base(["esquive"], []), 0, J(0)), "une Réponse ne se joue pas seule");
+  assert.throws(() => f(base(["esquive"], []), 0, J(0)), "une magie à condition ne se joue pas seule");
   // Embuscade, Esquive, chaîne à trois
   e = f(base(["veteran"], ["embuscade"]), 0, J(0, ATK)); assert.equal(R.aQui(e), 1); assert.throws(() => f(e, 0, FIN));
   assert.equal(f(e, 1, REP).joueurs[0].plateau.length, 0); assert.equal(f(e, 1, PASSE).joueurs[0].plateau.length, 1);
@@ -181,12 +181,23 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = f(e, 0, FIN); e.joueurs[1].main = ["rouille"]; e = f(e, 1, J(0, { cible: e.joueurs[0].magies[0].uid })); assert.equal(e.joueurs[0].plateau[1].atk, 5); assert.equal(e.joueurs[0].magies.length, 0);
   e = f(base(["siege"], [], [], [u(90, "rempart", "def")]), 0, J(0)); assert.equal(e.joueurs[1].plateau[0].def, 5);
   e = f(f(base(["banniere"], ["contresort"], [u(80, "archer")]), 0, J(0)), 1, REP); assert.equal(e.joueurs[0].magies.length, 0); assert.equal(e.joueurs[0].plateau[0].atk, 3);
-  // Équipement : sur sa propre unité visible, part avec elle ; possible en réponse à une attaque
+  // Équipement : sur sa propre unité visible, part avec elle ; ni posé, ni en réponse
   assert.throws(() => f(base(["epee"], [], [u(80, "archer", "def", true)]), 0, J(0, { cible: 80 })));
   e = f(base(["epee", "trait"], [], [u(80, "archer")], [u(90, "archer")]), 0, J(0, { cible: 80 })); assert.equal(e.joueurs[0].plateau[0].atk, 5); assert.equal(e.joueurs[0].magies.length, 1);
   e = f(e, 0, FIN); e.joueurs[1].main = ["trait"]; e = f(e, 1, J(0, { cible: 80 })); assert.equal(e.joueurs[0].magies.length, 0);
-  e = f(base([], ["epee"], [u(80, "capitaine")], [u(90, "archer")], "battle"), 0, A(90)); e = f(e, 1, { ...REP, cible: 90 });
-  assert.equal(e.joueurs[0].plateau.length, 0); assert.equal(e.joueurs[1].plateau.length, 1); assert.equal(e.joueurs[0].pv, 19);
+  assert.throws(() => f(base(["epee"], [], [u(80, "archer")]), 0, { type: "poser", index: 0 }));
+  e = base(["veteran"], [], [], [u(90, "stratege")]); e.joueurs[1].main = ["epee"]; assert.equal(R.aQui(f(e, 0, J(0, ATK))), 0);
+  // Il ne prend pas de place, et n'est pas une magie : ni Contresort, ni Taxe, ni Bourrasque, ni Polémiste. Rouille et Table renversée le détruisent.
+  e = base(["epee", "epee", "carabine", "lunette", "duelliste", "banniere"], ["contresort"], [u(80, "archer")]); e.joueurs[1].magies.push({ uid: 290, carte: "taxe", visible: true });
+  for (let i = 0; i < 4; i++) { e = f(e, 0, J(0, { cible: 80 })); assert.equal(R.aQui(e), 0); }
+  assert.deepEqual([e.joueurs[0].plateau[0].atk, e.joueurs[0].magies.length, e.joueurs[0].pv], [12, 4, 20]); assert.throws(() => f(e, 0, J(0, SPE))); assert.equal(R.blocage(e, 0, "banniere"), null);
+  e = f(e, 0, FIN); e.joueurs[1].main = ["bourrasque", "rouille", "table"]; e.joueurs[1].magies = []; e = f(e, 1, J(0)); assert.equal(e.joueurs[0].magies.length, 4);
+  e = f(e, 1, J(0, { cible: e.joueurs[0].magies[2].uid })); assert.equal(e.joueurs[0].plateau[0].atk, 8); e = f(e, 1, J(0)); assert.equal(e.joueurs[0].magies.length, 0);
+  // Veto annule un équipement : il va au cimetière
+  e = f(f(base(["epee"], ["veto"], [u(80, "archer")]), 0, J(0, { cible: 80 })), 1, REP); assert.deepEqual([e.joueurs[0].plateau[0].atk, e.joueurs[0].cimetiere], [3, ["epee"]]);
+  // Loyer : payé au début de son tour, la magie est détruite s'il est trop cher
+  e = f(base(["banniere"], [], [u(80, "archer")]), 0, J(0)); e = f(f(e, 0, FIN), 1, FIN); assert.deepEqual([e.joueurs[0].pv, e.joueurs[0].magies.length], [19, 1]);
+  e.joueurs[0].pv = 1; e = f(f(e, 0, FIN), 1, FIN); assert.deepEqual([e.joueurs[0].pv, e.joueurs[0].magies.length, e.joueurs[0].plateau[0].atk], [1, 0, 3]);
   // À quatre : ordre de réponse, élimination, tour suivant, vainqueur
   e = R.nouvellePartie(5, 0, 4); e.tour = 5; e.phase = "battle"; e.joueurs.forEach((j) => Object.assign(j, { main: [], magies: [] }));
   e.joueurs[0].plateau = [u(80, "colosse"), u(81, "veteran"), u(82, "champion")]; e.joueurs[2].plateau = [u(90, "archer")];
@@ -333,7 +344,7 @@ for (let g = D; g < D + N; g++) {
     if (a.cachee) r.cachees++;
     e = s.etat;
     assert.equal(e.pile.length > 0, e.attente !== null);
-    e.joueurs.forEach((j) => assert(j.plateau.length <= 5 && j.main.length <= 8 && j.pv <= R.REGLAGES.pv + R.REGLAGES.pvSecond && j.plateau.every((x) => x.rendre === undefined || e.phase !== "fin") && j.normales >= 0 && j.magies.length <= 3 && (!j.elimine || !j.plateau.length) && j.plateau.every((u) => !u.mort && u.atk >= 0)));
+    e.joueurs.forEach((j) => assert(j.plateau.length <= 5 && j.main.length <= 8 && j.pv <= R.REGLAGES.pv + R.REGLAGES.pvSecond && j.plateau.every((x) => x.rendre === undefined || e.phase !== "fin") && j.normales >= 0 && j.magies.filter((m) => !m.porteur).length <= 3 && (!j.elimine || !j.plateau.length) && j.plateau.every((u) => !u.mort && u.atk >= 0)));
     // Aucune carte ne se perd ni ne se duplique
     if (!e.pile.length && !e.joueurs.some((j) => j.elimine)) assert.equal(e.joueurs.reduce((t, j) => t + j.deck.length + j.main.length + j.plateau.filter((u) => !C[u.carte].jeton).length + j.magies.length + j.cimetiere.length, 0), CARTES_EN_JEU);
     assert(++actions < 3000, "partie sans fin");

@@ -11,7 +11,7 @@ const Briques = (() => {
     perte: { texte: () => "si tu as perdu une unité depuis ton dernier tour", test: (e, n) => e.joueurs[n].pertes > 0 },
     unitesMin: { texte: (v) => `si tu as au moins ${v} unité${s(v)}`, test: (e, n, v) => e.joueurs[n].plateau.length >= v },
     magieJouee: { texte: () => "si tu as joué une magie ce tour", test: (e, n) => e.joueurs[n].magieJouee },
-    continueActive: { texte: () => "si tu as une magie Continue active", test: (e, n) => e.joueurs[n].magies.some((m) => m.visible && !m.porteur) },
+    magieActive: { texte: () => "si une de tes magies est active", test: (e, n) => e.joueurs[n].magies.some((m) => m.visible && !m.porteur) },
     derniere: { texte: () => "si tu as 1 carte en main ou moins et aucune unité", test: (e, n) => !e.joueurs[n].plateau.length && e.joueurs[n].main.length <= 1 },
     pvMax: { texte: (v) => `si ton héros a ${v} PV ou moins`, test: (e, n, v) => e.joueurs[n].pv <= v },
   };
@@ -39,6 +39,7 @@ const Briques = (() => {
     prixAttaque: (v) => `Paie ${v} PV pour attaquer.`,
     prix: (v) => `Paie ${v} PV.`,
     taxe: (v) => `Tout joueur qui joue une magie perd ${v} PV.`,
+    loyer: (v) => `Loyer : ${v} PV au début de ton tour, sinon elle est détruite.`,
     armure: (v) => `Chaque perte de PV de ton héros est réduite de ${v}.`,
     treve: () => "Personne ne peut attaquer.",
   };
@@ -47,7 +48,7 @@ const Briques = (() => {
   // Une unité cachée n'a pas d'effet de début de tour.
   const DECLENCHEURS = { arrivee: "Arrivée", flip: "Flip", flipAttaque: "Flip par une attaque", debut: "Début de ton tour", mort: "Mort", tue: "Détruit une unité au combat", terme: "Au terme" };
 
-  // Évènements adverses auxquels une magie Réponse peut répondre.
+  // Évènements adverses auxquels une magie à condition (repondA) peut répondre.
   const REPONSES = { attaque: "Quand un adversaire attaque", invocation: "Quand un adversaire invoque", magie: "Quand un adversaire joue une magie", action: "Quand un adversaire agit pendant son tour" };
 
   // Sur qui. Cibles choisies par le joueur : "ennemi" (unité adverse), "allie" (sa propre unité visible), "magie" (magie adverse).
@@ -57,7 +58,7 @@ const Briques = (() => {
   const CIBLES = {
     ennemi: { texte: "une unité adverse", choix: true, trouver: choisie, liste: (e, n) => autres(e, n).flatMap((j) => e.joueurs[j].plateau.map((u) => u.uid)) },
     allie: { texte: "une de tes unités visibles", choix: true, trouver: choisie, liste: (e, n) => e.joueurs[n].plateau.filter((u) => !u.cachee).map((u) => u.uid) },
-    magie: { texte: "une magie adverse, posée ou active", choix: true, trouver: choisie, liste: (e, n) => autres(e, n).flatMap((j) => e.joueurs[j].magies.map((m) => m.uid)) },
+    magie: { texte: "une magie ou un équipement adverse", choix: true, trouver: choisie, liste: (e, n) => autres(e, n).flatMap((j) => e.joueurs[j].magies.map((m) => m.uid)) },
     // Pour les cartes à cout "niveauCible" : unité visible, prix payable sans tomber à 0 PV, et une place libre.
     ennemiPayable: { texte: "une unité adverse visible", choix: true, trouver: choisie, liste: (e, n, max) => (e.joueurs[n].plateau.length >= max ? [] : autres(e, n).flatMap((j) => e.joueurs[j].plateau.filter((u) => !u.cachee && u.niveau < e.joueurs[n].pv).map((u) => u.uid))) },
     ennemiVisible: { texte: "une unité adverse visible", choix: true, trouver: choisie, liste: (e, n) => autres(e, n).flatMap((j) => e.joueurs[j].plateau.filter((u) => !u.cachee).map((u) => u.uid)) },
@@ -69,10 +70,10 @@ const Briques = (() => {
     tous: { texte: "chaque joueur", trouver: (e, n) => [n, ...autres(e, n)].map((j) => ({ j, cible: "heros" })) },
     toutesVisibles: { texte: "toutes les unités visibles, les tiennes aussi", trouver: (e, n) => [n, ...autres(e, n)].flatMap((j) => e.joueurs[j].plateau.filter((u) => !u.cachee).map((u) => ({ j, cible: u.uid }))) },
     faibles: { texte: "toutes les unités visibles à 3 d'attaque ou moins, les tiennes aussi", trouver: (e, n) => [n, ...autres(e, n)].flatMap((j) => e.joueurs[j].plateau.filter((u) => !u.cachee && u.atk <= 3).map((u) => ({ j, cible: u.uid }))) },
-    toutesMagies: { texte: "toutes les magies, les tiennes aussi", trouver: (e, n) => [n, ...autres(e, n)].flatMap((j) => e.joueurs[j].magies.map((m) => ({ j, cible: m.uid }))) },
+    toutesMagies: { texte: "toutes les magies et tous les équipements, les tiens aussi", trouver: (e, n) => [n, ...autres(e, n)].flatMap((j) => e.joueurs[j].magies.map((m) => ({ j, cible: m.uid }))) },
     unitesAdverses: { texte: "toutes les unités adverses", trouver: (e, n) => autres(e, n).flatMap((j) => unites(e, j)) },
     toutesUnites: { texte: "toutes les unités, les tiennes aussi", trouver: (e, n) => [n, ...autres(e, n)].flatMap((j) => unites(e, j)) },
-    magiesAdverses: { texte: "toutes les magies adverses", trouver: (e, n) => autres(e, n).flatMap((j) => e.joueurs[j].magies.map((m) => ({ j, cible: m.uid }))) },
+    magiesAdverses: { texte: "toutes les magies adverses", trouver: (e, n) => autres(e, n).flatMap((j) => e.joueurs[j].magies.filter((m) => !m.porteur).map((m) => ({ j, cible: m.uid }))) },
     mesUnites: { texte: "tes unités", trouver: (e, n) => unites(e, n) },
     plusForte: {
       texte: "la plus forte unité adverse visible",
@@ -138,15 +139,16 @@ const Briques = (() => {
 
   const COUTS = { niveauCible: "Paie le niveau de la cible en PV.", sacrifice: "Sacrifie une de tes unités.", normale: "Utilise ton invocation normale du tour." };
   const phrase = (t) => t[0].toUpperCase() + t.slice(1) + ".";
-  // Bonus permanents d'une magie Continue (aura) ou d'un Équipement (bonus) : { atk, def }.
+  // Bonus permanents d'une magie qui reste (aura) ou d'un Équipement (bonus) : { atk, def }.
   const stats = (b) => [b.atk && `${signe(b.atk)} attaque`, b.def && `${signe(b.def)} défense`].filter(Boolean).join(" et ");
   const jetons = () => (typeof CARTES !== "undefined" ? CARTES : require("./cartes.js"));
   function texte(c) {
     const r = [];
     Object.entries(MOTS).forEach(([k, t]) => { if (c[k]) r.push(t(c[k])); });
     if (c.retour) r.push("Fin du tour : revient en main s'il a attaqué.");
-    if (c.survie) r.push("Dans ta main, si ton héros tombe à 0 PV : il revient à 1 PV et la carte est défaussée.");
+    if (c.survie) r.push("Depuis ta main, si ton héros tombe à 0 PV : il revient à 1 PV.");
     if (c.duree) r.push(`Reste ${c.duree} tour${s(c.duree)}.`);
+    else if (c.reste && !c.loyer) r.push("Reste jusqu'à destruction.");
     Object.entries(c.conditions || {}).forEach(([k, v]) => r.push(c.type === "speciale" ? `${c.exclusive ? "Seulement en spéciale," : "Spéciale"} ${CONDITIONS[k].texte(v)}.` : `Jouable ${CONDITIONS[k].texte(v)}.`));
     if (c.cout) r.push(COUTS[c.cout]);
     if (c.aura) r.push(phrase(`${stats(c.aura)} pour ${CIBLES[c.aura.cible].texte}`));
@@ -159,11 +161,10 @@ const Briques = (() => {
       let t = EFFETS[f.fait].texte(f.n, f.cible || "moi", f.carte ? { ...f, ...jetons()[f.carte] } : f);
       // Deux effets de suite sur la même cible choisie.
       if (i && f.cible === l[i - 1].cible && (CIBLES[f.cible] || {}).choix) t = t.replace(CIBLES[f.cible].texte, "il");
-      if (c.repondA) r.push(`${REPONSES[c.repondA]} : ${t}.`);
+      if (c.repondA) r.push(`${c.deLaMain ? "Depuis ta main ou posée, q" : "Q"}${REPONSES[c.repondA].slice(1)} : ${t}.`);
       else if (TYPES[c.type].unite || f.quand) r.push(`${DECLENCHEURS[f.quand || "arrivee"]} : ${t}.`);
       else r.push(phrase(t));
     });
-    if (c.deLaMain) r.push("Jouable directement depuis ta main.");
     return r.join(" ");
   }
 
@@ -175,12 +176,15 @@ const Briques = (() => {
     return dure.some((k) => c[k]) || !!(c.bouclier && !u.brise) || (c.effets || []).some((f) => (f.quand || "arrivee").startsWith("flip") ? u.cachee : (f.quand || "arrivee") !== "arrivee");
   }
 
-  // reste : la magie reste sur la table, face visible, une fois jouée.
+  // Deux types hors unités : la magie et l'équipement. Ce qu'une magie a de particulier est une propriété :
+  // repondA (seulement en réponse), deLaMain (aussi depuis la main), survie (agit seule depuis la main), reste (reste active).
   const TYPES = {
     normale: { nom: "Normale", unite: true }, speciale: { nom: "Spéciale", unite: true },
-    survie: { nom: "Passive" }, magie: { nom: "Magie" }, reponse: { nom: "Réponse" }, continue: { nom: "Continue", reste: true }, equipement: { nom: "Équipement", reste: true },
+    magie: { nom: "Magie" }, equipement: { nom: "Équipement" },
   };
-  const PROPRIETES = [...Object.keys(MOTS), "jeton", "bonusSi", "bonusPar", "nom", "type", "niveau", "points", "atk", "def", "duree", "conditions", "exclusive", "retour", "survie", "choix", "cout", "repondA", "deLaMain", "effets", "aura", "bonus"];
+  // La carte reste-t-elle sur la table, face visible, une fois jouée ?
+  const reste = (c) => c.type === "equipement" || !!c.reste;
+  const PROPRIETES = [...Object.keys(MOTS), "jeton", "bonusSi", "bonusPar", "nom", "type", "niveau", "points", "atk", "def", "duree", "conditions", "exclusive", "retour", "survie", "reste", "choix", "cout", "repondA", "deLaMain", "effets", "aura", "bonus"];
   // Liste les erreurs d'écriture d'une carte ([] si tout va bien).
   function verifier(c) {
     const p = [], t = TYPES[c.type];
@@ -194,17 +198,18 @@ const Briques = (() => {
     if ((c.cout === "niveauCible") !== (c.effets || []).some((f) => f.cible === "ennemiPayable")) p.push("le coût niveauCible va avec la cible ennemiPayable");
     if (c.choix && !CHOIX[c.choix]) p.push(`choix inconnu : ${c.choix}`);
     if (!!c.choix !== (c.effets || []).some((f) => ["ressuscite", "appelle", "fouille"].includes(f.fait))) p.push("choix va avec ressuscite, appelle ou fouille");
-    if ((c.type === "survie") !== !!c.survie) p.push("survie va avec le type survie");
-    if ((c.type === "reponse") !== !!c.repondA || (c.repondA && !REPONSES[c.repondA])) p.push("repondA va avec le type reponse");
-    if (c.deLaMain && c.type !== "reponse") p.push("deLaMain va avec le type reponse");
+    ["survie", "repondA", "reste"].forEach((k) => c[k] && c.type !== "magie" && p.push(`${k} va avec le type magie`));
+    if (c.repondA && !REPONSES[c.repondA]) p.push(`évènement inconnu : ${c.repondA}`);
+    if (c.deLaMain && !c.repondA) p.push("deLaMain va avec repondA");
+    if ((c.loyer || (c.duree && !t.unite)) && !c.reste) p.push("loyer et duree demandent reste");
     if ((c.type === "equipement") !== !!c.bonus) p.push("bonus va avec le type equipement");
-    if (c.aura && !(t.unite ? ["autresAllies"] : c.type === "continue" ? ["mesUnites", "unitesAdverses"] : []).includes(c.aura.cible)) p.push("aura : continue avec mesUnites ou unitesAdverses, ou unité avec autresAllies");
+    if (c.aura && !(t.unite ? ["autresAllies"] : c.reste ? ["mesUnites", "unitesAdverses"] : []).includes(c.aura.cible)) p.push("aura : magie qui reste avec mesUnites ou unitesAdverses, ou unité avec autresAllies");
     if (c.bonusSi && !(t.unite && CONDITIONS[c.bonusSi.condition])) p.push("bonusSi va avec une unité et une condition connue");
     if (c.bonusPar && !(t.unite && COMPTES[c.bonusPar.quoi])) p.push("bonusPar va avec une unité et un compte connu");
     Object.keys(c.conditions || {}).forEach((k) => CONDITIONS[k] || p.push(`condition inconnue : ${k}`));
     (c.effets || []).forEach((f) => {
       if (!EFFETS[f.fait]) p.push(`effet inconnu : ${f.fait}`);
-      if (f.quand && !(DECLENCHEURS[f.quand] && (t.unite || (t.reste && f.quand === "debut") || (c.duree && f.quand === "terme")))) p.push(`déclencheur impossible : ${f.quand}`);
+      if (f.quand && !(DECLENCHEURS[f.quand] && (t.unite || (reste(c) && f.quand === "debut") || (c.duree && f.quand === "terme")))) p.push(`déclencheur impossible : ${f.quand}`);
       if (f.cible && !CIBLES[f.cible]) p.push(`cible inconnue : ${f.cible}`);
       else if (f.cible && CIBLES[f.cible].choix && ((f.quand && f.quand !== "arrivee") || c.repondA)) p.push("une cible choisie demande le déclencheur arrivee");
     });
@@ -218,6 +223,6 @@ const Briques = (() => {
     return f ? CIBLES[f.cible] : null;
   }
 
-  return { TYPES, COMPTES, MOTS, CONDITIONS, DECLENCHEURS, REPONSES, CIBLES, CHOIX, EFFETS, texte, aEffet, effetActif, verifier, cibleChoisie };
+  return { TYPES, reste, COMPTES, MOTS, CONDITIONS, DECLENCHEURS, REPONSES, CIBLES, CHOIX, EFFETS, texte, aEffet, effetActif, verifier, cibleChoisie };
 })();
 if (typeof module !== "undefined") module.exports = Briques;

@@ -165,12 +165,12 @@
     return (r.u.carte === "?" ? (u ? "une unité cachée" : "une magie posée") : CARTES[r.u.carte].nom) + de;
   }
   const nomUnite = (uid) => nomCible(uid).replace(/ \(.*\)$/, "");
-  // Famille d'une carte : "monstre" ou "sort". Elle décide de la couleur et de la forme partout à l'écran.
-  const famille = (c) => (unite(c) ? "monstre" : "sort");
-  const nomType = (c) => ({ normale: "Unité", speciale: "Unité spéciale", magie: "Magie" }[c.type] || "Magie " + Briques.TYPES[c.type].nom.toLowerCase());
+  // Famille d'une carte : "monstre", "sort", ou "sort equip" pour un équipement (une magie aux teintes changées). Elle décide de la couleur et de la forme partout à l'écran.
+  const famille = (c) => (unite(c) ? "monstre" : c.type === "equipement" ? "sort equip" : "sort");
+  const nomType = (c) => ({ normale: "Unité", speciale: "Unité spéciale", magie: "Magie", equipement: "Équipement" }[c.type]);
   // Illustrations en pixels, 48 x 48, quatre teintes : 0 la plus sombre, 3 la plus claire, VIDE transparent.
   // Le dessin vient de sprites.js ; sinon l'icône d'icones.js est pixelisée ici. Chaque rendu est gardé en cache.
-  const COTE = 48, VIDE = 4, TEINTES = { monstre: ["#200808", "#a83018", "#f09040", "#f8f0d8"], sort: ["#140828", "#5c2ca8", "#b898f0", "#f8f0f8"], heros: ["#181010", "#585048", "#b0a490", "#f8f0d8"] };
+  const COTE = 48, VIDE = 4, TEINTES = { monstre: ["#200808", "#a83018", "#f09040", "#f8f0d8"], sort: ["#140828", "#5c2ca8", "#b898f0", "#f8f0f8"], "sort equip": ["#082018", "#186050", "#70c8a0", "#f0f8f0"], heros: ["#181010", "#585048", "#b0a490", "#f8f0d8"] };
   const grilles = new Map(), rendus = new Map();
   const lireGrille = (l) => Uint8Array.from(l.join(""), (x) => (x >= "0" && x <= "3" ? +x : VIDE));
   function pixeliser(svg) {
@@ -249,8 +249,8 @@
     const j = vue.joueurs[n], pv = Math.max(0, j.pv);
     const magies = j.magies.map((m) => {
       const c = CARTES[m.carte], src = "p" + m.uid;
-      const cl = ["pose", !c && "dos", m.visible && "visible", choix && choix.src === src ? "choisie" : viser.has(src) ? "cible" : n === MOI && !choix && actionsDe(src).length ? "active" : ""].filter(Boolean).join(" ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom + (m.visible ? ", active" : ", posée") + (m.reste ? `, ${m.reste} tour${m.reste > 1 ? "s" : ""}` : "") : "Magie posée"}">${c ? image(c, true) + `<span>${c.nom}${m.reste ? ` (${m.reste})` : ""}</span>` : dos("sort", true)}</button>`;
+      const cl = ["pose", !c && "dos", m.visible && "visible", m.porteur && "equip", choix && choix.src === src ? "choisie" : viser.has(src) ? "cible" : n === MOI && !choix && actionsDe(src).length ? "active" : ""].filter(Boolean).join(" ");
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom + (m.porteur ? ", équipement" : m.visible ? ", active" : ", posée") + (m.reste ? `, ${m.reste} tour${m.reste > 1 ? "s" : ""}` : "") : "Magie posée"}">${c ? image(c, true) + `<span>${c.nom}${m.reste ? ` (${m.reste})` : ""}</span>` : dos("sort", true)}</button>`;
     }).join("");
     const infos = (j.elimine ? "Éliminé" : `Main ${j.main.length}, pioche ${j.deck.length}`) +
       `<button type="button" class="tombe" data-c="${n}">Cimetière ${j.cimetiere.length}</button>`;
@@ -275,8 +275,8 @@
         choix && choix.src === src ? "choisie" : viser.has(src) ? "cible" : enJeu.has(src) ? "evenement" : agit ? "active" : "",
         n === MOI && e.actif === MOI && e.phase === "battle" && u.mode === "atk" && !u.prete && !u.cachee && "fatiguee"].filter(Boolean).join(" ");
       const etat = [u.cachee && "Cachée", c && c.bouclier && !u.brise && "Bouclier", u.mode === "def" ? "Défense" : "Attaque", u.reste && `${u.reste} tour${u.reste > 1 ? "s" : ""}`].filter(Boolean).join(", ");
-      const porte = equipements.filter((m) => m.porteur === u.uid).map((m) => CARTES[m.carte].nom).join(", ");
-      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dos("monstre")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.split(", ").filter((x) => x !== "Attaque").join(", ") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
+      const portes = equipements.filter((m) => m.porteur === u.uid).map((m) => CARTES[m.carte].nom), porte = portes.join(", ");
+      return `<button type="button" class="${cl}" data-k="${src}" aria-label="${c ? c.nom : "Unité inconnue"}, ${etat}${c ? `, attaque ${u.atk}, défense ${u.def}, ${!Briques.aEffet(c) ? "sans effet" : Briques.effetActif(c, u) ? "effet actif" : "effet passé"}` : ""}${porte ? `, équipée : ${porte}` : ""}"><strong>${c ? c.nom : "Cachée"}</strong>${c ? image(c) : dos("monstre")}${prevision.has(src) ? `<em class="prevoir">${prevision.get(src)}</em>` : ""}<small>${c ? etat.split(", ").filter((x) => x !== "Attaque").join(", ") : u.mode === "def" ? "Défense" : "Attaque"}${porte ? `<span class="portee">${portes.length > 1 ? portes.length + " équipements" : porte}</span>` : ""}</small><span class="stats">${c ? statsHtml(u.atk, u.def, vague(c, u)) : ""}</span></button>`;
     }).join("");
   }
 
@@ -330,7 +330,7 @@
   const peutAttaquer = () => Regles.actionsPossibles(Regles.appliquer(e, MOI, { type: "battle" }).etat, MOI).some((a) => a.type === "attaquer");
 
   // Écran de chaîne : les maillons dans l'ordre où ils ont été joués, et leur sort pendant la résolution.
-  const VERBES = { attaque: "attaque avec", invocation: "invoque", magie: "joue" }, VERBES_TOI = { attaque: "attaques avec", invocation: "invoques", magie: "joues" };
+  const VERBES = { attaque: "attaque avec", invocation: "invoque", magie: "joue", equipement: "joue" }, VERBES_TOI = { attaque: "attaques avec", invocation: "invoques", magie: "joues", equipement: "joues" };
   const ajouterMaillon = (x, etat) => {
     const c = CARTES[x.maillon.carte], m = x.maillon;
     if (x.i === 0) chaine = [];
@@ -353,7 +353,7 @@
   }
 
   // L'effet d'une réponse, sans rappeler l'évènement qui vient d'arriver.
-  const effetSeul = (c) => detail(c).replace(/Quand un adversaire[^:]*: (.)/, (_, x) => x.toUpperCase()).replace(" Jouable directement depuis ta main.", "");
+  const effetSeul = (c) => detail(c).replace(/(Depuis ta main ou posée, q|Q)uand un adversaire[^:]*: (.)/, (_, q, x) => x.toUpperCase());
   // Demande au joueur s'il répond. choix.src retient la magie quand il reste sa cible à désigner.
   function demanderReponse() {
     chaine.forEach((m) => (m.vu = true));
@@ -541,7 +541,7 @@
     let annule = null;
     for (const suite of suites) {
       suite.filter((x) => x.t === "empile").forEach((x) => ajouterMaillon(x, etat));
-      const visible = chaine.some((m) => m.t === "magie") && (chaine.length > 1 || chaine[0].j !== MOI), sorts = suite.filter((x) => x.t === "resout");
+      const visible = chaine.some((m) => m.t === "magie" || m.t === "equipement") && (chaine.length > 1 || chaine[0].j !== MOI), sorts = suite.filter((x) => x.t === "resout");
       sorts.forEach((x) => { if (x.annule && x.i === 0) annule = chaine[0]; });
       // Résolution de la chaîne, maillon par maillon, en partant du dernier.
       if (sorts.length && visible) {
@@ -619,6 +619,7 @@
     evenements.filter((x) => x.t === "controle").forEach((x) => texte.push(`${x.j === MOI ? "Tu prends" : leJoueur(x.j) + " prend"} le contrôle de ${CARTES[x.carte].nom}.`));
     evenements.forEach((x) => {
       if (x.t === "survie") texte.push(`${x.j === MOI ? "Tu reviens" : leJoueur(x.j) + " revient"} à 1 PV grâce à ${CARTES[x.carte].nom}.`);
+      if (x.t === "loyer") texte.push(`Loyer payé : ${CARTES[x.carte].nom}.`);
       if (x.t === "retour") texte.push(`${CARTES[x.carte].nom} revient en main.`);
       if (x.t === "sauve") texte.push(`${CARTES[x.carte].nom} échappe à la destruction.`);
       if (x.t === "jeton") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
@@ -628,9 +629,9 @@
       if (x.t === "echange") texte.push(`${x.zone === "main" ? "Mains" : "Pioches"} échangées : ${nomJoueur(x.j)} et ${nomJoueur(x.avec)}.`);
       if (x.t === "invoque") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
     });
-    if (annule) texte.push(annule.t === "attaque" ? "Attaque annulée." : "Magie annulée.");
+    if (annule) texte.push(annule.t === "attaque" ? "Attaque annulée." : annule.t === "equipement" ? "Équipement annulé." : "Magie annulée.");
     if (morts.length) texte.push(`Détruit : ${morts.join(", ")}.`);
-    if (magies.length) texte.push(`Magie perdue : ${magies.join(", ")}.`);
+    if (magies.length) texte.push(`Perdu : ${magies.join(", ")}.`);
     if (evenements.some((x) => x.t === "fatigue" && x.j === MOI)) texte.push("Ton deck est vide.");
     // Gains et pertes de PV. Ils passent seuls : la bulle et la barre les montrent déjà.
     const autres = texte.length;
@@ -715,7 +716,7 @@
     avancer();
   }
 
-  const RAISONS = { tour: "pas maintenant.", phase: "seulement en Strat.", plein: "ton plateau est plein.", normale: "déjà 1 invocation normale ce tour.", condition: "condition non remplie.", speciale: "condition non remplie, et déjà 1 invocation normale ce tour.", cible: "aucune cible possible.", prix: "pas assez de PV pour payer.", reponse: "à poser, ou à jouer en réponse.", zone: "déjà 3 magies sur ta table.", survie: "elle agit seule, garde-la en main." };
+  const RAISONS = { tour: "pas maintenant.", phase: "seulement en Strat.", plein: "ton plateau est plein.", normale: "déjà 1 invocation normale ce tour.", condition: "condition non remplie.", speciale: "condition non remplie, et déjà 1 invocation normale ce tour.", cible: "aucune cible possible.", prix: "pas assez de PV pour payer.", reponse: "seulement en réponse, pose-la d'abord.", zone: "déjà 3 magies sur ta table.", survie: "elle agit seule, garde-la en main." };
   function toucher(k) {
     if (fini()) return;
     // Hors de son tour, le joueur peut toujours relire ses propres cartes face cachée.
@@ -837,9 +838,9 @@
   }).join("") + `<p id="vide">Aucune carte ici.</p>`;
   const LIGNES = [...document.querySelectorAll("#rayon .ligne")].map((el) => ({ el, id: el.dataset.id, n: el.querySelector("output"), moins: el.querySelector("[data-pas='-1']"), plus: el.querySelector("[data-pas='1']"), cout: el.querySelector(".cout") }));
   // Regroupement : par type (puis niveau), ou par niveau (puis type). Les lignes sont déplacées, jamais recréées.
-  const TYPES = Object.keys(Briques.TYPES).sort((a, b) => !!Briques.TYPES[b].unite - !!Briques.TYPES[a].unite || (a === "survie") - (b === "survie"));
+  const TYPES = Object.keys(Briques.TYPES);
   const GROUPES = {
-    type: { cles: TYPES, cle: (id) => CARTES[id].type, titre: (k) => ({ normale: "Unités normales", speciale: "Unités spéciales", magie: "Magies simples", reponse: "Réponses", continue: "Magies continues", equipement: "Équipements", survie: "Passives" }[k]) },
+    type: { cles: TYPES, cle: (id) => CARTES[id].type, titre: (k) => ({ normale: "Unités normales", speciale: "Unités spéciales", magie: "Magies", equipement: "Équipements" }[k]) },
     niveau: { cles: [1, 2, 3, 4, 5, 6, 7, 8], cle: Decks.cout, titre: (k) => `Niveau ${k} <small>(ou ${k} point${k > 1 ? "s" : ""})</small>` },
   };
   let titres = [];
@@ -857,13 +858,13 @@
   }
   $("motscles").innerHTML = Object.keys(Decks.MOTSCLES).map((m) => `<option value="${m}">`).join("");
   $("formats").innerHTML = Object.entries(Decks.FORMATS).map(([k, f]) => `<button type="button" data-format="${k}">${f.nom}</button>`).join("");
-  $("regleDeck").textContent = "Deck : " + Object.values(Decks.FORMATS).map((f) => `${f.nom}, ${f.min} à ${f.max} cartes, ${f.copies} exemplaires maximum${f.budget ? `, budget de ${f.budget} points` : ", sans budget"}`).join(". ") + ". Une unité coûte son niveau, une magie de 1 à 8 points.";
+  $("regleDeck").textContent = "Deck : " + Object.values(Decks.FORMATS).map((f) => `${f.nom}, ${f.min} à ${f.max} cartes, ${f.copies} exemplaires maximum${f.budget ? `, budget de ${f.budget} points` : ", sans budget"}`).join(". ") + ". Une unité coûte son niveau, une magie ou un équipement de 1 à 8 points.";
   // trier : refait aussi la liste visible. Sans lui, une carte retirée reste à l'écran, pour pouvoir la remettre.
   function montrerAtelier(trier) {
     const { format, cartes: d } = deckEdite(), f = Decks.FORMATS[format], b = Decks.bilan(d), p = Decks.problemes(d, format), trouvees = trier && new Set(Decks.chercher($("recherche").value));
     const jauge = (nom, v, max, trop) => `<div class="jauge ${v > trop ? "trop" : ""}"><span>${nom} <b>${v}</b> / ${max}</span><i style="width:${Math.min(100, (100 * v) / trop)}%"></i></div>`;
     $("compte").innerHTML = jauge("Cartes", b.cartes, `${f.min} à ${f.max}`, f.max) + (f.budget ? jauge("Points", b.cout, f.budget, f.budget) : "") +
-      `<p>${b.unites} unité${b.unites > 1 ? "s" : ""}, ${b.magies} magie${b.magies > 1 ? "s" : ""}, ${f.copies} exemplaires max. <b class="${p.length ? "" : "pret"}">${p.join(", ") || "Prêt à jouer"}.</b></p>`;
+      `<p>${b.unites} unité${b.unites > 1 ? "s" : ""}, ${b.magies} magie${b.magies > 1 ? "s" : ""}, ${b.equipements} équipement${b.equipements > 1 ? "s" : ""}, ${f.copies} exemplaires max. <b class="${p.length ? "" : "pret"}">${p.join(", ") || "Prêt à jouer"}.</b></p>`;
     LIGNES.forEach((l) => {
       const n = d[l.id] || 0;
       l.n.textContent = n;
@@ -871,7 +872,7 @@
       l.moins.disabled = !n;
       l.plus.disabled = n >= f.copies || b.cartes >= f.max;
       l.cout.textContent = Decks.estUnite(l.id) ? `Niv. ${Decks.cout(l.id)}` : `${Decks.cout(l.id)} pt${Decks.cout(l.id) > 1 ? "s" : ""}`;
-      if (trier) l.el.hidden = !(trouvees.has(l.id) && { tout: true, unites: Decks.estUnite(l.id), magies: !Decks.estUnite(l.id), deck: n > 0 }[filtre]);
+      if (trier) l.el.hidden = !(trouvees.has(l.id) && { tout: true, unites: Decks.estUnite(l.id), magies: CARTES[l.id].type === "magie", equipements: CARTES[l.id].type === "equipement", deck: n > 0 }[filtre]);
     });
     titres.forEach((t) => {
       const n = t.lignes.reduce((s, l) => s + (d[l.id] || 0), 0);
