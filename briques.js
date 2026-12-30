@@ -36,6 +36,8 @@ const Briques = (() => {
     garde: () => "Visible, elle empêche d'attaquer tes autres unités.",
     bouclier: () => "Survit à sa première destruction.",
     vif: () => "Visible, elle te permet de jouer tes magies depuis la main pendant le tour adverse.",
+    // Diviseurs tirés au sort à chaque attaque lancée ou reçue ; un diviseur répété sort plus souvent.
+    loterie: (v) => `Quand elle attaque, ou est attaquée en position d'attaque : son attaque est divisée au hasard par ${[...new Set(v)].map((x) => `${x} (${Math.round(100 * v.filter((y) => y === x).length / v.length)} %)`).join(", ").replace(/, ([^,]*)$/, " ou $1")}.`,
     prixAttaque: (v) => `Paie ${v} PV pour attaquer.`,
     prix: (v) => `Paie ${v} PV.`,
     taxe: (v) => `Tout joueur qui joue une magie perd ${v} PV.`,
@@ -193,6 +195,7 @@ const Briques = (() => {
     if (t.unite && !(c.atk >= 0 && c.def >= 0 && c.niveau >= 1 && c.niveau <= 8)) p.push("une unité a besoin de atk, def et niveau (1 à 8)");
     if (!t.unite && !c.jeton && !(c.points >= 1 && c.points <= 8)) p.push("une magie a besoin de points (1 à 8)");
     if (c.type === "speciale" && !c.conditions) p.push("une spéciale a besoin d'une condition");
+    if (c.loterie && !(t.unite && Array.isArray(c.loterie) && c.loterie.length && c.loterie.every((x) => x >= 1))) p.push("loterie va avec une unité et une liste de diviseurs");
     if (c.exclusive && c.type !== "speciale") p.push("exclusive va avec le type speciale");
     if (c.cout && !COUTS[c.cout]) p.push(`coût inconnu : ${c.cout}`);
     if ((c.cout === "niveauCible") !== (c.effets || []).some((f) => f.cible === "ennemiPayable")) p.push("le coût niveauCible va avec la cible ennemiPayable");

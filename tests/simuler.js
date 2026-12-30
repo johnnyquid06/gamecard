@@ -5,7 +5,7 @@ const C = require("../cartes.js"), R = require("../regles.js"), B = require("../
 const N = +process.argv[2] || 400, D = +process.argv[3] || 0;
 const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
 const PIOCHABLES = Object.keys(C).filter((id) => !C[id].jeton);
-assert.equal(PIOCHABLES.length, 101);
+assert.equal(PIOCHABLES.length, 102);
 Object.entries(C).forEach(([id, c]) => assert.deepEqual(Br.verifier(c), [], id));
 // Une carte est complète : dessin, animation, réplique pour une unité, nom qui tient sur mobile.
 {
@@ -173,6 +173,19 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   for (let i = 0; i < 4; i++) { e = f(e, i % 2, FIN); assert.equal(e.joueurs[0].plateau.length, 1); }
   assert.equal(f(e, 0, FIN).joueurs[0].plateau.length, 0);
   [[false, 12], [true, 10]].forEach(([cachee, pv]) => { e = base([], [], [], [u(90, "guerisseur", "def", cachee)]); e.joueurs[1].pv = 10; assert.equal(f(e, 0, FIN).joueurs[1].pv, pv); });
+  // Loterie : 9, 3 ou 1 d'attaque, en attaquant ou attaquée en position d'attaque ; jamais en défense. La graine reste secrète.
+  {
+    const t = { 9: 0, 3: 0, 1: 0 }, avec = (x, g) => { x.hasard = g; return x; };
+    for (let g = 0; g < 4000; g++) t[20 - f(avec(base([], [], [u(80, "vibecoder")], [], "battle"), g * 7919), 0, A("h1")).joueurs[1].pv]++;
+    assert(Object.keys(t).length === 3 && Math.abs(t[9] - 1000) < 120 && Math.abs(t[3] - 2000) < 150 && Math.abs(t[1] - 1000) < 120, JSON.stringify(t));
+    for (let g = 0; g < 40; g++) {
+      const r = R.appliquer(avec(base([], [], [u(80, "veteran")], [u(90, "vibecoder")], "battle"), g), 0, A(90)), l = r.evenements.find((x) => x.t === "loterie");
+      assert.deepEqual([r.etat.joueurs[0].plateau.length, r.etat.joueurs[1].plateau.length], l.force === 9 ? [0, 1] : [1, 0]); assert.notEqual(r.etat.hasard, g);
+      const d = R.appliquer(avec(base([], [], [u(80, "archer")], [u(90, "vibecoder", "def")], "battle"), g), 0, A(90)); assert(!d.evenements.some((x) => x.t === "loterie")); assert.equal(d.etat.joueurs[1].plateau.length, 1);
+    }
+    e = base(["epee"], [], [u(80, "vibecoder")]); assert.equal(R.vuePour(e, 0).hasard, undefined);
+    e = f(f(e, 0, J(0, { cible: 80 })), 0, { type: "battle" }); assert([9, 16, 18].includes(f(e, 0, A("h1")).joueurs[1].pv));
+  }
   // Une carte inédite faite de briques existantes marche sans code
   C.essai = { nom: "Essai", type: "normale", niveau: 2, atk: 1, def: 1, effets: [{ quand: "mort", fait: "degats", n: 2, cible: "adversaires" }, { quand: "flip", fait: "defense", n: 3, cible: "autresAllies" }] };
   assert.deepEqual(Br.verifier(C.essai), []);

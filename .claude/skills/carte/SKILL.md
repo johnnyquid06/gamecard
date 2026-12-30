@@ -40,7 +40,7 @@ Choisir un `id` court, sans accent, inutilisé. Il ne changera plus : les decks 
 
 ### Le dessin
 - Relire `CONSIGNES.md`, et deux ou trois dessins proches dans `outils/dessiner.js` ou `outils/dessins/` pour garder le même trait.
-- Aperçu, dans le dossier temporaire de la session : `node outils/dessiner.js --lot nouvelles --planche <a.html> --gros <id>`, puis capture avec Edge ou Chrome (`--headless=new --screenshot=<a.png> --window-size=1000,700 <a.html>`), puis Read de l'image.
+- Aperçu, dans le dossier temporaire de la session : `node outils/dessiner.js --lot nouvelles --planche <a.html> --gros <id>`, puis capture avec Edge ou Chrome (`--headless=new --screenshot=<a.png> --window-size=1000,700 <a.html>`), puis Read de l'image. Supprimer l'ancienne capture avant, et attendre que la nouvelle existe : le navigateur rend la main trop tôt.
 - Regarder aussi la version à 48 px en haut de la planche. Deux ou trois passes de correction. Sujet méconnaissable sans le nom : recommencer.
 - Quand c'est bon : `node outils/dessiner.js` (sans `--lot`) pour écrire `sprites.js`. Ne jamais modifier `sprites.js` à la main.
 

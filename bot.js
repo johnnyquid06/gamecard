@@ -7,6 +7,9 @@ const Bot = (() => {
   const somme = (l, f) => l.reduce((s, x) => s + f(x), 0);
   const a = (u, quand) => ((C[u.carte] || {}).effets || []).some((f) => f.quand === quand);
 
+  // Attaque sur laquelle compter : le tirage le plus faible d'une loterie.
+  const sure = (u) => { const l = (C[u.carte] || {}).loterie; return l ? Math.ceil(u.atk / Math.max(...l)) : u.atk; };
+
   function valeur(u) {
     let v = 1 + u.atk * 0.8 + u.def * 0.35;
     const c = C[u.carte] || {};
@@ -82,7 +85,7 @@ const Bot = (() => {
     // Les attaques directes suffisent-elles à éliminer quelqu'un ?
     for (const j of R.autres(vue, n)) {
       const directes = actions.filter((x) => x.type === "attaquer" && x.cible === "h" + j);
-      if (directes.length && !vue.meteo && !vue.joueurs[j].magies.some((m) => m.visible && C[m.carte].armure) && somme(directes, (x) => R.chercher(vue, x.uid).u.atk) >= vue.joueurs[j].pv) return directes[0];
+      if (directes.length && !vue.meteo && !vue.joueurs[j].magies.some((m) => m.visible && C[m.carte].armure) && somme(directes, (x) => sure(R.chercher(vue, x.uid).u)) >= vue.joueurs[j].pv) return directes[0];
     }
     const passe = actions.find((x) => x.type === "passer");
     let mieux = passe || { type: "fin" };

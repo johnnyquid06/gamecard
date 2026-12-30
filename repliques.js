@@ -46,6 +46,7 @@ const REPLIQUES = {
   revenante: "Tu m'as enterrée, c'est mignon. J'ai gardé un double des clés.",
   mage: "J'ai le pouvoir de tout arrêter. Je l'exerce depuis l'an 812.",
   bouffon: "J'insulte le roi, il me pète deux dents, on passe tous un bon moment.",
+  vibecoder: "Ça marche. Je sais pas pourquoi. Surtout, touche à rien.",
   disciple: "J'ai vendu mon rein. Il m'en reste un, si tu veux entrer au capital.",
   fauve: "Je pèse deux kilos, dont deux de haine.",
 };

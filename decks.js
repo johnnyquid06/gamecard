@@ -93,6 +93,7 @@ const Decks = (() => {
     active: { mots: ["active", "continue"], test: (c) => c.reste },
     antimagie: { mots: ["antimagie"], test: (c) => effets(c, (f) => ["magie", "magiesAdverses", "toutesMagies"].includes(f.cible)) || c.repondA === "magie" || c.taxe },
     direct: { mots: ["direct"], test: (c) => c.direct },
+    hasard: { mots: ["hasard", "chance"], test: (c) => c.loterie },
     rapide: { mots: ["rapide"], test: (c) => c.rapide || c.type === "speciale" },
   };
   const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");

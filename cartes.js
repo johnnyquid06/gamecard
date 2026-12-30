@@ -113,6 +113,9 @@ const CARTES = {
   menage:     { nom: "Grand ménage", type: "magie", points: 3, effets: [{ fait: "detruire", cible: "faibles" }] },
   fumee:      { nom: "Rideau de fumée", type: "magie", points: 3, reste: true, armure: 2, aura: { cible: "mesUnites", atk: -1 } },
 
+  // Ajoutées avec le skill carte.
+  vibecoder:  { nom: "Vibecoder en transe", type: "normale", niveau: 5, atk: 9, def: 3, loterie: [1, 3, 3, 9] },
+
   // Jetons : créés par une autre carte, jamais dans un deck, retirés du jeu quand ils quittent la table.
   disciple:   { nom: "Sous-gourou",   type: "normale", niveau: 1, atk: 2, def: 2, jeton: true },
   fauve:      { nom: "Chihuahua",      type: "normale", niveau: 1, atk: 3, def: 0, jeton: true },

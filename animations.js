@@ -57,6 +57,7 @@ const ANIM_CARTES = {
   revenante:   ["tir", { couleur: "rose", nombre: 5, taille: 2, forme: "brise" }],
   mage:        ["tir", { couleur: "magie", nombre: 3, taille: 2, forme: "zzz" }],
   bouffon:     ["coup", { couleur: "rose", nombre: 2, taille: 1.2 }],
+  vibecoder:   ["tampon", { couleur: "vert", taille: 2, mot: "BUG" }],
   disciple:    ["tir", { couleur: "or", nombre: 2, taille: 1.5, forme: "piece" }],
   fauve:       ["griffe", { couleur: "sang", nombre: 3, taille: 0.7 }],
 

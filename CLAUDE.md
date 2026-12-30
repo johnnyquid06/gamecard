@@ -45,6 +45,7 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 - Équipement : depuis la main, pendant son tour, sur une de ses unités visibles. Sans limite, jamais posé, ne prend pas de place. Ce n'est pas une magie ; Rouille et Table renversée le détruisent.
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : dés, shifumi, invocation rituelle, types de monstre.
+- Hasard en cours de partie : exception réservée à Vibecoder en transe (`loterie`), tirée par le moteur, sans dé à l'écran.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
 - Titre : Yu-Gi-Hess, parodie assumée. Logo original, ne rien copier du vrai.
 - Noms de cartes sans personne réelle ni marque. Jeu privé entre amis adultes : humour trash assumé.

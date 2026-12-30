@@ -40,7 +40,7 @@
     if (oui) finirLecture();
   }
   // Durées en millisecondes : tout le rythme du jeu se règle ici.
-  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, finTour: 450,
+  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, loterie: 750, finTour: 450,
     // lettre : par caractère écrit, sans jamais dépasser frappe pour un message. animation : multiplie la durée des animations d'attaque et d'effet.
     lettre: 11, frappe: 650, animation: 1, animationRapide: 0.6, chute: 760 };
   // choix : { src, opt?, cible?, carte? }, rempli étape par étape. src : "m3" carte en main, "u5" unité, "p7" magie posée.
@@ -261,6 +261,7 @@
   function prevoir(a) {
     const b = typeof a.cible === "string" ? null : Regles.chercher(e, a.cible);
     if (b && b.u.cachee && b.j !== MOI) return "Inconnu";
+    if ([Regles.chercher(e, a.uid), b && b.u.mode === "atk" && b].some((r) => r && CARTES[r.u.carte].loterie)) return "Au hasard";
     const { evenements: ev } = Regles.appliquer(Regles.vuePour(e, MOI), MOI, a);
     const mort = (uid) => ev.some((x) => x.t === "mort" && x.uid === uid), perte = (f) => ev.filter((x) => x.t === "degats" && f(x.j)).reduce((t, x) => t + x.n, 0);
     const lui = perte((j) => j !== MOI), moi = perte((j) => j === MOI);
@@ -497,11 +498,12 @@
       poser(halo, el.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "steps(12)" }).finished.then(() => halo.remove());
     });
   }
-  function annoncerTour(j) {
-    if (calme || fini()) return;
+  function annoncerTour(j) { if (!fini()) bandeau(j === MOI ? "À toi" : nomJoueur(j), j === MOI); }
+  function bandeau(mot, moi) {
+    if (calme) return;
     const b = document.createElement("div");
-    b.className = "tour" + (j === MOI ? " moi" : "");
-    b.textContent = j === MOI ? "À toi" : nomJoueur(j);
+    b.className = "tour" + (moi ? " moi" : "");
+    b.textContent = mot;
     $("effets").append(b);
     b.animate([{ transform: "translateX(-60%)", opacity: 0 }, { transform: "none", opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateX(60%)", opacity: 0 }], { duration: 700, fill: "forwards", easing: "steps(14)" });
     setTimeout(() => b.remove(), 700);
@@ -575,6 +577,13 @@
     let avale = false;
     if (scenes.length && enMain && !calme) enMain.style.visibility = "hidden";
     for (const s of scenes.filter((x) => !x.flip)) { avale = (await jouerScene(s, depart)) || avale; if (jeton !== partie) return; }
+    // Le résultat d'une loterie se découvre juste avant le choc.
+    for (const x of evenements.filter((y) => y.t === "loterie")) {
+      texte.push(`${CARTES[x.carte].nom} se bat avec ${x.force} d'attaque (divisée par ${x.par}).`);
+      bandeau(`Attaque ${x.force}`, x.j === MOI);
+      if (!calme) await attendre(RYTHME.loterie);
+      if (jeton !== partie) return;
+    }
     if (assaut) {
       const a = element(assaut.j, assaut.uid), b = element(assaut.k, assaut.cible), r = Regles.chercher(e, assaut.uid);
       if (!calme && a && b && r) {

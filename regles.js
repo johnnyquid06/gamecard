@@ -18,14 +18,17 @@ const Regles = (() => {
   // Les équipements sont rangés avec les magies, reconnus par leur porteur, mais ne prennent pas de place.
   const placeMagie = (j) => j.magies.filter((m) => !m.porteur).length < REGLAGES.magiesMax;
 
+  // Suite de nombres entre 0 et 1, entièrement déterminée par la graine : rend [nombre, graine suivante].
+  function tirage(graine) {
+    const g = (graine + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(g ^ (g >>> 15), g | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return [((t ^ (t >>> 14)) >>> 0) / 4294967296, g];
+  }
+
   function melanger(liste, graine) {
     let g = graine >>> 0;
-    const alea = () => {
-      g = (g + 0x6d2b79f5) >>> 0;
-      let t = Math.imul(g ^ (g >>> 15), g | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const alea = () => { const [x, suite] = tirage(g); g = suite; return x; };
     const r = [...liste];
     for (let i = r.length - 1; i > 0; i--) {
       const k = Math.floor(alea() * (i + 1));
@@ -36,11 +39,11 @@ const Regles = (() => {
 
   // listes : le deck de chaque joueur (liste d'identifiants) ; sans liste, un tirage au hasard parmi toutes les cartes.
   function nouvellePartie(graine, premier = 0, nb = 2, listes = []) {
-    const e = { version: 6, meteo: null, actif: premier, phase: "strat", tour: 0, gagnant: null, attente: null, aDemander: [], pile: [], aInvoquer: [], finForcee: false, prochainUid: 1, joueurs: [] };
+    const e = { version: 6, hasard: (graine ^ 0x5bd1e995) >>> 0, meteo: null, actif: premier, phase: "strat", tour: 0, gagnant: null, attente: null, aDemander: [], pile: [], aInvoquer: [], finForcee: false, prochainUid: 1, joueurs: [] };
     for (let n = 0; n < nb; n++) {
       const second = nb === 2 && n !== premier;
-      const tirage = melanger(Object.keys(C).filter((id) => !C[id].jeton), graine + n * 7919 + 13);
-      const deck = melanger(listes[n] || [...tirage.filter((id) => type(id).unite).slice(0, REGLAGES.deckUnites), ...tirage.filter((id) => !type(id).unite).slice(0, REGLAGES.deckMagies)], graine + n * 7919);
+      const cartes = melanger(Object.keys(C).filter((id) => !C[id].jeton), graine + n * 7919 + 13);
+      const deck = melanger(listes[n] || [...cartes.filter((id) => type(id).unite).slice(0, REGLAGES.deckUnites), ...cartes.filter((id) => !type(id).unite).slice(0, REGLAGES.deckMagies)], graine + n * 7919);
       e.joueurs.push({
         pv: REGLAGES.pv + (second ? REGLAGES.pvSecond : 0), fatigue: 0, normales: 0, magieJouee: false, pertes: 0, elimine: false,
         main: deck.splice(0, REGLAGES.mainDepart + (second ? REGLAGES.cartesSecond : 0)), plateau: [], magies: [], cimetiere: [], deck,
@@ -519,6 +522,17 @@ const Regles = (() => {
     return true;
   }
 
+  // Attaque d'une unité pour ce combat. Sans graine (la vue d'un joueur), le tirage est inconnu : on suppose le diviseur du milieu.
+  function forceDe(e, u, j, ev) {
+    const l = (C[u.carte] || {}).loterie;
+    if (!l) return u.atk;
+    let k = l.length >> 1;
+    if (e.hasard !== undefined) { const [x, suite] = tirage(e.hasard); e.hasard = suite; k = Math.floor(x * l.length); }
+    const n = Math.ceil(u.atk / l[k]);
+    ev.push({ t: "loterie", j, uid: u.uid, carte: u.carte, par: l[k], force: n });
+    return n;
+  }
+
   // Attaque contre attaque : le plus faible est détruit, son joueur perd la différence ; égalité : les deux sont détruits.
   // Attaque contre défense : la défense tient si elle est égale ou supérieure, et l'attaquant perd la différence.
   function resoudreAttaque(e, x, ev) {
@@ -533,10 +547,10 @@ const Regles = (() => {
     ev.push({ t: "attaque", j: n, uid: x.uid, k, cible: heros ? "heros" : x.cible });
     // Les dégâts viennent de l'unité « de », qui peut n'en infliger aucun aux héros.
     const frapper = (de, qui, degats) => { if (!(C[de.carte] || {}).sansDegats) blesser(e, qui, degats, ev); };
-    if (heros) return frapper(u, victime, u.atk);
+    if (heros) return frapper(u, victime, forceDe(e, u, n, ev));
     const d = b.u, percant = (C[u.carte] || {}).percant || e.joueurs.some((j) => j.magies.some((m) => m.visible && m.porteur === u.uid && C[m.carte].bonus.percant));
     // Valeurs relevées avant les destructions, qui peuvent retirer un équipement.
-    const ua = u.atk, da = d.atk, dd = d.def;
+    const ua = forceDe(e, u, n, ev), da = d.mode === "atk" ? forceDe(e, d, k, ev) : 0, dd = d.def;
     if (d.mode === "atk") {
       if (ua >= da) tuer(e, d, ev, true);
       if (ua <= da) tuer(e, u, ev, true);
@@ -628,6 +642,8 @@ const Regles = (() => {
       j.magies = j.magies.map((m) => (m.visible ? m : { uid: m.uid, carte: "?", visible: false }));
       j.plateau = j.plateau.map((u) => (u.cachee ? { uid: u.uid, carte: "?", mode: u.mode, cachee: true, atk: null, def: null, atk0: null, def0: null } : u));
     });
+    // Personne ne peut deviner les prochains tirages.
+    delete e.hasard;
     // Le choix d'une invocation cachée reste secret.
     e.pile.forEach((x) => { if (x.cachee && x.j !== n) x.choisie = "?:?"; });
     return e;

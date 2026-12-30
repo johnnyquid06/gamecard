@@ -4,3 +4,4 @@ Ajoutées avec une valeur provisoire, jamais mesurées. À traiter en session d'
 
 | Carte | Id | Valeur provisoire |
 |---|---|---|
+| Vibecoder en transe | vibecoder | niveau 5, 9/3 |
