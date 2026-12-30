@@ -86,7 +86,7 @@
       l ? [mien, ...l.map((x) => x.cartes)].map(Decks.liste) : [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste), l ? [0, ...l.map((x) => x.pv)] : []);
   };
   const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier, defi, gagnes });
-  function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etatPage())); } catch {} }
+  function sauver(etat = e) { try { localStorage.setItem(CLE, JSON.stringify({ ...etatPage(), e: etat })); } catch {} }
   // Texte écrit lettre par lettre. Il est entier dans la page dès le début, pour les lecteurs d'écran et la mise en page :
   // seul l'affichage de la fin est retardé. Un navigateur trop ancien montre tout d'un coup.
   const voile = !calme && window.Highlight && CSS.highlights ? new Highlight() : null, frappes = new Map();
@@ -537,6 +537,8 @@
     const enMain = n === MOI && action.index !== undefined && document.querySelector(`[data-k=m${action.index}]`), depart = enMain && enMain.getBoundingClientRect();
     occupe = true;
     choix = null;
+    // Un tirage est gardé avant d'être montré : recharger la page ne permet pas d'y échapper.
+    if (un("roue") || un("loterie")) sauver(etat);
     $("chaine").hidden = true;
     const assaut = un("attaque"), texte = [];
     // Une magie peut provoquer une invocation, qui ouvre une deuxième chaîne : on les montre l'une après l'autre.
@@ -628,6 +630,7 @@
     const avant = rects(), brises = calme || avale ? [] : evenements.filter((x) => x.t === "mort").map((x) => { const el = element(x.j, x.uid); return el && { el: el.cloneNode(true), r: el.getBoundingClientRect() }; }).filter(Boolean);
     brises.forEach(({ el }) => { delete el.dataset.k; el.classList.remove("cible", "active", "choisie", "evenement"); el.querySelectorAll(".prevoir").forEach((x) => x.remove()); });
     const noms = (t) => evenements.filter((x) => x.t === t).map((x) => CARTES[x.carte].nom);
+    const recachees = evenements.filter((x) => x.t === "recache").map((x) => nomUnite(x.uid));
     e = etat;
     if (fini() && !compte) compter();
     dessiner();
@@ -657,13 +660,13 @@
       if (x.t === "jeton") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
       if (x.t === "revele") texte.push(`Révélée : ${CARTES[x.carte].nom}.`);
       if (x.t === "defausse") texte.push(`${x.j === MOI ? "Tu défausses" : leJoueur(x.j) + " défausse"} ${x.n} carte${x.n > 1 ? "s" : ""}.`);
-      if (x.t === "recache") texte.push(`${nomUnite(x.uid)} repasse face cachée.`);
       if (x.t === "reagit") texte.push(`${CARTES[x.carte].nom} réagit.`);
       if (x.t === "stop") texte.push(`${x.j === MOI ? "Ton tour" : "Son tour"} s'arrête.`);
       if (x.t === "echange") texte.push(`${x.zone === "main" ? "Mains" : "Pioches"} échangées : ${nomJoueur(x.j)} et ${nomJoueur(x.avec)}.`);
       if (x.t === "invoque") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
     });
     if (annule) texte.push(annule.t === "attaque" ? "Attaque annulée." : annule.t === "pouvoir" ? "Pouvoir annulé." : annule.t === "equipement" ? "Équipement annulé." : "Magie annulée.");
+    if (recachees.length) texte.push(`Face cachée : ${recachees.join(", ")}.`);
     if (morts.length) texte.push(`Détruit : ${morts.join(", ")}.`);
     if (magies.length) texte.push(`Perdu : ${magies.join(", ")}.`);
     if (evenements.some((x) => x.t === "fatigue" && x.j === MOI)) texte.push("Ton deck est vide.");
@@ -910,7 +913,9 @@
   $("effacerSerie").addEventListener("click", () => {
     const b = $("effacerSerie");
     if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Sûr ?"; return; }
-    gagnes = 0; garderSerie(); ouvrirSerie();
+    // Un combat de la série en cours s'arrête avec elle.
+    if (defi !== null && defi > 0) { partie++; enCours = false; finirLecture(); Animations.arreter(); Roue.fermer(); $("chaine").hidden = true; }
+    gagnes = 0; garderSerie(); ouvrirAccueil("menu"); ouvrirSerie();
   });
   $("nbCartes").textContent = Decks.JOUABLES.length;
   $("liste").innerHTML = Object.values(CARTES).filter((c) => !c.jeton).map((c) => `<div><span class="vignette ${famille(c)}">${image(c)}</span><span><b>${c.nom}</b><span class="genre ${c.type}">${nomType(c)}</span></span><span>${unite(c) ? `Niveau ${c.niveau}, attaque ${c.atk}, défense ${c.def}. ` : ""}${detail(c)}</span></div>`).join("");
@@ -1125,7 +1130,7 @@
     gagnes = Serie.lire(d && "gagnes" in d ? d : lire(CLE_SERIE));
     chargerDecks((d && d.atelier) || lire(CLE_DECKS) || lire(ANCIENS_DECKS));
     const s = d && d.version === 6 ? d : lire(CLE);
-    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; defi = Serie.COMBATS[s.defi] ? s.defi : null; enCours = true; reprendreChaine(); dessiner(); return ouvrirAccueil(); }
+    if (s && s.version === 6 && s.e) { e = s.e; bilan = s.bilan; compte = s.compte; journal = s.journal || []; defi = Serie.COMBATS[s.defi] ? s.defi : null; enCours = defi === null || defi <= gagnes; if (fini() && !compte) { compter(); sauver(); } reprendreChaine(); dessiner(); return ouvrirAccueil(); }
     // Anciennes règles : la partie ne se convertit pas, le bilan est gardé.
     const vieux = [d, ...ANCIENNES.map(lire)].find((x) => x && x.bilan);
     if (vieux) bilan = vieux.bilan;

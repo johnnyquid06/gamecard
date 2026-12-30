@@ -291,7 +291,11 @@ const Regles = (() => {
       recacher: (c) => { const r = chercher(e, c.cible); if (r && !r.u.cachee && !r.u.mort) { r.u.cachee = true; r.u.mode = "def"; ev.push({ t: "recache", j: r.j, uid: r.u.uid }); } },
       recycler: (c) => {
         const j = e.joueurs[c.j];
-        j.deck = melanger([...j.deck, ...j.cimetiere], e.tour * 7919 + e.prochainUid);
+        // Dans la vue d'un joueur, l'ordre après mélange reste inconnu.
+        const vue = j.deckTrie || j.deck.includes("?");
+        let graine = e.tour * 7919 + e.prochainUid;
+        if (!vue && e.hasard !== undefined) { graine = e.hasard; e.hasard = tirage(e.hasard)[1]; }
+        j.deck = vue ? [...j.deck, ...j.cimetiere].map(() => "?") : melanger([...j.deck, ...j.cimetiere], graine);
         if (j.deckTrie) j.deckTrie = [...j.deckTrie, ...j.cimetiere].sort();
         j.cimetiere = [];
       },
@@ -441,6 +445,9 @@ const Regles = (() => {
     return l ? l.map((cible) => ({ ...a, cible })) : [a];
   });
 
+  // Deux attaques par tour : par sa carte, ou par un équipement qu'elle porte, quel que soit son propriétaire.
+  const enDouble = (e, u) => !!(C[u.carte] || {}).double || e.joueurs.some((j) => j.magies.some((m) => m.porteur === u.uid && C[m.carte].bonus.double));
+
   function actionsPossibles(e, n) {
     if (e.gagnant !== null || aQui(e) !== n) return [];
     const moi = e.joueurs[n], r = [];
@@ -484,7 +491,7 @@ const Regles = (() => {
         return [...(gardes.length ? gardes : l).map((u) => u.uid), ...((!l.length || c.direct) && !c.sansDegats ? ["h" + j] : [])];
       });
       const treve = e.joueurs.some((j) => j.magies.some((m) => m.visible && C[m.carte].treve));
-      if (!treve) moi.plateau.filter((u) => u.prete && u.mode === "atk" && u.atk > 0).forEach((u) => {
+      if (!treve) moi.plateau.filter((u) => u.prete && u.mode === "atk" && u.atk > 0 && !(u.attaques && !enDouble(e, u))).forEach((u) => {
         const c = C[u.carte] || {};
         if (!(c.prixAttaque >= moi.pv)) ciblesDe(c).forEach((cible) => r.push({ type: "attaquer", uid: u.uid, cible }));
       });
@@ -673,7 +680,7 @@ const Regles = (() => {
       const { u } = chercher(e, action.uid);
       const c = C[u.carte] || {};
       u.attaques = (u.attaques || 0) + 1;
-      u.prete = (!!c.double || moi.magies.some((m) => m.porteur === u.uid && C[m.carte].bonus.double)) && u.attaques < 2;
+      u.prete = enDouble(e, u) && u.attaques < 2;
       u.aAttaque = true;
       if (c.prixAttaque) blesser(e, n, c.prixAttaque, ev, true);
       const flip = retourner(u, n, ev);

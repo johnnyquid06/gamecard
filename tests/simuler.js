@@ -401,6 +401,11 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   e = base([], [], [u(80, "recycleur")]); e.joueurs[0].cimetiere = ["epee", "lunette", "trait"]; e = f(e, 0, P(80)); assert.deepEqual([e.joueurs[0].main, e.joueurs[0].cimetiere], [["lunette"], ["epee", "trait"]]);
   e = base([], [], [u(80, "recycleur")]); e.joueurs[0].cimetiere = ["trait"]; assert(!R.actionsPossibles(e, 0).some((a) => a.type === "pouvoir"));
   e = f(f(base(["doublons"], [], [u(80, "archer")]), 0, J(0, { cible: 80 })), 0, { type: "battle" }); e = f(f(e, 0, A("h1")), 0, A("h1")); assert.equal(e.joueurs[1].pv, 12); assert.throws(() => f(e, 0, A("h1")));
+  // Baffes : valables sur une unité empruntée, perdues avec l'équipement
+  e = base(["charme"], [], [], [u(90, "archer")]); e.joueurs[1].magies = [M("doublons", { porteur: 90 })]; e = f(f(e, 0, J(0, { cible: 90 })), 0, { type: "battle" }); e = f(f(e, 0, A("h1", 90)), 0, A("h1", 90)); assert.equal(e.joueurs[1].pv, 12);
+  e = base([], ["rouille"], [u(80, "archer")], [], "battle"); e.joueurs[0].magies = [M("doublons", { porteur: 80 })]; e = f(f(e, 0, A("h1")), 1, { ...REP, cible: 300 }); assert.deepEqual(R.actionsPossibles(e, 0), [FIN]);
+  // Mélange : l'ordre reste inconnu dans la vue du joueur
+  e = base([], [], [u(80, "archiviste", "def", true)]); e.joueurs[0].cimetiere = ["dragon", "trait", "epee"]; assert.deepEqual(R.appliquer(R.vuePour(e, 0), 0, { type: "position", uid: 80 }).etat.joueurs[0].main, ["?"]);
   // Magie : chaque magie jouée compte, sauf annulée ; reprise payée 2 PV ; force selon le cimetière
   e = f(base(["etude", "epee"], [], [u(80, "podcasteur"), u(81, "archimage")]), 0, J(0)); assert.deepEqual([pv(e), force(e, 1)], [[20, 19], [2, 5]]); assert.deepEqual(pv(f(e, 0, J(0, { cible: 80 }))), [20, 19]);
   assert.deepEqual(pv(f(f(base(["etude"], ["contresort"], [u(80, "podcasteur")]), 0, J(0)), 1, REP)), [20, 20]);
