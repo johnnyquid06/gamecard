@@ -15,6 +15,30 @@
       else return;
     }
   };
+  // Avance rapide : les fenêtres passent seules. Sinon, chacune attend « Suivant ». Le réglage est gardé d'une partie à l'autre.
+  const CLE_RAPIDE = "duel-rapide";
+  let rapide = false, valider = null;
+  try { rapide = localStorage.getItem(CLE_RAPIDE) === "1"; } catch {}
+  const lire = async (ms) => {
+    if (rapide) return attendre(ms);
+    $("lecture").hidden = false;
+    document.body.classList.add("lecture");
+    $("suivant").focus({ preventScroll: true });
+    await new Promise((r) => (valider = r));
+    await attendre(0);
+  };
+  function finirLecture() {
+    $("lecture").hidden = true;
+    document.body.classList.remove("lecture");
+    const v = valider; valider = null;
+    if (v) v();
+  }
+  function reglerRapide(oui) {
+    rapide = oui;
+    $("rapide").setAttribute("aria-pressed", oui);
+    try { localStorage.setItem(CLE_RAPIDE, oui ? "1" : "0"); } catch {}
+    if (oui) finirLecture();
+  }
   // Durées en millisecondes : tout le rythme du jeu se règle ici.
   const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, finTour: 450 };
   // choix : { src, opt?, cible?, carte? }, rempli étape par étape. src : "m3" carte en main, "u5" unité, "p7" magie posée.
@@ -119,7 +143,7 @@
   const statsHtml = (atk, def, milieu = "") => `<span class="a">${dessin("atk")}${atk}</span>${milieu}<span class="v">${dessin("def")}${def}</span>`;
   // Vague magique sur le terrain : dorée si l'effet de l'unité peut encore agir, grise s'il est passé.
   const vague = (c, u) => (Briques.aEffet(c) ? `<svg class="effet ${Briques.effetActif(c, u) ? "" : "passe"}" aria-hidden="true"><use href="#i-vague"/></svg>` : "");
-  const carteHtml = (c) => `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="sorte"><span class="genre ${c.type}">${nomType(c)}</span>${c.niveau ? `Niv. ${c.niveau}` : ""}</span><p${detail(c).length > 70 ? ` class="long"` : ""}>${detail(c)}</p>` +
+  const carteHtml = (c, j = MOI) => `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="sorte"><span class="genre ${c.type}">${nomType(c)}</span>${c.niveau ? `Niv. ${c.niveau}` : ""}</span><p${detail(c).length > 70 ? ` class="long"` : ""}>${detailDe(j, c)}</p>` +
     (unite(c) ? `<span class="stats">${statsHtml(c.atk, c.def)}</span>` : "");
 
   function barreHtml(vue, n, viser, enJeu) {
@@ -231,6 +255,7 @@
   const effetSeul = (c) => detail(c).replace(/Quand un adversaire[^:]*: (.)/, (_, x) => x.toUpperCase());
   // Demande au joueur s'il répond. choix.src retient la magie quand il reste sa cible à désigner.
   function demanderReponse() {
+    chaine.forEach((m) => (m.vu = true));
     const pos = possibles().filter((a) => a.type === "repondre"), srcs = [...new Set(pos.map(source))];
     const bouton = (attr, t, fort) => `<button type="button" ${attr} class="${fort ? "fort" : ""}">${t}</button>`;
     const { l, etape } = suivant(), titre = choix && nomSource(choix.src).nom;
@@ -248,11 +273,13 @@
   }
 
   const element = (n, cible) => document.querySelector(`[data-k="${cible === "heros" ? "h" + n : "u" + cible}"]`);
-  async function montrer(c, ms) {
-    $("vitrine").innerHTML = `<div class="carte ${famille(c)}">${carteHtml(c)}</div>`;
+  // Une carte ne demande une lecture que si l'un de ses effets se produit maintenant ; sinon elle passe seule.
+  const agitA = (c, ...quand) => (c.effets || []).some((f) => quand.includes(f.quand || "arrivee"));
+  async function montrer(j, c, ms, aLire, speciale) {
+    $("vitrine").innerHTML = `<div class="carte ${famille(c)} ${speciale ? "eclatante" : ""}">${carteHtml(c, j)}</div>`;
     $("vitrine").classList.add("vu");
     if (!calme) $("vitrine").firstChild.animate([{ transform: "scale(.7) rotateY(80deg)", opacity: 0 }, { transform: "scale(1.25)", opacity: 1 }], { duration: 200, easing: "ease-out" });
-    await attendre(ms);
+    await (aLire ? lire : attendre)(ms);
     $("vitrine").classList.remove("vu");
   }
 
@@ -282,6 +309,16 @@
     poser(el, r).animate([{ transform: "none", filter: "brightness(2.2)" }, { transform: "scale(1.08)", filter: "brightness(1)", offset: 0.3 }, { transform: "scale(.3) rotate(14deg)", opacity: 0 }], { duration: 420, easing: "ease-in", fill: "forwards" });
     setTimeout(() => el.remove(), 420);
   });
+  // Éclat jaune sur une unité qui vient d'arriver en invocation spéciale, une fois posée.
+  function eclairer(avant) {
+    if (calme) return;
+    document.querySelectorAll("#jeu .unite").forEach((el) => {
+      if (avant.has(el.dataset.k) || (CARTES[(Regles.chercher(e, +el.dataset.k.slice(1)) || { u: {} }).u.carte] || {}).jeton) return;
+      const halo = document.createElement("div");
+      halo.className = "halo";
+      poser(halo, el.getBoundingClientRect()).animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.25 }, { opacity: 1, transform: "scale(1.06)", offset: 0.55 }, { opacity: 0, transform: "scale(1.45)" }], { duration: 950, delay: 260, fill: "both", easing: "ease-out" }).finished.then(() => halo.remove());
+    });
+  }
   function annoncerTour(j) {
     if (calme || fini()) return;
     const b = document.createElement("div");
@@ -296,7 +333,9 @@
   async function jouer(n, action) {
     const jeton = partie, { etat, evenements } = Regles.appliquer(e, n, action);
     const un = (t) => evenements.find((x) => x.t === t);
-    const conter = (t) => { dire(t); noter(n, t); };
+    // dit : la dernière phrase, à relire avec le résultat si aucune fenêtre ne l'a déjà montrée.
+    let dit = "";
+    const conter = (t) => { dit = t; dire(t); noter(n, t); };
     const enMain = n === MOI && action.index !== undefined && document.querySelector(`[data-k=m${action.index}]`), depart = enMain && enMain.getBoundingClientRect();
     occupe = true;
     choix = null;
@@ -312,7 +351,8 @@
       else if (un("pose")) conter(`${qui} pose une magie.`);
       else if (action.type === "battle") conter(`${qui} passe en Battle.`);
       else if (action.type === "position") conter(`${qui} change la position : ${nomUnite(action.uid)}.`);
-      if (c && unite(c)) await montrer(c, RYTHME.carte);
+      if (c || action.type === "battle") dit = "";
+      if (c && unite(c)) await montrer(n, c, RYTHME.carte, agitA(c, "arrivee"), action.speciale);
       if (jeton !== partie) return;
     } else {
       const joue = un("jouer");
@@ -328,7 +368,10 @@
       // Résolution de la chaîne, maillon par maillon, en partant du dernier.
       if (sorts.length && visible) {
         montrerChaine(-1);
-        await attendre(chaine.length > 1 ? RYTHME.maillon : RYTHME.magie);
+        // Seule une magie adverse pas encore vue demande une lecture.
+        const nouvelle = chaine.some((m) => m.j !== MOI && !m.vu), ms = chaine.length > 1 ? RYTHME.maillon : RYTHME.magie;
+        chaine.forEach((m) => (m.vu = true));
+        await (nouvelle ? lire(ms) : attendre(ms));
         for (const x of sorts) {
           if (jeton !== partie) return;
           chaine[x.i].sort = x.annule ? "annule" : "fait";
@@ -339,13 +382,13 @@
         if (jeton !== partie) return;
       }
       for (const x of suite.filter((y) => y.t === "invoque" && y.j !== MOI)) {
-        await montrer(CARTES[x.carte], RYTHME.carte);
+        await montrer(x.j, CARTES[x.carte], RYTHME.carte, agitA(CARTES[x.carte], "arrivee"), true);
         if (jeton !== partie) return;
       }
     }
     if (assaut) conter(`${nomUnite(assaut.uid)} attaque ${nomCible(assaut.cible === "heros" ? "h" + assaut.k : assaut.cible)}.`);
     for (const f of evenements.filter((x) => x.t === "flip")) {
-      if (f.j !== MOI) { dire(`Révélée : ${CARTES[f.carte].nom}. ${detailDe(f.j, CARTES[f.carte])}`); await montrer(CARTES[f.carte], RYTHME.revelation); }
+      if (f.j !== MOI) { dire(`Révélée : ${CARTES[f.carte].nom}. ${detailDe(f.j, CARTES[f.carte])}`); await montrer(f.j, CARTES[f.carte], RYTHME.revelation, agitA(CARTES[f.carte], "flip", ...(assaut && assaut.cible === f.uid ? ["flipAttaque"] : []))); }
       if (jeton !== partie) return;
       if ((CARTES[f.carte].effets || []).some((x) => x.quand === "flip" || (x.quand === "flipAttaque" && assaut && assaut.cible === f.uid))) texte.push(`Flip de ${CARTES[f.carte].nom}.`);
     }
@@ -371,6 +414,8 @@
     e = etat;
     if (fini() && !compte) { compte = true; bilan[e.gagnant === MOI ? "v" : "d"]++; }
     dessiner();
+    // Avant l'animation : pendant qu'elle glisse, la carte n'est pas encore à sa place.
+    if (action.speciale || un("invoque")) eclairer(avant);
     animer(avant, evenements, depart);
     briser(brises);
     const tour = evenements.filter((x) => x.t === "tour").pop();
@@ -401,7 +446,12 @@
     if (morts.length) texte.push(`Détruit : ${morts.join(", ")}.`);
     if (magies.length) texte.push(`Magie perdue : ${magies.join(", ")}.`);
     if (evenements.some((x) => x.t === "fatigue" && x.j === MOI)) texte.push("Ton deck est vide.");
+    // Gains et pertes de PV. Ils passent seuls : la bulle et la barre les montrent déjà.
+    const autres = texte.length;
+    if (e.meteo === "inverse" && evenements.some((x) => ["soin", "degats"].includes(x.t) && x.n)) texte.push(`${CARTES.envers.nom} : les dégâts soignent, les soins blessent.`);
     e.joueurs.forEach((_, k) => {
+      const g = evenements.filter((x) => x.t === "soin" && x.j === k).reduce((s, x) => s + x.n, 0);
+      if (g) texte.push(k === MOI ? `Tu récupères ${g} PV.` : `${leJoueur(k)} récupère ${g} PV.`);
       const p = evenements.filter((x) => x.t === "degats" && x.j === k).reduce((s, x) => s + x.n, 0);
       if (p) texte.push(k === MOI ? `Tu perds ${p} PV.` : `${leJoueur(k)} perd ${p} PV.`);
     });
@@ -411,10 +461,12 @@
     noter(n, texte.join(" "));
     sauver();
     await attendre(RYTHME.action);
-    if (jeton === partie) suite(texte.join(" "));
+    const relire = !rapide && dit && (assaut ? assaut.j : n) !== MOI;
+    // Combat, pose cachée, position, PV : l'animation suffit, le message passe seul.
+    if (jeton === partie) suite([relire && dit, ...texte].filter(Boolean).join(" "), !!assaut || !autres);
   }
 
-  function suite(message) {
+  function suite(message, passe) {
     if (fini()) {
       occupe = false; dessiner();
       const g = e.gagnant === MOI, reste = e.joueurs.filter((j) => !j.elimine).length;
@@ -428,7 +480,7 @@
     if (qui !== MOI) {
       const repond = e.attente !== null;
       occupe = true; dessiner(); dire(message || (repond ? "" : `${leJoueur(qui)} réfléchit.`));
-      attendre(repond ? RYTHME.reponse : message ? RYTHME.message : RYTHME.bot).then(() => { if (jeton === partie) jouer(qui, Bot.choisir(Regles.vuePour(e, qui), qui)); });
+      (message && !repond ? (passe ? attendre : lire)(RYTHME.message) : attendre(repond ? RYTHME.reponse : RYTHME.bot)).then(() => { if (jeton === partie) jouer(qui, Bot.choisir(Regles.vuePour(e, qui), qui)); });
       return;
     }
     if (e.attente === MOI) {
@@ -439,7 +491,7 @@
     // Plus aucune attaque : le tour se termine seul.
     if (e.phase === "battle" && !Regles.actionsPossibles(e, MOI).some((a) => a.type === "attaquer")) {
       occupe = true; dessiner(); dire(message || "Plus d'attaque possible.");
-      attendre(RYTHME.finTour).then(() => { if (jeton === partie) jouer(MOI, { type: "fin" }); });
+      (message && !passe ? lire : attendre)(message ? RYTHME.message : RYTHME.finTour).then(() => { if (jeton === partie) jouer(MOI, { type: "fin" }); });
       return;
     }
     occupe = false; dessiner();
@@ -537,6 +589,7 @@
 
   function recommencer(nb) {
     partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
+    finirLecture();
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
     ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
@@ -723,13 +776,13 @@
     ["commencer", "menu", "preparer"].forEach((x) => ($(x).hidden = x !== volet));
     $("accueil").classList.toggle("titre-seul", volet === "commencer");
     document.querySelector("[data-menu=continuer]").hidden = !enCours || fini();
-    $("accueil").hidden = false; $("jeu").inert = $("chaine").inert = true;
+    $("accueil").hidden = false; $("jeu").inert = $("chaine").inert = $("lecture").inert = true;
     if (volet === "preparer") montrerPreparer();
     const b = volet === "commencer" ? $("commencer") : volet === "menu" ? $("menu").querySelector("button:not([hidden])") : $("preparer").querySelector("[type=submit]");
     b.focus({ preventScroll: true });
   }
   function cacherAccueil() {
-    $("accueil").hidden = true; $("jeu").inert = $("chaine").inert = false;
+    $("accueil").hidden = true; $("jeu").inert = $("chaine").inert = $("lecture").inert = false;
     const r = reprendre; reprendre = null;
     if (r) r();
   }
@@ -764,6 +817,11 @@
     l[(l.indexOf(document.activeElement) + pas + l.length) % l.length].focus();
   });
 
+  $("suivant").addEventListener("click", finirLecture);
+  $("passerTout").addEventListener("click", () => reglerRapide(true));
+  $("rapide").addEventListener("click", () => reglerRapide(!rapide));
+  reglerRapide(rapide);
+
   // Menu et forfait, accessibles pendant la partie et pendant une réponse.
   document.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-accueil]")) ouvrirAccueil("menu");
@@ -773,7 +831,7 @@
     $("forfait").close();
     if (fini()) return;
     // Tout ce qui était en cours s'arrête : la partie change de numéro.
-    partie++; choix = null; chaine = []; $("chaine").hidden = true; $("vitrine").classList.remove("vu");
+    partie++; choix = null; chaine = []; finirLecture(); $("chaine").hidden = true; $("vitrine").classList.remove("vu");
     if ($("cartes").open) $("cartes").close();
     noter(MOI, "Tu abandonnes.");
     e = Regles.abandonner(e, MOI).etat;

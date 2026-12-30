@@ -289,3 +289,14 @@ select:focus-visible,input:focus-visible,#preparer button:focus-visible,dialog b
 .groupe b{font:600 15px/1 var(--titre);color:var(--or)}.groupe small{font-size:14px;font-weight:500}
 /* Écran bas : le réglage de la partie prend la place de la carte. */
 @media(max-height:760px){#accueil:has(#preparer:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#preparer:not([hidden])) :is(#defile,#dicton){display:none}}
+
+/* Lecture : « Suivant » toujours au même endroit, au-dessus de la main et des fenêtres */
+#lecture{position:fixed;z-index:5;left:50%;bottom:14px;translate:-50% 0;width:min(440px,calc(100% - 24px));display:flex;gap:8px;filter:drop-shadow(0 4px 12px #000a)}
+#lecture button{min-height:54px;padding:0 14px;border-radius:10px;font:700 18px/1 var(--titre);background:#1d6472;color:#fff}
+#lecture #suivant{flex:1;font-size:25px;background:var(--or);color:var(--encre)}
+.lecture #chaine{padding-bottom:80px}
+#commandes #rapide{font-size:26px;padding:0 0 4px;flex:none;width:44px}
+#commandes #rapide[aria-pressed=true]{background:var(--or);color:var(--encre)}
+/* Invocation spéciale */
+.halo{position:absolute;border-radius:10px;border:4px solid var(--or);background:#ffd23f55;box-shadow:0 0 26px 8px var(--or)}
+#vitrine .eclatante{outline:4px solid var(--or);box-shadow:0 0 34px 10px var(--or)}

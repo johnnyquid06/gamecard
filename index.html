@@ -34,13 +34,14 @@
     <section id="milieu">
       <ol id="phases" aria-label="Phases du tour"><li>Pioche</li><li>Strat</li><li>Battle</li><li>Stop</li></ol>
       <p id="info" aria-live="polite"></p>
-      <div id="commandes"><button id="histo" type="button">Journal</button><button type="button" data-accueil>Menu</button><button type="button" data-forfait>Forfait</button><button id="avance" type="button">Stop</button></div>
+      <div id="commandes"><button id="histo" type="button">Journal</button><button type="button" data-accueil>Menu</button><button type="button" data-forfait>Forfait</button><button id="rapide" type="button" aria-label="Avance rapide" title="Avance rapide">»</button><button id="avance" type="button">Stop</button></div>
       <div id="options" hidden></div>
     </section>
     <section id="main" aria-label="Ta main"></section>
   </div>
 </main>
 <section id="chaine" aria-label="Chaîne" aria-live="polite" hidden></section>
+<div id="lecture" hidden><button type="button" id="suivant">Suivant</button><button type="button" id="passerTout" aria-label="Activer l'avance rapide">Rapide »</button></div>
 <div id="vitrine" aria-hidden="true"></div>
 <div id="effets" aria-hidden="true"></div>
 <dialog id="regles" aria-labelledby="titreRegles">
@@ -50,7 +51,8 @@
     <li>À 2 joueurs, celui qui joue en second commence à 19 PV au lieu de 15.</li>
     <li>De 2 à 4 joueurs, chacun pour soi. Un héros à 0 PV est éliminé, le dernier en jeu gagne.</li>
     <li>Tour : Pioche, Strat (jouer ses cartes), Battle (attaquer), Stop. Le gros bouton mène à la phase suivante. Sans attaque possible, il passe directement à Stop, et le tour se termine seul après ta dernière attaque.</li>
-    <li>Touche une carte, ou son nom dans un message, pour lire son texte. Touche l'écran pour accélérer le tour des bots.</li>
+    <li>Touche une carte, ou son nom dans un message, pour lire son texte. « Suivant » apparaît quand un bot joue une magie ou déclenche un effet : prends le temps de lire. Les combats et les poses simples passent seuls, avec un éclat jaune si l'invocation est spéciale.</li>
+    <li>Avance rapide (bouton ») : allumée en jaune, les fenêtres passent seules, et toucher l'écran accélère encore.</li>
     <li id="regleDeck"></li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
