@@ -236,7 +236,8 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 
 /* Accueil : écran titre, puis menu */
 #accueil{--focus:var(--f0);position:fixed;inset:0;z-index:6;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(170px,1fr) auto auto;justify-items:center;gap:12px;padding:max(16px,3dvh) 16px;background:linear-gradient(var(--f0) 0 44%,var(--m1) 44% 45%,var(--f0) 45% 46.5%,var(--m1) 46.5% 49%,var(--f0) 49% 50%,transparent 50%),var(--trame) var(--f3)}
-#accueil h1{margin:0;font-size:clamp(66px,20vw,132px);line-height:.72;padding-bottom:.12em;text-align:center;text-wrap:balance;color:var(--f3);text-shadow:4px 4px 0 var(--m1),8px 8px 0 var(--m0)}
+#accueil h1{margin:0;width:min(100%,528px,72dvh);line-height:0}
+#accueil h1 img{width:100%;height:auto}
 #defile{position:relative;width:100%;overflow-x:clip}
 #defile .carte{position:absolute;inset:0;margin:auto;height:min(100%,330px);width:auto;aspect-ratio:5/7;grid-template-rows:auto minmax(0,1fr) auto}
 #defile .carte.monstre{box-shadow:0 0 0 3px var(--f3),0 0 0 6px var(--f0)}

@@ -1,4 +1,4 @@
-# Duel de cartes
+# Yu-Gi-Hess
 
 Jeu de cartes type TCG allégé, jouable dans le navigateur contre des bots. JavaScript sans dépendance ni compilation : ouvrir `index.html` suffit.
 
@@ -18,6 +18,7 @@ Alex est le directeur général. L'agent `directeur-production` compose l'équip
 - `ecran.js`, `style.css`, `index.html` : affichage. Rythme : constante `RYTHME` dans `ecran.js`
 - `sprites.js` : dessins des cartes en pixels, 48 x 48, 4 teintes (clé = id). Fichier produit : ne pas le modifier à la main
 - `outils/dessiner.js`, `outils/dessins/` : source des dessins. `node outils/dessiner.js` réécrit `sprites.js`. Style : `outils/dessins/CONSIGNES.md`
+- `logo.svg`, `icone.svg` : logo et icône d'onglet, produits par `node outils/logo.js`. Ne pas les modifier à la main
 - `animations.js` : animations d'attaque et d'effet, une par carte (clé = id), réglages en haut du fichier
 - `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
 - `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
@@ -33,5 +34,6 @@ Après tout changement de règle ou de carte : `node tests/simuler.js 400`
 - Unités faibles : gros atout. Fortes : peu d'atout ou une contrepartie.
 - Exclus : dés, shifumi, invocation rituelle, types de monstre.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
+- Titre : Yu-Gi-Hess, parodie assumée. Logo original, ne rien copier du vrai.
 - Noms de cartes sans personne réelle ni marque. Jeu privé entre amis adultes : humour trash assumé.
 - Noms : 22 caractères maximum, aucun mot de plus de 11 lettres (affichage mobile).

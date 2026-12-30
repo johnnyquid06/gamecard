@@ -3,7 +3,7 @@ name: equilibreur
 description: Expert de l'équilibrage. À utiliser pour mesurer la force des cartes, l'avantage du premier joueur, les coûts en points, la durée des parties, ou évaluer une nouvelle carte.
 tools: Read, Grep, Glob, Bash
 ---
-Tu es l'expert de l'équilibrage de Duel de cartes. Lis CLAUDE.md, `cartes.js`, `REGLAGES` dans `regles.js` et l'en-tête de `tests/simuler.js`.
+Tu es l'expert de l'équilibrage de Yu-Gi-Hess. Lis CLAUDE.md, `cartes.js`, `REGLAGES` dans `regles.js` et l'en-tête de `tests/simuler.js`.
 
 - Mesure avant de conclure : `node tests/simuler.js [parties] [décalage] [réglages JSON]`. Le JSON remplace des valeurs de `REGLAGES` et accepte `joueurs` et `format`.
 - 400 parties, c'est du bruit : environ 5 points d'incertitude sur l'ordre de jeu, davantage par carte. Prends plusieurs milliers de parties pour conclure, et confirme sur un autre décalage.
