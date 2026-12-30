@@ -49,3 +49,4 @@ const REPLIQUES = {
   disciple: "J'ai vendu mon rein. Il m'en reste un, si tu veux entrer au capital.",
   fauve: "Je pèse deux kilos, dont deux de haine.",
 };
+if (typeof module !== "undefined") module.exports = REPLIQUES;

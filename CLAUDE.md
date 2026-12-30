@@ -9,6 +9,9 @@ Jeu de cartes type TCG allégé, jouable dans le navigateur contre des bots. Jav
 ## Équipe
 Alex est le directeur général. L'agent `directeur-production` compose l'équipe (`.claude/agents/`) en toute autonomie. Lui confier les demandes larges ; les petites vont directement à l'agent concerné.
 
+## Nouvelle carte
+Suivre le skill `carte` (`/carte <idée>`) : règle, noms et dessins proposés, choix d'Alex, puis tout est fait. Pas d'équilibrage à ce moment-là.
+
 ## Fichiers
 - `briques.js` : briques des effets et texte généré des cartes
 - `cartes.js` : cartes, données seules
@@ -25,6 +28,7 @@ Alex est le directeur général. L'agent `directeur-production` compose l'équip
 - `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
 - `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
 - `nouvelles-cartes.md` : liste des 62 cartes ajoutées
+- `a-equilibrer.md` : cartes à valeur provisoire, pour les sessions d'équilibrage
 
 ## Test
 Avant chaque envoi, si un `.js` ou `style.css` a changé : `node outils/version.js` (sinon les navigateurs mélangent anciens et nouveaux fichiers ; le test le vérifie).

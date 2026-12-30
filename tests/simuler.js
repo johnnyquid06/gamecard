@@ -7,6 +7,16 @@ const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
 const PIOCHABLES = Object.keys(C).filter((id) => !C[id].jeton);
 assert.equal(PIOCHABLES.length, 101);
 Object.entries(C).forEach(([id, c]) => assert.deepEqual(Br.verifier(c), [], id));
+// Une carte est complète : dessin, animation, réplique pour une unité, nom qui tient sur mobile.
+{
+  const S = require("../sprites.js"), P = require("../repliques.js"), { ANIM_CARTES: A } = require("../animations.js");
+  const TOLERES = ["resurrection", "mobilisation"];   // un mot de 12 lettres, d'avant la règle
+  Object.entries(C).forEach(([id, c]) => {
+    assert(S[id], `${id} : pas de dessin`); assert(A[id], `${id} : pas d'animation`);
+    if (Br.TYPES[c.type].unite) assert(P[id] && P[id].length <= 80, `${id} : réplique absente ou trop longue`);
+    assert(c.nom.length <= 22 && (TOLERES.includes(id) || c.nom.split(/[\s'’-]+/).every((m) => m.length <= 11)), `${id} : nom trop long`);
+  });
+}
 assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effets: [{ fait: "vol" }] }).length === 3);
 
 // Vague magique : [carte, cachée, brisé, a un effet, peut encore agir]
