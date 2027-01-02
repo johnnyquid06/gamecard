@@ -8,13 +8,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
-<link rel="stylesheet" href="style.css?v=9497f602">
+<link rel="stylesheet" href="style.css?v=d91fcf9f">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dessins"></defs></svg>
 <button id="allumer" type="button" hidden><img src="icone.svg" alt="" width="144" height="144"><span>Appuie pour allumer</span></button>
 <section id="accueil" aria-label="Accueil">
-  <button id="son" type="button" aria-label="Musique"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path class="ondes" d="M7 4h1v4H7zM9 2h1v8H9z"/><path class="croix-son" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z"/></svg></button>
+  <button id="son" class="son" type="button" aria-label="Musique"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path class="ondes" d="M7 4h1v4H7zM9 2h1v8H9z"/><path class="croix-son" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z"/></svg></button>
   <button id="style" type="button" title="Changer de son"></button>
   <button id="tete" type="button" data-avatars aria-label="Changer d'avatar" title="Changer d'avatar"><img alt="" width="48" height="48"></button>
   <h1><img src="logo.svg" alt="Yu-Gi-Hess" width="186" height="103"></h1>
@@ -41,6 +41,7 @@
     <section id="milieu">
       <ol id="phases" aria-label="Phases du tour"><li>Pioche</li><li>Strat</li><li>Battle</li><li>Stop</li></ol>
       <p id="info" aria-live="polite"></p>
+      <button id="sonDuel" class="son" type="button" aria-label="Musique"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path class="ondes" d="M7 4h1v4H7zM9 2h1v8H9z"/><path class="croix-son" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z"/></svg></button>
       <div id="commandes"><button id="histo" type="button">Journal</button><button type="button" data-accueil>Menu</button><button type="button" data-forfait>Forfait</button><button id="rapide" type="button" aria-label="Avance rapide" title="Avance rapide">»</button><button id="avance" type="button">Stop</button></div>
       <div id="options" hidden></div>
     </section>
@@ -68,7 +69,7 @@
     <li>Série : cinq combats de plus en plus durs, chacun pour soi. Une défaite fait recommencer le combat, pas la série. Tu peux changer de deck entre deux combats.</li>
     <li>Aléatoire : tout le monde joue un deck tiré au sort, retiré à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, beaucoup de doubles. Full : 40 cartes, sans compter les points.</li>
     <li>Entre potes : de 2 à 4 joueurs avec un code, des bots prennent les places vides. 60 secondes pour chaque action, 15 pour répondre, puis ton tour passe. Si quelqu'un part, un bot joue à sa place. Si le créateur ferme sa page, la partie s'arrête. Ces parties ne comptent pas au bilan.</li>
-    <li>À plusieurs, un sablier rouge tourne à côté du joueur qu'on attend. Entre potes, il indique aussi les secondes qui lui restent, et le jeu râle à 15 secondes de la fin de ton tour. Le bouton muet de l'accueil le fait taire.</li>
+    <li>À plusieurs, un sablier rouge tourne à côté du joueur qu'on attend. Entre potes, il indique aussi les secondes qui lui restent, et le jeu râle à 15 secondes de la fin de ton tour. Le bouton muet le fait taire.</li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
   </ul>
@@ -220,7 +221,7 @@
 <script src="serie.js?v=a542a3e5"></script>
 <script src="roue.js?v=fa751585"></script>
 <script src="ecran.js?v=15ef4dac"></script>
-<script src="musique.js?v=1d5f03ce"></script>
+<script src="musique.js?v=7f229977"></script>
 <script src="collection.js?v=4e941c1e"></script>
 <script src="peerjs.js?v=7f14d35e"></script>
 <script src="salon.js?v=b904617c"></script>

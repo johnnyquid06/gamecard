@@ -3,7 +3,9 @@
 // Mélodies originales. Partition écrite ici, calculée en sons par le navigateur, sans fichier audio.
 // Note : "D5/2" = ré octave 5 pendant 2 doubles croches. "R" = silence. Une mesure = 16. "|" ne sert qu'à lire.
 const Musique = (() => {
-  const VOLUME = 0.3, TAUX = 32000;
+  // Navigateur piloté par un test : tout marche, mais rien ne sort des enceintes.
+  const ROBOT = typeof navigator !== "undefined" && (navigator.webdriver === true || /Headless/.test(navigator.userAgent));
+  const VOLUME = ROBOT ? 0 : 0.3, TAUX = 32000;
 
   // 1. Solennel, environ 9 secondes : joué une fois par visite. Il finit en suspens pour lancer la suite.
   const INTRO = {
@@ -305,7 +307,7 @@ const Musique = (() => {
   const prets = {}, enCalcul = {}, places = {};
   try { muet = localStorage.getItem(CLE) === "1"; if (localStorage.getItem(CLE_STYLE) === "retro") style = "retro"; } catch {}
   // Le morceau qui va avec l'écran, ou null. L'écran de résultat reste silencieux.
-  const voulu = () => muet || document.hidden ? null : !$("accueil").hidden ? "menu" : $("resultat").open ? null : "calme";
+  const voulu = () => muet ? null : !$("accueil").hidden ? "menu" : $("resultat").open ? null : "calme";
 
   async function preparer(nom) {
     const s = style, cle = nom + "/" + s;
@@ -376,17 +378,23 @@ const Musique = (() => {
     suivre();
   }
   for (const g of ["click", "keydown"]) document.addEventListener(g, reveiller, true);
-  document.addEventListener("visibilitychange", suivre);
+  // Page cachée, téléphone verrouillé ou onglet fermé : le son se fige tout de suite, et reprend au même endroit.
+  const veiller = () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!muet) ctx.resume().catch(() => {}); };
+  document.addEventListener("visibilitychange", veiller);
+  addEventListener("pagehide", () => { if (ctx) ctx.suspend().catch(() => {}); });
+  addEventListener("pageshow", veiller);
   const guet = new MutationObserver(suivre);
   guet.observe($("accueil"), { attributes: true, attributeFilter: ["hidden"] });
   guet.observe($("resultat"), { attributes: true, attributeFilter: ["open"] });
 
   // Le bouton montre ce qu'on entend : barré tant que le navigateur bloque le son.
-  const bouton = $("son");
-  function montrer() { bouton.setAttribute("aria-pressed", String(!!joue)); bouton.title = joue ? "Couper la musique" : "Mettre la musique"; }
-  bouton.addEventListener("click", (ev) => {
+  const boutons = [$("son"), $("sonDuel")], permis = () => !muet && !!ctx && ctx.state === "running";
+  function montrer() { for (const b of boutons) { b.setAttribute("aria-pressed", String(permis())); b.title = permis() ? "Couper la musique" : "Mettre la musique"; } }
+  // En duel, toucher l'écran accélère les animations : pas ce bouton.
+  for (const b of boutons) b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  for (const b of boutons) b.addEventListener("click", (ev) => {
     ev.stopPropagation(); // sinon l'écran titre prend ce clic pour « commencer »
-    muet = !!joue;
+    muet = permis();
     try { localStorage.setItem(CLE, muet ? "1" : "0"); } catch {}
     reveiller(); suivre();
   });
@@ -406,7 +414,7 @@ const Musique = (() => {
   // Rappel à l'ordre du joueur qui traîne : la voix française de son appareil, ou deux bips s'il n'en a pas. Muet avec la musique.
   const RALE = ["Putain, mais joue !", "Bon, tu joues, ou on commande à manger ?", "Allô ? C'est à toi, bordel !", "Joue, merde ! On vieillit, là.", "Quinze secondes. Même ma grand-mère a déjà joué."];
   function raler() {
-    if (muet) return;
+    if (muet || ROBOT) return;
     const s = window.speechSynthesis, fr = s ? s.getVoices().filter((v) => /^fr/i.test(v.lang)) : [], voix = fr.find((v) => /fr.fr/i.test(v.lang)) || fr[0];
     if (!voix) {
       if (ctx && ctx.state === "running") [0, 0.18].forEach((d) => {
@@ -429,6 +437,6 @@ const Musique = (() => {
     $("allumer").addEventListener("click", allumer);
     setTimeout(() => { preparer("menu"); reveiller(); }, 50); // calculée d'avance, pour démarrer pile au clic
   }
-  return { calculer, enCours: () => (joue ? joue.cle : null), raler };
+  return { calculer, enCours: () => (joue ? joue.cle : null), volume: VOLUME, raler };
 })();
 if (typeof module !== "undefined") module.exports = Musique;

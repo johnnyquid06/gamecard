@@ -107,12 +107,15 @@ img{image-rendering:pixelated;user-select:none}
 
 /* Bas de l'écran : phases, boîte de dialogue, commandes, main */
 #dock{position:sticky;bottom:0;z-index:2;background:var(--f0)}
-#milieu{padding:6px max(12px,calc(50% - 480px))}
+#milieu{display:grid;grid-template-columns:minmax(0,1fr);padding:6px max(12px,calc(50% - 480px))}
+#phases,#info,#sonDuel,#commandes,#options{grid-column:1}
+#phases{grid-row:1}#info,#sonDuel{grid-row:2}#commandes,#options{grid-row:3}
+#sonDuel{justify-self:end;align-self:center;width:44px;height:44px;margin-right:9px;display:grid;place-items:center;color:var(--f0);--focus:var(--f0)}
 #phases{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font:19px/20px var(--titre);color:var(--f2)}
 #phases li{border-bottom:3px solid var(--f1)}
 #phases .ici{color:var(--f0);background:var(--or);border-color:var(--or)}
 #info,#chaine,dialog,#menu,#preparer,.replique,#dicton,.cri{border:12px solid;border-image:var(--cadre) 6 fill/12px;background:var(--f3) padding-box;color:var(--f0)}
-#info{margin:0;height:78px;padding:0 4px;display:flex;align-items:center;font-size:15px;font-weight:500;line-height:1.25;overflow:auto;--focus:var(--f0)}
+#info{margin:0;height:78px;padding:0 40px 0 4px;display:flex;align-items:center;font-size:15px;font-weight:500;line-height:1.25;overflow:auto;--focus:var(--f0)}
 #info>span{margin:auto 0;width:100%}
 #info.long{font-size:13px;line-height:1.15}
 #commandes,#options{display:flex;gap:6px;margin-top:4px}
@@ -290,9 +293,12 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 #allumer[hidden]{display:none}
 #son{position:fixed;right:6px;bottom:6px;z-index:1;width:44px;height:44px;display:grid;place-items:center;background:var(--f3);color:var(--f0);border:3px solid var(--f0)}
 #style{position:fixed;right:56px;bottom:6px;z-index:1;height:44px;padding:0 9px 3px;font-size:20px;background:var(--f3);color:var(--f0);border:3px solid var(--f0)}
-#son[aria-pressed=false] .ondes,#son[aria-pressed=true] .croix-son{display:none}
+.son[aria-pressed=false] .ondes,.son[aria-pressed=true] .croix-son{display:none}
 #menu button{min-height:46px;padding:0 12px 0 40px;text-align:left;font-size:34px;position:relative}
 #menu button:focus-visible{outline:0}
+/* Une partie attend : le bouton passe devant tous les autres. */
+#menu [data-menu=continuer]{min-height:62px;margin-bottom:6px;font-size:46px;background:var(--m1);color:var(--f3);box-shadow:inset -4px -4px 0 var(--m0)}
+#menu [data-menu=continuer]::before{border-left-color:var(--f3)!important}
 #menu button:focus::before,#menu button:hover::before{content:"";position:absolute;left:14px;top:50%;translate:0 -50%;border:10px solid transparent;border-left:15px solid var(--f0);border-right:0}
 #preparer{display:grid;gap:10px;padding:4px}
 #preparer label,#preparer .champ{display:grid;gap:4px;font:22px/1 var(--titre)}
@@ -461,9 +467,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 
 /* Écran large : le message et les commandes sur une même ligne ; s'il est assez haut, les unités grandissent (dessin doublé). */
 @media(min-width:900px){
-  #milieu{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px}
+  #milieu{grid-template-columns:minmax(0,1fr) auto;column-gap:14px}
   #phases{grid-column:1/-1}#info{height:72px}
-  #commandes,#options{align-items:center;margin:0;min-width:430px}
+  #commandes,#options{grid-area:2/2;align-items:center;margin:0;min-width:430px}
   #commandes button,#options button{min-height:52px}
 }
 @media(min-width:900px) and (max-height:819px){#jeu:not(.multi){--hu:clamp(100px,calc((100dvh - 432px)/2),170px)}.plateau{padding-block:6px}}
