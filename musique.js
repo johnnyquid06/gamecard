@@ -172,20 +172,22 @@ const Musique = (() => {
     try { localStorage.setItem(CLE, muet ? "1" : "0"); } catch {}
     reveiller(); suivre();
   });
-  // Rappel à l'ordre du joueur qui traîne : deux bips, puis la voix française de son appareil, s'il en a une. Muet avec la musique.
+  // Rappel à l'ordre du joueur qui traîne : la voix française de son appareil, ou deux bips s'il n'en a pas. Muet avec la musique.
   const RALE = ["Putain, mais joue !", "Bon, tu joues, ou on commande à manger ?", "Allô ? C'est à toi, bordel !", "Joue, merde ! On vieillit, là.", "Quinze secondes. Même ma grand-mère a déjà joué."];
   function raler() {
     if (muet) return;
-    if (ctx && ctx.state === "running") [0, 0.18].forEach((d) => {
-      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d;
-      o.type = "square"; o.frequency.value = d ? 660 : 880; g.gain.value = 0.08;
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.12);
-    });
     const s = window.speechSynthesis, fr = s ? s.getVoices().filter((v) => /^fr/i.test(v.lang)) : [], voix = fr.find((v) => /fr.fr/i.test(v.lang)) || fr[0];
-    if (!voix) return;
+    if (!voix) {
+      if (ctx && ctx.state === "running") [0, 0.18].forEach((d) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d;
+        o.type = "square"; o.frequency.value = d ? 660 : 880; g.gain.value = 0.08;
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.12);
+      });
+      return;
+    }
     const p = new SpeechSynthesisUtterance(RALE[Math.floor(Math.random() * RALE.length)]);
     p.voice = voix; p.lang = voix.lang; p.rate = 1.15; p.pitch = 0.8;
-    setTimeout(() => s.speak(p), 350);
+    s.speak(p);
   }
   // Certains navigateurs ne chargent leurs voix qu'après une première demande.
   if (window.speechSynthesis) speechSynthesis.getVoices();
