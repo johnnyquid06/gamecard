@@ -1,7 +1,7 @@
 // node tests/simuler.js [parties] [décalage] [réglages JSON] : bot contre bot, vérifie les règles et mesure l'équilibre.
 const assert = require("assert");
 assert(require("../outils/version.js").aJour(), "Versions périmées dans index.html : lancer node outils/version.js");
-assert(require("../musique.js").calculer().voies.every((v) => v.every((x) => Math.abs(x) < 1.2)), "Musique : son saturé ou illisible");
+{ const M = require("../musique.js"); for (const n of M.NOMS) for (const s of M.STYLES) assert(M.calculer(n, s).voies.every((v) => v.every((x) => Math.abs(x) < 1.2)), `Musique ${n}, ${s} : son saturé ou illisible`); }
 const C = require("../cartes.js"), R = require("../regles.js"), B = require("../bot.js"), Br = require("../briques.js"), K = require("../decks.js");
 const N = +process.argv[2] || 400, D = +process.argv[3] || 0;
 const { joueurs: NB = 2, format, ...RG } = JSON.parse(process.argv[4] || "{}");
