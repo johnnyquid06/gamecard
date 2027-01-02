@@ -232,6 +232,13 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 #apercu.gauche{inset:8px auto auto 8px}
 #apercu .carte.monstre{box-shadow:0 0 0 4px var(--f3),0 0 0 8px var(--f0)}
 
+/* Équipements portés, sous la carte agrandie. */
+.equipee{list-style:none;width:min(262px,76vw);margin:12px auto 0;padding:0;display:grid;gap:3px;background:var(--s0);border:3px solid var(--s0);--s0:#082018}
+.equipee li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center;margin:0;padding:4px 6px 4px 4px;background:#f0f8f0;color:var(--f0);font-size:14px;line-height:1.2}
+.equipee li::marker{content:""}
+.equipee b{display:block;font:21px/.95 var(--titre)}
+#apercu:has(.equipee) .replique{display:none}
+
 /* Chaîne : prend la place de la main et des boutons, la table reste visible au-dessus. */
 #chaine{--focus:var(--s1);position:fixed;z-index:3;inset:auto 0 0;margin:auto;max-width:984px;max-height:60dvh;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:0 2px}
 #chaine ol{list-style:none;margin:0;padding:3px;overflow-y:auto;flex:0 1 auto;min-height:58px;display:grid;gap:8px}

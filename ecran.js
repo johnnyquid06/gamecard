@@ -888,12 +888,12 @@
   function toucher(k) {
     // Hors de son tour, le joueur peut toujours lire toutes les cartes qu'il connaît.
     const connue = carteDe(k);
-    if (occupe || fini()) { if (connue) voir(connue); return; }
+    if (occupe || fini()) { if (connue) voir(connue, k); return; }
     // Pendant une réponse, toucher la table désigne la cible, ou montre une carte connue.
     if (e.attente === MOI) {
       const but = cibles().find((a) => k === cleCible(a.cible));
       if (but) return decider(but.cible);
-      if (connue) voir(connue);
+      if (connue) voir(connue, k);
       return;
     }
     const n = +k.slice(1), vise = cibles().find((a) => k === cleCible(a.cible));
@@ -901,7 +901,7 @@
     if (k[0] === "h") return;
     if (k[0] !== "m") {
       const r = Regles.chercher(Regles.vuePour(e, MOI), n, k[0] === "p" ? "magies" : "plateau");
-      if (r.j !== MOI || r.u.visible) return connue ? voir(connue) : dire(k[0] === "p" ? "Magie posée : inconnue tant qu'elle n'est pas jouée." : "Unité cachée : attaque-la pour la révéler.");
+      if (r.j !== MOI || r.u.visible) return connue ? voir(connue, k) : dire(k[0] === "p" ? "Magie posée : inconnue tant qu'elle n'est pas jouée." : "Unité cachée : attaque-la pour la révéler.");
     }
     if (choix && choix.src === k) return choisir(null, "Choix annulé.");
     const c = nomSource(k), l = actionsDe(k);
@@ -930,9 +930,15 @@
   // Carte en grand, avec sa réplique. Sert aussi à la collection.
   const grande = (id) => `<div class="carte ${famille(CARTES[id])}">${carteHtml(CARTES[id])}</div>${REPLIQUES[id] ? `<p class="replique">«\u00a0${REPLIQUES[id]}\u00a0»</p>` : ""}`;
   window.Ecran = { avatar: { mien: () => monAvatar, valide: avatarValide, image: imageAvatar }, grande, image, famille, calme, sur, deckJoue: () => deckJoue(), decks: () => atelier };
-  function voir(id) {
+  // Ce que porte une unité : pour chaque équipement, son dessin, son nom et son effet en bref. Vide pour toute autre carte.
+  function equipements(k) {
+    if (!k || k[0] !== "u") return "";
+    const l = e.joueurs.flatMap((x, j) => x.magies.filter((m) => m.porteur === +k.slice(1)).map((m) => [m.carte, j]));
+    return l.length ? `<ul class="equipee" aria-label="Équipements">${l.map(([id, j]) => `<li><span class="vignette sort equip">${image(CARTES[id])}</span><div><b>${CARTES[id].nom}</b>${detailDe(j, CARTES[id]).replace(" pour une de " + (j === MOI ? "tes" : "ses") + " unités visibles", "")}</div></li>`).join("")}</ul>` : "";
+  }
+  function voir(id, k) {
     survoler(null);
-    $("ficheCarte").innerHTML = grande(id);
+    $("ficheCarte").innerHTML = grande(id) + equipements(k);
     if (!$("fiche").open) $("fiche").showModal();
   }
   document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-voir]"); if (b) voir(b.dataset.voir); });
@@ -943,7 +949,9 @@
     const a = $("apercu");
     if (!a.showPopover) return;
     if (!x) { if (a.matches(":popover-open")) a.hidePopover(); return; }
-    if (a.dataset.id !== x.id) { a.innerHTML = grande(x.id); a.dataset.id = x.id; }
+    // Les équipements prennent la place de la réplique, pour que tout tienne en hauteur.
+    const porte = equipements(x.b.dataset.k), cle = x.id + porte;
+    if (a.cle !== cle) { a.innerHTML = grande(x.id) + porte; a.cle = cle; }
     a.classList.toggle("gauche", x.b.getBoundingClientRect().right > innerWidth - 290);
     if (!a.matches(":popover-open")) a.showPopover();
   }
