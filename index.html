@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
-<link rel="stylesheet" href="style.css?v=b454d11d">
+<link rel="stylesheet" href="style.css?v=891d2646">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dessins"></defs></svg>
@@ -18,7 +18,7 @@
   <p id="dicton"></p>
   <div id="bas">
     <button id="commencer" type="button">Appuie pour commencer</button>
-    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="serie">Série</button><button type="button" data-menu="aleatoire">Aléatoire</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
+    <nav id="menu" aria-label="Menu" hidden><button type="button" data-menu="continuer">Continuer</button><button type="button" data-menu="jeu">Jeu</button><button type="button" data-menu="salon">Entre potes</button><button type="button" data-menu="serie">Série</button><button type="button" data-menu="aleatoire">Aléatoire</button><button type="button" data-menu="decks">Deck</button><button type="button" data-menu="collection">Collection</button><button type="button" data-menu="regles">Règles</button></nav>
     <form id="preparer" hidden>
       <div class="champ" id="champTirage" hidden>Hasard <div class="choix" id="choixTirage" role="group" aria-label="Degré de hasard"></div></div>
       <label>Ton deck <select id="choixDeck"></select></label>
@@ -46,6 +46,7 @@
 <section id="chaine" aria-label="Chaîne" aria-live="polite" hidden></section>
 <div id="lecture" hidden><button type="button" id="suivant">Suivant</button><button type="button" id="passerTout" aria-label="Activer l'avance rapide">Rapide »</button></div>
 <section id="roue" aria-label="Roue du hasard" hidden><div><p id="titreRoue"></p><canvas id="disque" width="104" height="104" aria-hidden="true"></canvas><ol id="chances"></ol><p id="sortie" class="cache" aria-live="polite"></p></div></section>
+<div id="chrono" role="timer" aria-label="Secondes restantes" hidden></div>
 <div id="vitrine" aria-hidden="true"></div>
 <div id="effets" aria-hidden="true"></div>
 <dialog id="regles" aria-labelledby="titreRegles">
@@ -60,6 +61,7 @@
     <li id="regleDeck"></li>
     <li>Série : cinq combats de plus en plus durs, chacun pour soi. Une défaite fait recommencer le combat, pas la série. Tu peux changer de deck entre deux combats.</li>
     <li>Aléatoire : tout le monde joue un deck tiré au sort, retiré à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, beaucoup de doubles. Full : 40 cartes, sans compter les points.</li>
+    <li>Entre potes : de 2 à 4 joueurs avec un code, des bots prennent les places vides. 60 secondes pour chaque action, 15 pour répondre, puis ton tour passe. Si quelqu'un part, un bot joue à sa place. Si le créateur ferme sa page, la partie s'arrête. Ces parties ne comptent pas au bilan.</li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
   </ul>
@@ -110,6 +112,25 @@
   <div id="defiSerie"></div>
   <label>Ton deck <select id="deckSerie"></select></label>
   <div class="boutons"><button type="button" class="fort" id="combattre"></button><button type="button" id="effacerSerie"></button></div>
+</dialog>
+<dialog id="salon" aria-labelledby="titreSalon">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreSalon">Entre potes</h1>
+  <div id="entree">
+    <label>Ton nom <input id="pseudo" maxlength="12" autocomplete="off" placeholder="Anonyme"></label>
+    <div class="boutons"><button type="button" class="fort" id="creerSalon">Créer une partie</button></div>
+    <form id="rejoindre"><label>Ou entre un code <input id="codeSaisi" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KEBAB-421"></label>
+      <div class="boutons"><button type="submit">Rejoindre</button></div></form>
+  </div>
+  <div id="attente" hidden>
+    <div id="code"><b id="codeSalon"></b><div class="choix"><button type="button" id="lienSalon">Copier le lien</button></div></div>
+    <ol id="presents" aria-label="Joueurs"></ol>
+    <div class="champ" id="placesSalon">Joueurs, bots compris <div class="choix" role="group" aria-label="Nombre de joueurs"><button type="button" data-places="2">2</button><button type="button" data-places="3">3</button><button type="button" data-places="4">4</button></div></div>
+    <div class="champ">Format <div class="choix" id="modesSalon" role="group" aria-label="Format de la partie"></div></div>
+    <label id="champDeckSalon">Ton deck <select id="deckSalon"></select></label>
+    <div class="boutons"><button type="button" class="fort" id="lancerSalon">Lancer</button><button type="button" id="quitterSalon">Quitter</button></div>
+  </div>
+  <p id="etatSalon" aria-live="polite"></p>
 </dialog>
 <dialog id="decks" aria-labelledby="titreDecks">
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
@@ -179,12 +200,15 @@
 <script src="icones.js?v=05c22402"></script>
 <script src="sprites.js?v=97d451c0"></script>
 <script src="repliques.js?v=b6a5bb25"></script>
-<script src="regles.js?v=34ee679a"></script>
+<script src="regles.js?v=7cade17d"></script>
 <script src="bot.js?v=7255545f"></script>
+<script src="arbitre.js?v=09c41e28"></script>
 <script src="animations.js?v=ba90f23f"></script>
 <script src="serie.js?v=a542a3e5"></script>
 <script src="roue.js?v=fa751585"></script>
-<script src="ecran.js?v=f299d146"></script>
+<script src="ecran.js?v=e15c2c88"></script>
 <script src="collection.js?v=4e941c1e"></script>
+<script src="peerjs.js?v=7f14d35e"></script>
+<script src="salon.js?v=80800821"></script>
 </body>
 </html>

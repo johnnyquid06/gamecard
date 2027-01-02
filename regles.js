@@ -708,7 +708,8 @@ const Regles = (() => {
   function vuePour(etat, n) {
     const e = copie(etat);
     e.joueurs.forEach((j, k) => {
-      if (k === n) j.deckTrie = [...j.deck].sort();
+      // Une vue déjà masquée peut repasser ici : le contenu connu de la pioche est gardé.
+      if (k === n && !j.deck.includes("?")) j.deckTrie = [...j.deck].sort();
       j.deck = j.deck.map(() => "?");
       if (k === n) return;
       j.main = j.main.map(() => "?");
@@ -719,9 +720,23 @@ const Regles = (() => {
     delete e.hasard;
     // Le choix d'une invocation cachée reste secret.
     e.pile.forEach((x) => { if (x.cachee && x.j !== n) x.choisie = "?:?"; });
+    (e.aInvoquer || []).forEach((x) => { if (x.cachee && x.j !== n) x.carte = "?:?"; });
     return e;
   }
 
-  return { REGLAGES, nouvellePartie, actionsPossibles, appliquer, abandonner, vuePour, blocage, aQui, autres, chercher };
+  // Les évènements d'un coup, tels que le joueur n a le droit de les voir. avant : l'état d'avant ce coup.
+  function evenementsPour(avant, evenements, n) {
+    const cachees = new Set(avant.joueurs.flatMap((j) => j.plateau.filter((u) => u.cachee).map((u) => u.uid)));
+    return copie(evenements).map((x) => {
+      if (["flip", "revele"].includes(x.t)) cachees.delete(x.uid);
+      if (x.t === "recache") cachees.add(x.uid);
+      // Une unité cachée qui change de mains garde son secret, sauf pour celui qui la reçoit et celui qui la perd.
+      if (["retour", "controle"].includes(x.t) && cachees.has(x.uid) && ![x.j, x.de].includes(n)) x.carte = "?";
+      if (x.t === "empile" && x.maillon.cachee && x.maillon.j !== n) x.maillon.choisie = "?:?";
+      return x;
+    });
+  }
+
+  return { REGLAGES, nouvellePartie, actionsPossibles, appliquer, abandonner, vuePour, evenementsPour, blocage, aQui, autres, chercher };
 })();
 if (typeof module !== "undefined") module.exports = Regles;

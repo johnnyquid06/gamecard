@@ -1,14 +1,21 @@
 // Affichage et saisie. Aucune règle ici : tout passe par Regles.actionsPossibles et Regles.appliquer.
 {
   const $ = (id) => document.getElementById(id);
-  const MOI = 0, CLE = "duel-cartes-v6", ANCIENNES = ["duel-cartes-v5", "duel-cartes-v4", "duel-cartes-v3", "duel-cartes-v2", "duel-cartes-v1"];
+  // MOI : le siège du joueur. Toujours 0, sauf chez celui qui rejoint la partie d'un autre.
+  let MOI = 0;
+  const CLE = "duel-cartes-v6", ANCIENNES = ["duel-cartes-v5", "duel-cartes-v4", "duel-cartes-v3", "duel-cartes-v2", "duel-cartes-v1"];
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Partie en réseau, ou null. L'arbitre (arbitre.js) décide : l'écran lui propose des coups et montre ceux qu'il reçoit.
+  // noms, envoyer, vu, partir : donnés par le salon. file : coups reçus, pas encore montrés. pas : dernier coup montré.
+  // libre : l'écran a tout montré et attend. propose : numéro du coup déjà proposé. annonce : résultat déjà affiché.
+  let reseau = null, garde = null;
   // Toute attente s'écourte en touchant l'écran.
   let sauter = null, reprendre = null;
   const attendre = async (ms) => {
     await new Promise((r) => { const m = setTimeout(r, ms); sauter = () => { clearTimeout(m); r(); }; });
     // Le jeu attend tant que le joueur lit une carte ou le journal, hésite à abandonner, ou se trouve au menu.
-    for (;;) {
+    // Avec d'autres humains, rien ne s'arrête : ils attendent.
+    for (; !reseau;) {
       const d = document.querySelector("#fiche[open],#journal[open],#forfait[open]");
       if (d) await new Promise((r) => d.addEventListener("close", r, { once: true }));
       else if (!$("accueil").hidden) await new Promise((r) => (reprendre = r));
@@ -24,7 +31,7 @@
     $("lecture").hidden = false;
     document.body.classList.add("lecture");
     $("suivant").focus({ preventScroll: true });
-    await new Promise((r) => (valider = r));
+    await new Promise((r) => { valider = r; if (reseau) setTimeout(() => { if (valider === r) finirLecture(); }, RYTHME.lectureReseau); });
     await attendre(0);
   };
   function finirLecture() {
@@ -40,7 +47,7 @@
     if (oui) finirLecture();
   }
   // Durées en millisecondes : tout le rythme du jeu se règle ici.
-  const RYTHME = { reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, roue: 2300, roueRapide: 900, roueFin: 1300, finTour: 450,
+  const RYTHME = { lectureReseau: 4500, reponse: 60, bot: 200, message: 650, carte: 750, magie: 1100, maillon: 650, revelation: 850, action: 150, roue: 2300, roueRapide: 900, roueFin: 1300, finTour: 450,
     // lettre : par caractère écrit, sans jamais dépasser frappe pour un message. animation : multiplie la durée des animations d'attaque et d'effet.
     lettre: 11, frappe: 650, animation: 1, animationRapide: 0.6, chute: 760 };
   // choix : { src, opt?, cible?, carte? }, rempli étape par étape. src : "m3" carte en main, "u5" unité, "p7" magie posée.
@@ -80,7 +87,7 @@
   // tirage : le mode aléatoire de la partie en cours (clé de Decks.TIRAGES), ou null.
   let tirage = null;
   const garderSerie = () => { try { localStorage.setItem(CLE_SERIE, JSON.stringify({ gagnes })); } catch {} };
-  const pnj = (j) => (defi === null || j === MOI ? null : Serie.COMBATS[defi].adversaires[j - 1]);
+  const pnj = (j) => (reseau || defi === null || j === MOI ? null : Serie.COMBATS[defi].adversaires[j - 1]);
   const nouveau = (nb) => {
     // Mode aléatoire : le même tirage pour tout le monde. Sans budget, le second d'un duel a les PV du No limit.
     if (tirage) return Regles.nouvellePartie(Math.floor(Math.random() * 2 ** 31), Math.floor(Math.random() * nb), nb, Array.from({ length: nb }, () => Decks.liste(Decks.tirer(tirage))), [], Decks.TIRAGES[tirage].budget ? "normal" : "libre");
@@ -90,7 +97,7 @@
       l ? [mien, ...l.map((x) => x.cartes)].map(Decks.liste) : [mien, ...Decks.pourBots(atelier.bots === "decks" ? atelier.decks : [], format, nb - 1)].map(Decks.liste), l ? [0, ...l.map((x) => x.pv)] : [], l ? "normal" : format);
   };
   const etatPage = () => ({ version: 6, e, bilan, compte, journal, atelier, defi, gagnes, tirage });
-  function sauver(etat = e) { try { localStorage.setItem(CLE, JSON.stringify({ ...etatPage(), e: etat })); } catch {} }
+  function sauver(etat = e) { if (reseau) return; try { localStorage.setItem(CLE, JSON.stringify({ ...etatPage(), e: etat })); } catch {} }
   // Texte écrit lettre par lettre. Il est entier dans la page dès le début, pour les lecteurs d'écran et la mise en page :
   // seul l'affichage de la fin est retardé. Un navigateur trop ancien montre tout d'un coup.
   const voile = !calme && window.Highlight && CSS.highlights ? new Highlight() : null, frappes = new Map();
@@ -129,8 +136,8 @@
   const noter = (j, t) => { if (t) { journal.push({ tour: e.tour, j, t }); journal = journal.slice(-80); } };
   const fini = () => e.gagnant !== null || e.joueurs[MOI].elimine;
   // Un seul bot, sans nom : « le bot ». Sinon chacun a le sien.
-  const seulBot = () => e.joueurs.length === 2 && defi === null;
-  const nomJoueur = (j) => (j === MOI ? "Toi" : pnj(j) ? pnj(j).nom : seulBot() ? "Bot" : "Bot " + j);
+  const seulBot = () => e.joueurs.length === 2 && defi === null && !reseau;
+  const nomJoueur = (j) => (j === MOI ? "Toi" : reseau ? reseau.noms[j] : pnj(j) ? pnj(j).nom : seulBot() ? "Bot" : "Bot " + j);
   const leJoueur = (j) => (seulBot() ? "Le bot" : nomJoueur(j));
 
   // Actions liées à un élément touché, puis regroupées en options (sans la cible).
@@ -154,6 +161,7 @@
     return { l, etape: choix.cible === undefined && l[0].cible !== undefined ? "cible" : choix.carte === undefined && l[0].carte ? "carte" : l.length > 1 ? "mode" : null };
   }
   const cibles = () => { const { l, etape } = suivant(); return etape === "cible" ? l : []; };
+  const nomDe = (id) => (CARTES[id] ? CARTES[id].nom : "Une unité cachée");
   const nomChoix = (x) => { const [j, id] = x.split(":"); return CARTES[id].nom + (+j === MOI ? "" : ` (${nomJoueur(+j)})`); };
   const POSITIONS = { "atk,": "Attaque", "def,": "Défense", "atk,true": "Attaque cachée", "def,true": "Défense cachée" };
   // L'élément de l'écran qui correspond à une cible.
@@ -304,7 +312,8 @@
     const enJeu = new Set(sommet ? ["u" + sommet.uid, sommet.cible !== undefined && cleCible(sommet.cible)] : []);
     const vises = cibles(), prevision = new Map(vises.length && vises[0].type === "attaquer" ? vises.map((a) => [cleCible(a.cible), prevoir(a)]) : []);
     $("jeu").classList.toggle("multi", e.joueurs.length > 2);
-    $("adversaires").innerHTML = e.joueurs.map((j, n) => (n === MOI ? "" :
+    // Les adversaires, dans l'ordre du tour à partir du joueur.
+    $("adversaires").innerHTML = e.joueurs.map((_, i) => (MOI + i) % e.joueurs.length).slice(1).map((n) => [e.joueurs[n], n]).map(([j, n]) => (
       `<section class="adv ${e.actif === n ? "joue" : ""} ${j.elimine ? "elimine" : ""}" aria-label="${nomJoueur(n)}"><div class="barre">${barreHtml(vue, n, viser, enJeu)}</div><div class="plateau">${plateauHtml(vue, n, pos, viser, enJeu, prevision)}</div></section>`)).join("");
     $("barre0").classList.toggle("joue", e.actif === MOI);
     $("barre0").innerHTML = barreHtml(vue, MOI, viser, enJeu);
@@ -534,8 +543,10 @@
   }
 
   // Applique une action, puis montre ses effets.
-  async function jouer(n, action) {
-    const jeton = partie, { etat, evenements } = Regles.appliquer(e, n, action);
+  // recu : en réseau, le coup tel que l'arbitre l'a joué. Sans lui, le coup du joueur part chez l'arbitre.
+  async function jouer(n, action, recu) {
+    if (reseau && !recu) return proposer(action);
+    const jeton = partie, r = recu || Regles.appliquer(e, n, action), etat = r.etat, evenements = recu ? r.evenements : Regles.evenementsPour(e, r.evenements, MOI);
     const un = (t) => evenements.find((x) => x.t === t);
     // dit : la dernière phrase, à relire avec le résultat si aucune fenêtre ne l'a déjà montrée.
     let dit = "";
@@ -657,11 +668,11 @@
       setTimeout(() => b.remove(), 1150);
     });
     const morts = noms("mort"), magies = noms("magiePerdue"), perdue = evenements.find((x) => x.t === "perdue" && x.j === MOI);
-    evenements.filter((x) => x.t === "controle").forEach((x) => texte.push(`${x.j === MOI ? "Tu prends" : leJoueur(x.j) + " prend"} le contrôle de ${CARTES[x.carte].nom}.`));
+    evenements.filter((x) => x.t === "controle").forEach((x) => texte.push(`${x.j === MOI ? "Tu prends" : leJoueur(x.j) + " prend"} le contrôle de ${nomDe(x.carte).replace(/^Une/, "une")}.`));
     evenements.forEach((x) => {
       if (x.t === "survie") texte.push(`${x.j === MOI ? "Tu reviens" : leJoueur(x.j) + " revient"} à 1 PV grâce à ${CARTES[x.carte].nom}.`);
       if (x.t === "loyer") texte.push(`Loyer payé : ${CARTES[x.carte].nom}.`);
-      if (x.t === "retour") texte.push(`${CARTES[x.carte].nom} revient en main.`);
+      if (x.t === "retour") texte.push(`${nomDe(x.carte)} revient en main.`);
       if (x.t === "sauve") texte.push(`${CARTES[x.carte].nom} échappe à la destruction.`);
       if (x.t === "jeton") texte.push(`${CARTES[x.carte].nom} arrive en jeu.`);
       if (x.t === "revele") texte.push(`Révélée : ${CARTES[x.carte].nom}.`);
@@ -699,6 +710,8 @@
   // Une partie finie compte une seule fois, au bilan et dans la série.
   function compter() {
     compte = true;
+    // Le bilan et la série ne comptent que les parties contre les bots.
+    if (reseau) return;
     const v = e.gagnant === MOI;
     bilan[v ? "v" : "d"]++;
     if (defi === null) return;
@@ -708,7 +721,65 @@
     garderSerie();
   }
 
+  // Une partie en réseau : proposer un coup, montrer ceux qui arrivent, l'un après l'autre.
+  function proposer(action) {
+    if (!reseau.libre || reseau.propose === reseau.pas || Regles.aQui(e) !== MOI) return;
+    reseau.propose = reseau.pas;
+    choix = null; occupe = true; $("chaine").hidden = true; dessiner(); chrono(0);
+    reseau.envoyer(reseau.pas, action);
+  }
+  function montrerCoup() {
+    const r = reseau.file.shift();
+    reseau.libre = false; reseau.pas = r.pas; chrono(0);
+    choix = null;
+    if ($("cartes").open) $("cartes").close();
+    jouer(r.n, r.action, r);
+  }
   function suite(message, passe) {
+    if (!reseau || reseau.parti) return conclure(message, passe);
+    const jeton = partie, avancer = () => {
+      if (jeton !== partie) return;
+      if (reseau.file.length) return montrerCoup();
+      reseau.libre = true;
+      reseau.vu(reseau.pas);
+      conclure(message, passe);
+      if (!fini() && Regles.aQui(e) === MOI) chrono(e.attente === MOI ? reseau.delais.reponse : reseau.absent ? reseau.delais.absent : reseau.delais.tour);
+    };
+    // Le temps de lire le coup d'un autre, sauf si cet écran a déjà pris du retard.
+    if (!message || e.gagnant !== null || (Regles.aQui(e) === MOI && !reseau.file.length)) return avancer();
+    occupe = true; dessiner(); dire(message);
+    (passe || reseau.file.length > 2 ? attendre : lire)(RYTHME.message).then(avancer);
+  }
+  // Compte à rebours du joueur. Il ne fait qu'afficher : c'est l'arbitre qui passe ou finit le tour.
+  let horloge = null;
+  function chrono(ms) {
+    clearInterval(horloge);
+    const fin = Date.now() + ms, montrer = () => {
+      const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+      $("chrono").textContent = s; $("chrono").classList.toggle("presse", s <= 5);
+    };
+    $("chrono").hidden = !ms;
+    if (ms) { montrer(); horloge = setInterval(montrer, 250); }
+  }
+  function resultatReseau() {
+    chrono(0);
+    const g = e.gagnant === MOI, nb = e.joueurs.length, rang = e.joueurs.filter((j) => !j.elimine).length + 1;
+    if (!g && !reseau.rang) reseau.rang = rang;
+    $("pyramide").src = g ? "icone.svg" : "icone-ko.svg";
+    $("titreFin").textContent = g ? "Victoire" : reseau.annonce ? "Partie finie" : "Défaite";
+    $("bilan").textContent = [reseau.parti ? "Tu abandonnes." + (nb > 2 ? " Un bot finit à ta place." : "") : !g && nb > 2 && `Tu finis ${reseau.rang}e sur ${nb}.`, e.gagnant !== null && !g && !reseau.parti && `${nomJoueur(e.gagnant)} gagne.`, e.gagnant === null && !reseau.parti && "Ferme cette fenêtre pour regarder la suite."].filter(Boolean).join(" ") || `Partie finie au tour ${Math.ceil(e.tour / nb)}.`;
+    $("rejouer").textContent = "Salon";
+    reseau.annonce = true;
+    dire(g ? "Victoire." : "Défaite.");
+    if (!$("resultat").open) $("resultat").showModal();
+  }
+
+  function conclure(message, passe) {
+    if (reseau && fini()) {
+      occupe = true; dessiner();
+      if (e.gagnant !== null || !reseau.annonce) return resultatReseau();
+      return dire([message, `${leJoueur(Regles.aQui(e))} réfléchit.`].filter(Boolean).join(" "));
+    }
     if (fini()) {
       occupe = false; dessiner();
       const g = e.gagnant === MOI, reste = e.joueurs.filter((j) => !j.elimine).length;
@@ -727,6 +798,7 @@
     const qui = Regles.aQui(e), jeton = partie;
     if (qui !== MOI) {
       const repond = e.attente !== null;
+      if (reseau) { occupe = true; dessiner(); return dire([message, `${leJoueur(qui)} réfléchit.`].filter(Boolean).join(" ")); }
       occupe = true; dessiner(); dire(message || (repond ? "" : `${leJoueur(qui)} réfléchit.`));
       (message && !repond ? (passe ? attendre : lire)(RYTHME.message) : attendre(repond ? RYTHME.reponse : RYTHME.bot)).then(() => { if (jeton === partie) jouer(qui, Bot.choisir(Regles.vuePour(e, qui), qui, pnj(qui) ? pnj(qui).niveau : 2)); });
       return;
@@ -826,7 +898,7 @@
 
   // Carte en grand, avec sa réplique. Sert aussi à la collection.
   const grande = (id) => `<div class="carte ${famille(CARTES[id])}">${carteHtml(CARTES[id])}</div>${REPLIQUES[id] ? `<p class="replique">«\u00a0${REPLIQUES[id]}\u00a0»</p>` : ""}`;
-  window.Ecran = { grande, image, famille, calme };
+  window.Ecran = { grande, image, famille, calme, sur, deckJoue: () => deckJoue(), decks: () => atelier };
   function voir(id) {
     $("ficheCarte").innerHTML = grande(id);
     if (!$("fiche").open) $("fiche").showModal();
@@ -837,14 +909,70 @@
 
   function ouvrirRegles() { $("regles").showModal(); $("regles").scrollTop = 0; }
 
-  // combat : numéro d'un combat de la série, ou null. mode : tirage du mode aléatoire, ou null.
-  function recommencer(nb, combat = null, mode = null) {
-    defi = combat; tirage = mode; partie++; choix = null; occupe = false; compte = false; chaine = []; passeTour = null; journal = [];
-    finirLecture();
+  // Arrête tout ce qui se joue à l'écran : la partie change de numéro.
+  function arreter() {
+    partie++; choix = null; occupe = false; chaine = []; passeTour = null;
+    finirLecture(); chrono(0); Animations.arreter(); Roue.fermer();
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
+  }
+
+  // Ce que le salon demande à l'écran (salon.js). La partie contre les bots est mise de côté, puis reprise.
+  const Reseau = {
+    debut({ siege, noms, etat, delais, envoyer, vu, partir }) {
+      if (!reseau) garde = { e, journal, defi, tirage, compte, enCours };
+      arreter();
+      document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+      reseau = { noms, delais, envoyer, vu, partir, file: [], pas: 0, libre: false, propose: -1, annonce: false, parti: false, absent: false };
+      MOI = siege; defi = null; tirage = null; compte = false; journal = []; e = etat;
+      enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0;
+      dessiner(); annoncerTour(e.actif); suite("");
+    },
+    coup(r) {
+      if (!reseau || reseau.parti) return;
+      // Un tour terminé par le chrono raccourcit le suivant, jusqu'au prochain vrai coup.
+      if (r.n === MOI) { const mien = reseau.propose === r.pas - 1; if (mien || r.action.type === "fin") reseau.absent = !mien; }
+      reseau.file.push(r);
+      if (reseau.libre) montrerCoup();
+    },
+    refus(pas) { if (reseau && reseau.libre && reseau.pas === pas) { reseau.propose = -1; suite(""); } },
+    remplace(j) {
+      if (!reseau || reseau.parti) return;
+      const nom = reseau.noms[j];
+      reseau.noms[j] = "Bot " + nom;
+      noter(j, `${nom} n'est plus là : un bot joue à sa place.`);
+      if (!reseau.libre) return;
+      dessiner();
+      // Une réponse ou un choix en cours n'est pas touché.
+      if (e.attente === MOI && !choix) demanderReponse();
+      dire(`${nom} n'est plus là : un bot joue à sa place.`);
+    },
+    // La partie ne peut pas continuer : plus de liaison, ou plus que des bots.
+    coupure(titre, texte) {
+      if (!reseau || reseau.parti || e.gagnant !== null) return;
+      arreter(); reseau.parti = true; occupe = true; dessiner();
+      document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+      $("pyramide").src = "icone-ko.svg"; $("titreFin").textContent = titre; $("bilan").textContent = texte; $("rejouer").textContent = "Salon";
+      $("resultat").showModal();
+    },
+    actif: () => !!reseau,
+    quitter,
+  };
+  // Revient à la partie contre les bots laissée de côté. Quitter une partie en cours vaut forfait.
+  function quitter() {
+    if (!reseau) return;
+    const r = reseau;
+    arreter(); reseau = null; MOI = 0; lance = false;
+    ({ e, journal, defi, tirage, compte, enCours } = garde); garde = null;
+    reprendreChaine(); dessiner();
+    if (!r.parti) { r.parti = true; r.partir(); }
+  }
+
+  // combat : numéro d'un combat de la série, ou null. mode : tirage du mode aléatoire, ou null.
+  function recommencer(nb, combat = null, mode = null) {
+    quitter(); arreter();
+    defi = combat; tirage = mode; compte = false; journal = [];
     ["resultat", "regles", "cimetiere", "cartes", "journal", "atelier", "decks", "serie", "forfait", "fiche"].forEach((d) => $(d).open && $(d).close());
-    Animations.arreter(); Roue.fermer();
     e = nouveau(nb); enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0; sauver();
     occupe = true; dessiner(); dire("");
     suite("");
@@ -890,6 +1018,7 @@
     $("cimetiere").scrollTop = 0;
   }
   $("rejouer").addEventListener("click", () => {
+    if (reseau) { ouvrirAccueil("menu"); return Salon.ouvrir(); }
     if (defi !== null && e.gagnant === MOI) { ouvrirAccueil("menu"); return ouvrirSerie(); }
     recommencer(e.joueurs.length, defi, tirage);
   });
@@ -1064,6 +1193,7 @@
   $("choixTirage").innerHTML = Object.entries(Decks.TIRAGES).map(([k, f]) => `<button type="button" data-tirage="${k}">${f.nom}</button>`).join("");
   function ouvrirAccueil(volet = "commencer", hasard = false) {
     alea = hasard;
+    if (reseau && (fini() || reseau.parti)) quitter();
     ["resultat", "regles"].forEach((x) => $(x).open && $(x).close());
     if (!affichee) defiler();
     ["commencer", "menu", "preparer"].forEach((x) => ($(x).hidden = x !== volet));
@@ -1103,7 +1233,7 @@
     if (b.dataset.tirage) { atelier.tirage = b.dataset.tirage; garderDecks(); return montrerPreparer(); }
     ({
       continuer: () => { cacherAccueil(); if (!lance) { lance = true; suite(""); } },
-      jeu: () => ouvrirAccueil("preparer"), aleatoire: () => ouvrirAccueil("preparer", true), serie: ouvrirSerie, retour: () => ouvrirAccueil("menu"),
+      jeu: () => ouvrirAccueil("preparer"), salon: () => Salon.ouvrir(), aleatoire: () => ouvrirAccueil("preparer", true), serie: ouvrirSerie, retour: () => ouvrirAccueil("menu"),
       decks: () => { montrerDecks(); $("decks").showModal(); }, collection: () => Collection.ouvrir(), regles: ouvrirRegles,
     })[b.dataset.menu]();
   });
@@ -1133,13 +1263,16 @@
     $("forfait").close();
     if (fini()) return;
     // Tout ce qui était en cours s'arrête : la partie change de numéro.
-    partie++; choix = null; chaine = []; finirLecture(); Animations.arreter(); Roue.fermer(); $("chaine").hidden = true; $("vitrine").classList.remove("vu");
+    arreter();
     if ($("cartes").open) $("cartes").close();
+    if (reseau) { reseau.parti = true; reseau.partir(); }
     noter(MOI, "Tu abandonnes.");
     e = Regles.abandonner(e, MOI).etat;
     if (!compte) compter();
     sauver(); suite("");
   });
+
+  Ecran.reseau = Reseau;
 
   // Après un rechargement, la chaîne en attente se relit dans l'état.
   function reprendreChaine() { e.pile.forEach((maillon, i) => ajouterMaillon({ i, maillon }, e)); }

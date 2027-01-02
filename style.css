@@ -295,6 +295,21 @@ select,input:not([type=checkbox]){width:100%;min-height:44px;padding:0 8px;borde
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 .rang [data-sur]{--fondBouton:var(--m1);--ombre:var(--m0);color:var(--f3)}
 
+/* Salon d'une partie entre amis */
+#salon label,#salon .champ{display:grid;gap:4px;margin-top:10px;font:22px/1 var(--titre)}
+#salon .fort{flex:1}#rejoindre{margin-top:16px;border-top:3px solid var(--f0)}
+#code{clear:both;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--f0);color:var(--f3)}
+#code b{font:38px/1 var(--titre);user-select:all}#code .choix button{padding:0 12px}
+#presents{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+#presents li{display:flex;gap:8px;align-items:center;margin:0;padding:3px;border:3px solid var(--f0);background:#fff8e4;font:24px/1 var(--titre)}#presents li::marker{content:""}
+#presents b{width:28px;height:28px;display:grid;place-items:center;background:var(--f0);color:var(--f3)}#presents .bot{background:none;color:var(--f1)}
+#presents small{font:500 13px var(--texte)}
+#etatSalon{margin:12px 0 0;font-weight:600;color:var(--m1);overflow-wrap:anywhere}#etatSalon:empty{display:none}
+@media(max-width:400px){#modesSalon button{font-size:16px;padding:0}}
+/* Secondes restantes, quand d'autres humains attendent. */
+#chrono{position:fixed;right:6px;top:50%;translate:0 -50%;z-index:5;min-width:44px;padding:2px 6px 5px;text-align:center;font:30px/1 var(--titre);background:var(--f3);color:var(--f0);border:3px solid var(--f0);pointer-events:none}
+#chrono.presse{background:var(--m1);color:var(--f3)}
+
 /* La série : un chemin de cinq étapes, reliées par un trait. */
 #serie label{display:grid;gap:4px;margin-top:8px;font:22px/1 var(--titre)}
 #etapes{list-style:none;margin:0;padding:0;clear:both;display:grid;gap:10px}
