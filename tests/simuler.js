@@ -363,7 +363,9 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   // Mains et pioches
   e = base(["pillage"], []); e.joueurs[0].deck = ["trait"]; e.joueurs[1].deck = ["dragon", "epee"]; e = f(e, 0, J(0)); assert.deepEqual([e.joueurs[0].main, e.joueurs[1].deck], [["dragon", "trait"], ["epee"]]);
   e = base(["mainforcee"], []); e.joueurs[1].main = ["trait", "epee", "dragon"]; e = f(e, 0, J(0, { cible: "h1" })); assert.equal(e.joueurs[1].main.length, 2); assert.equal(e.joueurs[1].cimetiere.length, 3);
-  assert.equal(f(base(["donne", "trait", "epee"], []), 0, J(0)).joueurs[0].main.length, 3); assert.deepEqual(pv(f(base(["cadeau"], [], []), 0, J(0))), [20, 20]);
+  assert.equal(f(base(["donne", "trait", "epee"], []), 0, J(0)).joueurs[0].main.length, 3); assert.deepEqual(pv(f(base(["cadeau"], [], []), 0, J(0))), [20, 23]);
+  // Soins sans plafond, même au-dessus des PV de départ
+  assert.deepEqual(pv(f(base(["festin"], [], []), 0, J(0))), [25, 20]);
   e = base(["fouille"], []); assert.equal(R.blocage(e, 0, "fouille"), "cible"); e.joueurs[0].cimetiere = ["trait", "dragon"]; e = f(e, 0, J(0, { carte: "0:trait" })); assert.deepEqual([e.joueurs[0].main, [...e.joueurs[0].cimetiere].sort()], [["trait"], ["dragon", "fouille"]]);
   // Une Fouille ne reprend pas une Fouille : deux exemplaires se rejoueraient sans fin.
   e = base(["fouille"], []); e.joueurs[0].cimetiere = ["fouille"]; assert.equal(R.blocage(e, 0, "fouille"), "cible"); assert.throws(() => f(e, 0, J(0, { carte: "0:fouille" })));
@@ -461,7 +463,7 @@ for (let g = D; g < D + N; g++) {
     if (a.cachee) r.cachees++;
     e = s.etat;
     assert.equal(e.pile.length > 0, e.attente !== null);
-    e.joueurs.forEach((j) => assert(j.plateau.length <= 5 && j.main.length <= 8 && j.pv <= R.REGLAGES.pv + (format === "libre" ? R.REGLAGES.pvSecondLibre : R.REGLAGES.pvSecond) && j.plateau.every((x) => x.rendre === undefined || e.phase !== "fin") && j.normales >= 0 && j.magies.filter((m) => !m.porteur).length <= 3 && (!j.elimine || !j.plateau.length) && j.plateau.every((u) => !u.mort && u.atk >= 0)));
+    e.joueurs.forEach((j) => assert(j.plateau.length <= 5 && j.main.length <= 8 && Number.isInteger(j.pv) && j.plateau.every((x) => x.rendre === undefined || e.phase !== "fin") && j.normales >= 0 && j.magies.filter((m) => !m.porteur).length <= 3 && (!j.elimine || !j.plateau.length) && j.plateau.every((u) => !u.mort && u.atk >= 0)));
     // Aucune carte ne se perd ni ne se duplique
     if (!e.pile.length && !e.joueurs.some((j) => j.elimine)) assert.equal(e.joueurs.reduce((t, j) => t + j.deck.length + j.main.length + j.plateau.filter((u) => !C[u.carte].jeton).length + j.magies.length + j.cimetiere.length, 0), CARTES_EN_JEU);
     assert(++actions < 3000, "partie sans fin");

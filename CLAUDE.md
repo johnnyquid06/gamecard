@@ -46,6 +46,7 @@ Après tout changement de règle, de `bot.js` ou d'`arbitre.js` : `node tests/re
 
 ## Règles décidées
 - Pas d'énergie ni de sacrifice. Phases : pioche, strat, battle, stop. Héros à 15 PV ; à 2 joueurs, le second commence à 19 (21 en No limit, hors série).
+- Soins (magies et effets) sans plafond : un héros peut dépasser ses PV de départ.
 - 1 invocation normale par tour, qui n'attaque pas le tour où elle arrive. Spéciales sans limite, attaquent tout de suite.
 - Hors unités, deux types seulement : magie et équipement. Aucun sous-type : les conditions sont écrites sur la carte.
 - Magie : depuis la main pendant son tour, ou posée face cachée puis jouée pendant le tour adverse, en réponse à une action, avant son effet. 3 au maximum sur sa table.

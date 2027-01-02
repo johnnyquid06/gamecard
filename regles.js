@@ -61,7 +61,7 @@ const Regles = (() => {
         main: deck.splice(0, REGLAGES.mainDepart + (second ? REGLAGES.cartesSecond : 0)), plateau: [], magies: [], cimetiere: [], deck,
       });
     }
-    pvs.forEach((pv, n) => { if (pv) { const j = e.joueurs[n]; j.pv += pv - REGLAGES.pv; j.pvMax = pv; } });
+    pvs.forEach((pv, n) => { if (pv) e.joueurs[n].pv += pv - REGLAGES.pv; });
     // Le premier joueur n'a pas de Battle au tour 1. Une compensation pour le second se règle dans REGLAGES.
     debutTour(e, []);
     return e;
@@ -178,10 +178,10 @@ const Regles = (() => {
 
   function soigner(e, n, soin, ev, brut) {
     if (e.meteo === "inverse" && !brut) return blesser(e, n, soin, ev, true);
-    const j = e.joueurs[n], avant = j.pv;
+    const j = e.joueurs[n];
     if (j.elimine) return;
-    j.pv = Math.max(avant, Math.min(j.pvMax || REGLAGES.pv, avant + soin));
-    ev.push({ t: "soin", j: n, cible: "heros", n: j.pv - avant });
+    j.pv += soin;   // sans plafond : un soin peut dépasser les PV de départ
+    ev.push({ t: "soin", j: n, cible: "heros", n: soin });
   }
 
   // Détruit une unité, sauf si quelque chose la protège.
