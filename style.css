@@ -299,6 +299,9 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 /* Une partie attend : le bouton passe devant tous les autres. */
 #menu [data-menu=continuer]{min-height:62px;margin-bottom:6px;font-size:46px;background:var(--m1);color:var(--f3);box-shadow:inset -4px -4px 0 var(--m0)}
 #menu [data-menu=continuer]::before{border-left-color:var(--f3)!important}
+/* Une partie attend : le bouton passe devant tous les autres. */
+#menu [data-menu=continuer]{min-height:62px;margin-bottom:6px;font-size:46px;background:var(--m1);color:var(--f3);box-shadow:inset -4px -4px 0 var(--m0)}
+#menu [data-menu=continuer]::before{border-left-color:var(--f3)!important}
 #menu button:focus::before,#menu button:hover::before{content:"";position:absolute;left:14px;top:50%;translate:0 -50%;border:10px solid transparent;border-left:15px solid var(--f0);border-right:0}
 #preparer{display:grid;gap:10px;padding:4px}
 #preparer label,#preparer .champ{display:grid;gap:4px;font:22px/1 var(--titre)}
