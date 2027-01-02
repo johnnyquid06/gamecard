@@ -609,24 +609,27 @@ const Regles = (() => {
     const u = a.u, k = heros ? +x.cible.slice(1) : b.j;
     // L'attaque tombe si une des deux unités a changé de camp.
     if (e.joueurs[k].elimine || a.j !== n || (k === n && !x.devie)) return;
-    // Miroir : les dégâts du défenseur vont à l'attaquant.
-    const victime = x.renvoi ? n : k;
-    const flip = b && retourner(b.u, k, ev);
-    ev.push({ t: "attaque", j: n, uid: x.uid, k, cible: heros ? "heros" : x.cible });
     // Les dégâts viennent de l'unité « de », qui peut n'en infliger aucun aux héros.
     const frapper = (de, qui, degats) => { if (!(C[de.carte] || {}).sansDegats) blesser(e, qui, degats, ev); };
-    if (heros) return frapper(u, victime, forceDe(e, u, n, ev));
+    // Miroir : pas de combat, la cible n'est ni touchée ni révélée. Toute l'attaque va au héros de l'attaquant.
+    if (x.renvoi) {
+      ev.push({ t: "attaque", j: n, uid: x.uid, k: n, cible: "heros", renvoi: true });
+      return frapper(u, n, forceDe(e, u, n, ev));
+    }
+    const flip = b && retourner(b.u, k, ev);
+    ev.push({ t: "attaque", j: n, uid: x.uid, k, cible: heros ? "heros" : x.cible });
+    if (heros) return frapper(u, k, forceDe(e, u, n, ev));
     const d = b.u, percant = (C[u.carte] || {}).percant || e.joueurs.some((j) => j.magies.some((m) => m.visible && m.porteur === u.uid && C[m.carte].bonus.percant));
     // Valeurs relevées avant les destructions, qui peuvent retirer un équipement.
     const ua = forceDe(e, u, n, ev), da = d.mode === "atk" ? forceDe(e, d, k, ev) : 0, dd = d.def;
     if (d.mode === "atk") {
       if (ua >= da) tuer(e, d, ev, true);
       if (ua <= da) tuer(e, u, ev, true);
-      if (ua > da) frapper(u, victime, ua - da);
+      if (ua > da) frapper(u, k, ua - da);
       else frapper(d, n, da - ua);
     } else if (ua > dd) {
       tuer(e, d, ev, true);
-      if (percant) frapper(u, victime, ua - dd);
+      if (percant) frapper(u, k, ua - dd);
     } else frapper(d, n, dd - ua);
     if (d.mort && !u.mort) declencher(e, { j: n, uid: u.uid }, u.carte, "tue", null, ev);
     if (u.mort && !d.mort) declencher(e, { j: k, uid: d.uid }, d.carte, "tue", null, ev);

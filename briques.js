@@ -123,7 +123,7 @@ const Briques = (() => {
     ressuscite: { texte: () => "invoque en spéciale une unité de n'importe quel cimetière", global: true, faire: (o) => o.invoquer(true) },
     appelle: { texte: () => "invoque une unité de ta pioche", global: true, faire: (o) => o.invoquer(false) },
     finTour: { texte: () => "l'action en cours est annulée et son tour s'arrête immédiatement", global: true, faire: (o) => { o.annuler(); o.finirTour(); } },
-    renvoie: { texte: () => "renvoie les dégâts à l'attaquant", global: true, faire: (o) => o.renvoyer() },
+    renvoie: { texte: () => "pas de combat, l'attaque frappe directement les PV de l'attaquant", global: true, faire: (o) => o.renvoyer() },
     moitie: { texte: (n, c) => `divise par 2 l'attaque et la défense de ${CIBLES[c].texte}`, faire: (o, c) => o.fixer(c, (x) => Math.ceil(x / 2)) },
     fixe: { texte: (n, c) => `l'attaque et la défense de base passent à ${n} pour ${CIBLES[c].texte}`, faire: (o, c, n) => o.fixer(c, () => n) },
     epuise: { texte: (n, c) => `plus aucune attaque ce tour pour ${CIBLES[c].texte}`, faire: (o, c) => o.epuiser(c) },

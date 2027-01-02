@@ -626,7 +626,7 @@
         if (jeton !== partie) return;
       }
     }
-    if (assaut) conter(`${nomUnite(assaut.uid)} attaque ${nomCible(assaut.cible === "heros" ? "h" + assaut.k : assaut.cible)}.`);
+    if (assaut) conter(assaut.renvoi ? `L'attaque se retourne contre ${assaut.k === MOI ? "toi" : nomJoueur(assaut.k)} : ${nomUnite(assaut.uid)}.` : `${nomUnite(assaut.uid)} attaque ${nomCible(assaut.cible === "heros" ? "h" + assaut.k : assaut.cible)}.`);
     for (const f of evenements.filter((x) => x.t === "flip")) {
       if (f.j !== MOI) { dire(`Révélée : ${CARTES[f.carte].nom}. ${detailDe(f.j, CARTES[f.carte])}`); await montrer(f.j, CARTES[f.carte], RYTHME.revelation, agitA(CARTES[f.carte], "flip", ...(assaut && assaut.cible === f.uid ? ["flipAttaque"] : []))); }
       if (jeton !== partie) return;

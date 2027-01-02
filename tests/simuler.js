@@ -167,9 +167,10 @@ assert(Br.verifier({ nom: "X", type: "speciale", niveau: 9, atk: 1, def: 1, effe
   const compte = (x) => x.joueurs.map((j) => [j.plateau.length, j.magies.length]);
   assert.deepEqual(compte(table("foudre")), [[1, 1], [0, 3]]); assert.deepEqual(compte(table("trounoir")), [[0, 1], [0, 3]]);
   e = table("bourrasque"); assert.deepEqual(compte(e), [[1, 1], [2, 0]]); assert.equal(e.joueurs[1].cimetiere.length, 3);
-  // Miroir : les dégâts du défenseur vont à l'attaquant, le combat ne change pas
+  // Miroir : pas de combat, toute l'attaque va aux PV de l'attaquant, et la cible reste intacte et cachée
   e = f(f(base([], ["miroir"], [u(80, "dragon")], [], "battle"), 0, A("h1")), 1, REP); assert.deepEqual(e.joueurs.map((j) => j.pv), [12, 20]);
-  e = f(f(base([], ["miroir"], [u(80, "veteran")], [u(90, "archer")], "battle"), 0, A(90)), 1, REP); assert.deepEqual(e.joueurs.map((j) => j.pv), [18, 20]); assert.equal(e.joueurs[1].plateau.length, 0);
+  e = f(f(base([], ["miroir"], [u(80, "veteran")], [u(90, "archer")], "battle"), 0, A(90)), 1, REP); assert.deepEqual(e.joueurs.map((j) => j.pv), [20 - C.veteran.atk, 20]); assert.deepEqual(e.joueurs.map((j) => j.plateau.length), [1, 1]);
+  e = f(f(base([], ["miroir"], [u(80, "archer")], [u(90, "dragon", "def", true)], "battle"), 0, A(90)), 1, REP); assert.deepEqual(e.joueurs.map((j) => j.pv), [20 - C.archer.atk, 20]); assert.deepEqual(e.joueurs.map((j) => j.plateau.length), [1, 1]); assert(e.joueurs[1].plateau[0].cachee);
   // Changement de position
   e = f(base([], [], [u(80, "veteran", "def")]), 0, { type: "position", uid: 80 });
   assert.equal(e.joueurs[0].plateau[0].mode, "atk"); assert.throws(() => f(e, 0, { type: "position", uid: 80 }));

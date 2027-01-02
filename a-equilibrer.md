@@ -2,7 +2,9 @@
 
 Ajoutées avec une valeur provisoire, jamais mesurées. À traiter en session d'équilibrage, puis à retirer de la liste.
 
-Aucune en ce moment. Dernière session : 30 décembre 2026, 123 cartes mesurées entre bots.
+- Miroir : passé de 5 à 8 points le 2 janvier 2027, renvoie maintenant toute l'attaque sans combat.
+
+Dernière session : 30 décembre 2026, 123 cartes mesurées entre bots.
 
 ## À surveiller
 

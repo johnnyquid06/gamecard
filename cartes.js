@@ -31,7 +31,7 @@ const CARTES = {
   etude:      { nom: "Étude",      type: "magie", points: 6, effets: [{ fait: "pioche", n: 2 }] },
   tempete:    { nom: "Tempête",    type: "magie", points: 3, effets: [{ fait: "attaque", n: -2, cible: "unitesAdverses" }] },
   chantage:   { nom: "Chantage",   type: "magie", points: 7, cout: "niveauCible", effets: [{ fait: "controle", cible: "ennemiPayable" }] },
-  miroir:     { nom: "Miroir",     type: "magie", points: 5, repondA: "attaque", effets: [{ fait: "renvoie" }] },
+  miroir:     { nom: "Miroir",     type: "magie", points: 8, repondA: "attaque", effets: [{ fait: "renvoie" }] },
   foudre:     { nom: "Foudre",     type: "magie", points: 8, prix: 2, effets: [{ fait: "detruire", cible: "unitesAdverses" }] },
   trounoir:   { nom: "Trou noir",  type: "magie", points: 5, effets: [{ fait: "detruire", cible: "toutesUnites" }] },
   bourrasque: { nom: "Bourrasque", type: "magie", points: 5, effets: [{ fait: "detruire", cible: "magiesAdverses" }] },
