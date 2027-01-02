@@ -1,4 +1,4 @@
-// Musique de tous les écrans sauf les combats, façon Game Boy : deux voix carrées, une voix d'onde pour la basse, une voix de bruit.
+// Musique de tous les écrans sauf les combats, façon Nintendo DS : cordes, flûte, guitare, contrebasse, balais, écho de salle.
 // Mélodies originales. Partition écrite ici, calculée en sons par le navigateur, sans fichier audio.
 // Note : "D5/2" = ré octave 5 pendant 2 doubles croches. "R" = silence. Une mesure = 16. "|" ne sert qu'à lire.
 const Musique = (() => {
@@ -56,39 +56,90 @@ const Musique = (() => {
     return { basse, second };
   }
 
-  // Adoucit les angles du signal carré (polyBLEP) : sans ça, les aigus sifflent.
-  const angle = (p, pas) => p < pas ? 2 * (p / pas) - (p / pas) ** 2 - 1 : p > 1 - pas ? ((p - 1) / pas + 1) ** 2 : 0;
-  const carre = (rapport) => (p, pas) => (p < rapport ? 1 : -1) + angle(p, pas) - angle((p - rapport + 1) % 1, pas) - (2 * rapport - 1);
-  const onde = (p) => Math.round((1 - 4 * Math.abs(p - 0.5)) * 7) / 7; // triangle en marches, comme la puce d'origine
+  // Instruments : le poids de chaque harmonique fait le timbre. clair : à l'attaque. doux : une fois la note posée.
+  const TAILLE = 2048;
+  function forme(poids) {
+    const t = new Float32Array(TAILLE + 1), total = poids.reduce((x, y) => x + y, 0);
+    for (let i = 0; i <= TAILLE; i++) poids.forEach((p, k) => (t[i] += Math.sin(2 * Math.PI * (k + 1) * i / TAILLE) * p / total));
+    return t;
+  }
+  const CORDES = { clair: forme([1, 0.55, 0.38, 0.22, 0.14, 0.08, 0.05]), attaque: 0.07, relache: 0.2, vibrato: 0.004, choeur: 0.0035 };
+  const INSTRUMENTS = {
+    cordes: CORDES,
+    violoncelle: { ...CORDES, clair: forme([1, 0.6, 0.32, 0.16, 0.08]), attaque: 0.05 },
+    flute: { clair: forme([1, 0.3, 0.12, 0.04]), attaque: 0.03, relache: 0.09, vibrato: 0.005, glisse: 0.5, souffle: 0.05 },
+    guitare: { clair: forme([1, 0.6, 0.4, 0.25, 0.15, 0.08]), doux: forme([1, 0.2, 0.05]), attaque: 0.004, relache: 0.12, chute: 5, egrene: 0.012 },
+    contrebasse: { clair: forme([1, 0.7, 0.4, 0.2, 0.08]), doux: forme([1, 0.45, 0.12]), attaque: 0.006, relache: 0.1, chute: 2.5 },
+  };
 
-  function jouer(pcm, depart, pas, notes, o) {
-    for (const n of notes) {
-      const i0 = Math.round(depart + n.debut * pas), long = Math.round(n.duree * pas * (o.tenue || 1));
-      let p = 0;
+  // cote : -1 à gauche, 1 à droite. tenue : part de la durée écrite réellement tenue.
+  function jouer(voies, depart, pas, notes, nom, { force, cote = 0, tenue = 0.95 }) {
+    const o = INSTRUMENTS[nom], [G, D] = voies, fg = force * (1 - Math.max(0, cote)), fd = force * (1 + Math.min(0, cote));
+    const corps = o.choeur ? [1 - o.choeur, 1 + o.choeur] : [1];
+    let graine = 1, vent = 0;
+    for (const n of notes) n.sons.forEach((f0, rang) => corps.forEach((ecart) => {
+      const i0 = Math.round(depart + n.debut * pas + rang * (o.egrene || 0) * TAUX), tenu = n.duree * pas * tenue / TAUX;
+      const long = Math.min(G.length - i0, Math.floor((tenu + o.relache) * TAUX)), part = 1 / corps.length;
+      let p = 0, f = f0, chute = 1;
       for (let i = 0; i < long; i++) {
         const t = i / TAUX;
-        // Plusieurs sons : ils défilent très vite, la façon Game Boy de faire un accord avec une seule voix.
-        let f = n.sons[Math.floor(t * 50) % n.sons.length];
-        if (o.glisse && t < 0.03) f *= 2 ** ((t / 0.03 - 1) / 12); // petit souffle de flûte à l'attaque
-        if (t > 0.16) f *= 1 + 0.007 * Math.sin((t - 0.16) * 36);
-        const dp = f / TAUX;
-        p = (p + dp) % 1;
-        const env = Math.min(1, t / 0.004, (long - i) / (0.012 * TAUX)) * (o.chute ? Math.max(0.35, 1 - t * o.chute) : 1);
-        pcm[i0 + i] += o.son(p, dp) * o.force * env;
+        // Ce qui bouge lentement se recalcule un échantillon sur 32 : deux fois plus rapide, inaudible.
+        if (i % 32 === 0) {
+          f = f0 * ecart;
+          if (o.glisse && t < 0.05) f *= 2 ** (o.glisse * (t / 0.05 - 1) / 12);
+          if (o.vibrato && t > 0.18) f *= 1 + o.vibrato * Math.min(1, (t - 0.18) * 4) * Math.sin((t - 0.18) * 33);
+          if (o.chute) chute = Math.exp(-t * o.chute);
+        }
+        p += f / TAUX * TAILLE; if (p >= TAILLE) p -= TAILLE;
+        const k = p | 0, r = p - k;
+        let x = o.clair[k] + (o.clair[k + 1] - o.clair[k]) * r;
+        if (o.doux) { const y = o.doux[k] + (o.doux[k + 1] - o.doux[k]) * r; x = y + (x - y) * chute * chute; }
+        if (o.souffle) { graine = (graine * 16807) % 2147483647; vent += ((graine / 1073741824 - 1) - vent) * 0.3; x += vent * o.souffle; }
+        const monte = t < o.attaque ? t / o.attaque : 1, baisse = t > tenu ? Math.max(0, 1 - (t - tenu) / o.relache) : 1;
+        x *= monte * monte * (3 - 2 * monte) * baisse * baisse * chute * part;
+        G[i0 + i] += x * fg; D[i0 + i] += x * fd;
       }
-    }
+    }));
   }
-  // g et G : coups sourds. c : claquement.
-  function frapper(pcm, depart, pas, motif) {
+  // g : grosse caisse feutrée. G : timbale. c : balai.
+  function frapper([G, D], depart, pas, motif) {
     let graine = 1;
     [...motif.replace(/\|/g, "")].forEach((x, k) => {
       if (x === ".") return;
-      const i0 = Math.round(depart + k * pas), duree = { g: 0.09, G: 0.3, c: 0.045 }[x], long = Math.floor(duree * TAUX);
-      let p = 0, b = 0;
+      const i0 = Math.round(depart + k * pas), duree = { g: 0.16, G: 0.9, c: 0.09 }[x], long = Math.min(G.length - i0, Math.floor(duree * TAUX));
+      let p = 0, bas = 0, lisse = 0;
       for (let i = 0; i < long; i++) {
-        const t = i / long, env = Math.min(1, i / 40) * (1 - t) ** 2;
-        if (x === "c") { if (i % 3 === 0) { graine = (graine * 16807) % 2147483647; b = graine & 64 ? 1 : -1; } pcm[i0 + i] += b * 0.09 * env; }
-        else { p += (x === "G" ? 105 - 45 * t : 150 - 95 * t) / TAUX; pcm[i0 + i] += Math.sin(2 * Math.PI * p) * 0.34 * env; }
+        const t = i / long;
+        let y;
+        if (x === "c") {
+          graine = (graine * 16807) % 2147483647;
+          const b = graine / 1073741824 - 1;
+          bas += (b - bas) * 0.3; lisse += (b - bas - lisse) * 0.5; // ni grave ni sifflant
+          y = lisse * 0.1 * Math.min(1, i / 250) * (1 - t) ** 2;
+        } else {
+          p += (x === "G" ? 73 + 12 * (1 - t) ** 8 : 52 + 50 * (1 - t) ** 6) / TAUX;
+          y = Math.sin(2 * Math.PI * p) * (x === "G" ? 0.26 : 0.24) * Math.min(1, i / 120) * (1 - t) ** 3;
+        }
+        G[i0 + i] += y * (x === "c" ? 0.7 : 1); D[i0 + i] += y;
+      }
+    });
+  }
+  // Écho de petite salle : des retards qui se répondent, différents à gauche et à droite.
+  function salle(voies) {
+    voies.forEach((v, c) => {
+      const n = v.length, echo = new Float32Array(n);
+      for (const ms of c ? [31.3, 38.9, 43.7] : [29.7, 37.1, 45.1]) {
+        const long = Math.round(ms * TAUX / 1000), file = new Float32Array(long);
+        for (let i = 0, k = 0, bas = 0; i < n; i++) {
+          const x = file[k]; echo[i] += x;
+          bas += (x - bas) * 0.45; file[k] = v[i] + bas * 0.78;
+          if (++k === long) k = 0;
+        }
+      }
+      const long = Math.round((c ? 5.3 : 4.7) * TAUX / 1000), file = new Float32Array(long);
+      for (let i = 0, k = 0; i < n; i++) {
+        const y = file[k] - 0.6 * echo[i]; file[k] = echo[i] + 0.6 * y; v[i] += y * 0.13;
+        if (++k === long) k = 0;
       }
     });
   }
@@ -99,17 +150,24 @@ const Musique = (() => {
     const chantI = lire(INTRO.chant), secondI = lire(INTRO.second), basseI = lire(INTRO.basse), chantB = lire(BOUCLE.chant);
     const finI = INTRO.rythme.replace(/\|/g, "").length;
     if ([chantI, secondI, basseI].some((v) => v.fin !== finI) || chantB.fin !== mesures * 16) throw new Error("Musique : les voix n'ont pas la même durée");
-    const debut = Math.round(finI * pasI), pcm = new Float32Array(debut + Math.round(mesures * 16 * pasB));
-    jouer(pcm, 0, pasI, chantI.notes, { son: carre(0.25), force: 0.24, tenue: 0.96 });
-    jouer(pcm, 0, pasI, secondI.notes, { son: carre(0.5), force: 0.13, tenue: 0.96 });
-    jouer(pcm, 0, pasI, basseI.notes, { son: onde, force: 0.34, tenue: 0.94 });
-    frapper(pcm, 0, pasI, INTRO.rythme);
+    // La première mesure est rejouée à la fin, et la boucle repart après elle : l'écho passe la couture sans coupure.
+    const debut = Math.round(finI * pasI), tour = Math.round(mesures * 16 * pasB), reprise = Math.round(16 * pasB);
+    const voies = [0, 1].map(() => new Float32Array(debut + tour + reprise));
+    jouer(voies, 0, pasI, chantI.notes, "cordes", { force: 0.42, cote: -0.15 });
+    jouer(voies, 0, pasI, secondI.notes, "cordes", { force: 0.26, cote: 0.35 });
+    jouer(voies, 0, pasI, basseI.notes, "violoncelle", { force: 0.34 });
+    frapper(voies, 0, pasI, INTRO.rythme);
     const { basse, second } = pompe(BOUCLE.accords);
-    jouer(pcm, debut, pasB, chantB.notes, { son: carre(0.5), force: 0.2, tenue: 0.8, glisse: true, chute: 1.5 });
-    jouer(pcm, debut, pasB, second, { son: carre(0.125), force: 0.15, tenue: 0.8, chute: 4 });
-    jouer(pcm, debut, pasB, basse, { son: onde, force: 0.36, tenue: 0.8 });
-    frapper(pcm, debut, pasB, BOUCLE.rythmes.map((r) => r.repeat(mesures / 4)).join("").slice(0, mesures * 16));
-    return { pcm, taux: TAUX, debut };
+    const motif = BOUCLE.rythmes.map((r) => r.repeat(mesures / 4)).join("").slice(0, mesures * 16);
+    for (const [d, garde] of [[debut, Infinity], [debut + tour, 16]]) {
+      const ici = (l) => l.filter((n) => n.debut < garde);
+      jouer(voies, d, pasB, ici(chantB.notes), "flute", { force: 0.34, cote: -0.1, tenue: 0.8 });
+      jouer(voies, d, pasB, ici(second), "guitare", { force: 0.2, cote: 0.3, tenue: 1 });
+      jouer(voies, d, pasB, ici(basse), "contrebasse", { force: 0.42 });
+      frapper(voies, d, pasB, motif.slice(0, garde));
+    }
+    salle(voies);
+    return { voies, taux: TAUX, debut, boucle: debut + reprise };
   }
   if (typeof document === "undefined") return { calculer };
 
@@ -122,15 +180,15 @@ const Musique = (() => {
   function lancer() {
     if (!tampon) {
       const m = preparer();
-      tampon = ctx.createBuffer(1, m.pcm.length, m.taux);
-      tampon.getChannelData(0).set(m.pcm);
+      tampon = ctx.createBuffer(2, m.voies[0].length, m.taux);
+      m.voies.forEach((v, c) => tampon.getChannelData(c).set(v));
     }
     gain = ctx.createGain(); gain.gain.value = VOLUME; gain.connect(ctx.destination);
     source = ctx.createBufferSource();
     source.buffer = tampon; source.loop = true;
-    source.loopStart = morceau.debut / morceau.taux; source.loopEnd = tampon.duration;
+    source.loopStart = morceau.boucle / morceau.taux; source.loopEnd = tampon.duration;
     source.connect(gain);
-    source.start(0, introJouee ? source.loopStart : 0);
+    source.start(0, introJouee ? morceau.debut / morceau.taux : 0);
     introJouee = true;
   }
   function arreter() {
