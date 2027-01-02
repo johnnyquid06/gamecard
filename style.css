@@ -279,6 +279,8 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 @keyframes clignoter{to{color:transparent}}
 #menu{display:grid;padding:2px}
 @media(max-width:600px){#accueil.titre-seul{padding-bottom:58px}}
+#allumer{position:fixed;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:28px;background:var(--f0);color:var(--f3);font-size:34px;--focus:transparent}
+#allumer[hidden]{display:none}
 #son{position:fixed;right:6px;bottom:6px;z-index:1;width:44px;height:44px;display:grid;place-items:center;background:var(--f3);color:var(--f0);border:3px solid var(--f0)}
 #son[aria-pressed=false] .ondes,#son[aria-pressed=true] .croix-son{display:none}
 #menu button{min-height:46px;padding:0 12px 0 40px;text-align:left;font-size:34px;position:relative}
@@ -314,7 +316,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 #presents small{font:500 13px var(--texte)}
 #etatSalon{margin:12px 0 0;font-weight:600;color:var(--m1);overflow-wrap:anywhere}#etatSalon:empty{display:none}
 @media(max-width:400px){#modesSalon button{font-size:16px;padding:0}}
-/* Secondes restantes, quand d'autres humains attendent. */
+/* Secondes restantes, seulement quand la fenêtre de réponse cache le sablier. */
 #chrono{position:fixed;right:6px;top:50%;translate:0 -50%;z-index:5;min-width:44px;padding:2px 6px 5px;text-align:center;font:30px/1 var(--titre);background:var(--f3);color:var(--f0);border:3px solid var(--f0);pointer-events:none}
 #chrono.presse{background:var(--m1);color:var(--f3)}
 /* Le joueur qu'on attend. */

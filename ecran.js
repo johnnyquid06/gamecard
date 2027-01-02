@@ -6,7 +6,7 @@
   const CLE = "duel-cartes-v6", ANCIENNES = ["duel-cartes-v5", "duel-cartes-v4", "duel-cartes-v3", "duel-cartes-v2", "duel-cartes-v1"];
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Partie en réseau, ou null. L'arbitre (arbitre.js) décide : l'écran lui propose des coups et montre ceux qu'il reçoit.
-  // noms, avatars, envoyer, vu, partir : donnés par le salon. echeance : { pas, j, fin }, le chrono du joueur attendu, annoncé par l'arbitre. file : coups reçus, pas encore montrés. pas : dernier coup montré.
+  // noms, avatars, envoyer, vu, partir : donnés par le salon. echeance : { pas, j, ms, fin }, le chrono du joueur attendu, annoncé par l'arbitre. file : coups reçus, pas encore montrés. pas : dernier coup montré.
   // libre : l'écran a tout montré et attend. propose : numéro du coup déjà proposé. annonce : résultat déjà affiché.
   let reseau = null, garde = null;
   // Toute attente s'écourte en touchant l'écran.
@@ -777,12 +777,17 @@
     const t = reseau && reseau.echeance;
     return t && t.pas === reseau.pas && t.j === Regles.aQui(e) ? Math.max(0, Math.ceil((t.fin - Date.now()) / 1000)) : null;
   }
+  const RALER = 15;
   function chrono() {
     const s = reseau && !reseau.parti && e.gagnant === null ? secondes() : null, b = document.querySelector(".sablier b");
     if (b && b.textContent !== String(s ?? "")) b.textContent = s ?? "";
     if (b) b.parentElement.classList.toggle("presse", s !== null && s <= 5);
-    // En plus gros pour soi.
-    $("chrono").hidden = s === null || Regles.aQui(e) !== MOI || !reseau.libre || reseau.propose === reseau.pas;
+    // Son tour traîne : un seul rappel à l'ordre, à lui seul. Les délais de 15 secondes ou moins n'en ont pas.
+    const t = reseau && reseau.echeance;
+    if (s !== null && s > 0 && s <= RALER && t.ms > RALER * 1000 && !t.rale && t.j === MOI && reseau.libre && reseau.propose !== reseau.pas) { t.rale = true; Musique.raler(); }
+    // Sur téléphone, la fenêtre de réponse cache la barre du joueur : son temps passe alors sur le côté.
+    const cache = b && !$("chaine").hidden && $("chaine").getBoundingClientRect().top < b.getBoundingClientRect().bottom;
+    $("chrono").hidden = !cache || s === null || Regles.aQui(e) !== MOI || !reseau.libre || reseau.propose === reseau.pas;
     $("chrono").textContent = s ?? ""; $("chrono").classList.toggle("presse", s !== null && s <= 5);
   }
   setInterval(() => { if (reseau) chrono(); }, 250);
@@ -942,7 +947,13 @@
     a.classList.toggle("gauche", x.b.getBoundingClientRect().right > innerWidth - 290);
     if (!a.matches(":popover-open")) a.showPopover();
   }
-  document.addEventListener("pointerover", (ev) => { if (ev.pointerType === "mouse") survoler(innerWidth >= 700 ? aVoir(ev.target) : null); });
+  // Une carte en main dont le texte est déjà affiché se lit sur place.
+  const lisible = ({ b }) => b.matches("#main .carte") && b.querySelector("p").offsetParent !== null;
+  document.addEventListener("pointerover", (ev) => {
+    if (ev.pointerType !== "mouse") return;
+    const x = innerWidth >= 700 ? aVoir(ev.target) : null;
+    survoler(x && !lisible(x) ? x : null);
+  });
   document.documentElement.addEventListener("pointerleave", () => survoler(null));
 
   // Choix de l'avatar, depuis l'accueil ou le salon.
@@ -982,7 +993,7 @@
       reseau.file.push(r);
       if (reseau.libre) montrerCoup();
     },
-    chrono({ pas, j, ms }) { if (reseau) { reseau.echeance = { pas, j, fin: Date.now() + ms }; chrono(); } },
+    chrono({ pas, j, ms }) { if (reseau) { reseau.echeance = { pas, j, ms, fin: Date.now() + ms }; chrono(); } },
     refus(pas) { if (reseau && reseau.libre && reseau.pas === pas) { reseau.propose = -1; suite(""); } },
     remplace(j) {
       if (!reseau || reseau.parti) return;

@@ -143,8 +143,15 @@ const Musique = (() => {
     if (!ctx) return;
     if (voulue() && !source) { if (ctx.state === "running") lancer(); } else if (!voulue() && source) arreter();
     montrer();
+    if (ctx.state === "running") allumer();
   }
-  // Essayé dès l'écran titre. Si le navigateur interdit le son avant un premier geste, elle part à ce geste.
+  // Les navigateurs interdisent le son avant un premier geste. D'où l'écran « Appuie pour allumer » :
+  // l'écran titre n'apparaît qu'avec sa musique. Il s'efface seul si le son est déjà permis, et ne sert pas en muet.
+  function allumer() {
+    if ($("allumer").hidden) return;
+    $("allumer").hidden = true; $("accueil").inert = false;
+    if (!document.querySelector("dialog[open]")) $("commencer").focus({ preventScroll: true });
+  }
   function reveiller() {
     const Contexte = window.AudioContext || window.webkitAudioContext;
     if (muet || !Contexte) return;
@@ -165,8 +172,30 @@ const Musique = (() => {
     try { localStorage.setItem(CLE, muet ? "1" : "0"); } catch {}
     reveiller(); suivre();
   });
+  // Rappel à l'ordre du joueur qui traîne : deux bips, puis la voix française de son appareil, s'il en a une. Muet avec la musique.
+  const RALE = ["Putain, mais joue !", "Bon, tu joues, ou on commande à manger ?", "Allô ? C'est à toi, bordel !", "Joue, merde ! On vieillit, là.", "Quinze secondes. Même ma grand-mère a déjà joué."];
+  function raler() {
+    if (muet) return;
+    if (ctx && ctx.state === "running") [0, 0.18].forEach((d) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d;
+      o.type = "square"; o.frequency.value = d ? 660 : 880; g.gain.value = 0.08;
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.12);
+    });
+    const s = window.speechSynthesis, fr = s ? s.getVoices().filter((v) => /^fr/i.test(v.lang)) : [], voix = fr.find((v) => /fr.fr/i.test(v.lang)) || fr[0];
+    if (!voix) return;
+    const p = new SpeechSynthesisUtterance(RALE[Math.floor(Math.random() * RALE.length)]);
+    p.voice = voix; p.lang = voix.lang; p.rate = 1.15; p.pitch = 0.8;
+    setTimeout(() => s.speak(p), 350);
+  }
+  // Certains navigateurs ne chargent leurs voix qu'après une première demande.
+  if (window.speechSynthesis) speechSynthesis.getVoices();
   montrer();
-  if (!muet) setTimeout(() => { preparer(); reveiller(); }, 300); // calculée d'avance, pour démarrer pile au clic
-  return { calculer, enCours: () => !!source };
+  if (!muet && (window.AudioContext || window.webkitAudioContext)) {
+    $("allumer").hidden = false; $("accueil").inert = true;
+    $("allumer").focus();
+    $("allumer").addEventListener("click", allumer);
+    setTimeout(() => { preparer(); reveiller(); }, 50); // calculée d'avance, pour démarrer pile au clic
+  }
+  return { calculer, enCours: () => !!source, raler };
 })();
 if (typeof module !== "undefined") module.exports = Musique;

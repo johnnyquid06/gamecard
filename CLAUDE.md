@@ -31,7 +31,7 @@ Suivre le skill `carte` (`/carte <idée>`) : règle, noms et dessins proposés, 
 - `peerjs.js` : bibliothèque PeerJS 1.5.5, licence MIT. Ne pas la modifier
 - `roue.js` : la roue du hasard à l'écran. Elle montre le tirage du moteur, elle ne décide de rien
 - `animations.js` : animations d'attaque et d'effet, une par carte (clé = id), réglages en haut du fichier
-- `musique.js` : musique de tous les écrans sauf les combats, façon Game Boy, partition et synthèse sans fichier audio. Intro solennelle une fois par visite, puis boucle. Bouton muet sur l'accueil (clé `duel-muet-v1`). Mélodies originales, ne reprendre aucun air existant
+- `musique.js` : musique de tous les écrans sauf les combats, façon Game Boy, partition et synthèse sans fichier audio. Intro solennelle une fois par visite, puis boucle. Écran « Appuie pour allumer » avant le titre : sans ce geste, les navigateurs bloquent le son. Bouton muet sur l'accueil (clé `duel-muet-v1`). Mélodies originales, ne reprendre aucun air existant
 - `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
 - `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
 - `nouvelles-cartes.md` : liste des 62 cartes ajoutées
@@ -59,8 +59,8 @@ Après tout changement de règle, de `bot.js` ou d'`arbitre.js` : `node tests/re
 - Hasard en cours de partie : réservé à l'archétype hasard (effet `roue`, et `loterie` de Vibecoder). Le moteur tire, chances écrites sur la carte, et l'écran montre une roue dont les quartiers ont la taille des chances. Le bot ne connaît jamais le résultat d'avance.
 - Série : 5 combats (contre 1, 2, 1, 2 puis 3 adversaires, plus durs à partir du troisième), chacun pour soi, sans scénario. Défaite : on recommence le combat, pas la série. Toutes les cartes sont disponibles dès le début : rien à débloquer.
 - Entre potes : 2 à 4 joueurs par code, sans serveur à nous, bots pour compléter. Le créateur arbitre : s'il ferme, la partie s'arrête. Un joueur parti est remplacé par un bot, sans retour possible pour l'instant. Chrono : 60 s par action, 15 s pour répondre. Hors bilan. Chaque joueur ne reçoit que ce qu'il a le droit de voir (`vuePour`, `evenementsPour`).
-- Joueur attendu : sablier rouge à côté de son nom dès qu'on joue à plusieurs, avec ses secondes entre potes (message `chrono` de l'arbitre).
-- Carte connue du joueur : en grand au survol, sur le côté, ou au toucher, même hors de son tour.
+- Joueur attendu : sablier rouge à côté de son nom dès qu'on joue à plusieurs, avec ses secondes entre potes (message `chrono` de l'arbitre). À 15 secondes de la fin de son tour, il se fait engueuler par la voix de son navigateur (`RALE` dans `musique.js`), muet avec la musique.
+- Carte connue du joueur : en grand au survol, sur le côté, ou au toucher, même hors de son tour. Pas de survol pour une carte en main dont le texte est déjà affiché.
 - Avatars : célébrités types, jamais une personne réelle reconnaissable. Les bots gardent leur portrait de robot.
 - Mode aléatoire (`TIRAGES` dans `decks.js`) : même tirage pour le joueur et les bots, nouveau deck à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, doubles favorisés. Full : 40 cartes au hasard pur, second à 21 PV. 2 exemplaires max dans les deux.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
