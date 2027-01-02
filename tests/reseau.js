@@ -1,7 +1,7 @@
 // node tests/reseau.js [parties] : parties en réseau sans réseau. Des joueurs simulés ne connaissent que ce que l'arbitre leur envoie.
 // Vérifie que leur vue suffit pour jouer, qu'elle ne trahit rien, et que départs, forfaits et chronos ne bloquent jamais une partie.
 const assert = require("node:assert/strict"), R = require("../regles.js"), B = require("../bot.js"), K = require("../decks.js"), A = require("../arbitre.js"), C = require("../cartes.js");
-const N = +process.argv[2] || 120, bilan = { coups: 0, refus: 0, remplaces: 0, expires: 0, arrets: 0, max: 0 };
+const N = +process.argv[2] || 120, bilan = { coups: 0, refus: 0, remplaces: 0, expires: 0, chronos: 0, arrets: 0, max: 0 };
 
 function verifierVue(e, n) {
   assert.equal(e.hasard, undefined);
@@ -34,6 +34,8 @@ const partie = (g) => new Promise((fin, rate) => {
     const m = JSON.parse(JSON.stringify(brut));
     if (m.t === "refus") { bilan.refus++; return; }
     if (m.t === "arret") bilan.arrets++;
+    // Le chrono annoncé concerne le joueur attendu, au coup en cours.
+    if (m.t === "chrono") { bilan.chronos++; assert(m.pas === pas[j] && m.j === R.aQui(vues[j]) && m.ms > 0); }
     if (m.t !== "coup") return;
     assert.equal(m.pas, pas[j] + 1);
     verifierVue(m.etat, j);
@@ -56,4 +58,4 @@ const partie = (g) => new Promise((fin, rate) => {
   assert.equal(R.evenementsPour(avant, ev, 0)[0].carte, "trait");
   assert.equal(R.evenementsPour(avant, [{ t: "flip", j: 0, uid: 5, carte: "trait" }, ...ev], 1)[1].carte, "trait");
 }
-Promise.all(Array.from({ length: N }, (_, g) => partie(g))).then(() => { assert(bilan.refus && bilan.remplaces && bilan.expires); console.log(`${N} parties en réseau OK.`, bilan); process.exit(0); }, (err) => { console.error(err); process.exit(1); });
+Promise.all(Array.from({ length: N }, (_, g) => partie(g))).then(() => { assert(bilan.refus && bilan.remplaces && bilan.expires && bilan.chronos); console.log(`${N} parties en réseau OK.`, bilan); process.exit(0); }, (err) => { console.error(err); process.exit(1); });

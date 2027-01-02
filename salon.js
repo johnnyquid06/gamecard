@@ -10,13 +10,14 @@ const Salon = (() => {
   const MODES = { ...Decks.FORMATS, ...Decks.TIRAGES };
   const QUITTE = "Le créateur de la partie n'est plus là. C'est lui qui arbitre : sans lui, tout s'arrête.";
 
-  // role : null, "hote" ou "invite". joueurs (chez l'hôte) : { nom, lien, vu, deck, siege }, le premier est l'hôte, sans lien.
-  // affiche : ce que tout le monde voit du salon { code, noms, mode, places, enJeu }.
+  // role : null, "hote" ou "invite". joueurs (chez l'hôte) : { nom, avatar, lien, vu, deck, siege }, le premier est l'hôte, sans lien.
+  // affiche : ce que tout le monde voit du salon { code, noms, avatars, mode, places, enJeu }.
   let pair = null, role = null, joueurs = [], lien = null, vuHote = 0, arbitre = null, affiche = null, essai = 0, coeur = null;
 
   const nettoyer = (t) => String(t || "").replace(/[^\p{L}\p{N} '-]/gu, "").trim().slice(0, 12).trim() || "Anonyme";
   const nettoyerCode = (t) => { const [, mot = "", n = ""] = String(t || "").toUpperCase().match(/([A-Z]+)[^A-Z0-9]*(\d+)/) || []; return mot && `${mot}-${n}`; };
   const monNom = () => nettoyer($("pseudo").value);
+  const avatars = (l) => (Array.isArray(l) ? l.slice(0, MAX).map(Ecran.avatar.valide) : []);
   const dire = (t) => { $("etatSalon").textContent = t; };
   // Deux joueurs avec des règles ou des cartes différentes ne se comprendraient pas.
   const version = [...document.scripts].map((s) => (s.getAttribute("src") || "").match(/^(regles|briques|cartes|arbitre|salon)\.js\?v=(\w+)/)).filter(Boolean).map((m) => m[2]).join("");
@@ -57,7 +58,7 @@ const Salon = (() => {
     $("entree").hidden = !!a; $("attente").hidden = !a;
     if (!a) return;
     $("codeSalon").textContent = a.code;
-    $("presents").innerHTML = Array.from({ length: Math.max(a.places, a.noms.length) }, (_, i) => `<li class="${a.noms[i] ? "" : "bot"}"><b>${i + 1}</b>${a.noms[i] ? Ecran.sur(a.noms[i]) + (i ? "" : " <small>(crée la partie)</small>") : "Bot"}</li>`).join("");
+    $("presents").innerHTML = Array.from({ length: Math.max(a.places, a.noms.length) }, (_, i) => `<li class="${a.noms[i] ? "" : "bot"}"><b>${i + 1}</b>${a.avatars[i] ? `<img src="${Ecran.avatar.image(a.avatars[i])}" width="48" height="48" alt="">` : ""}${a.noms[i] ? Ecran.sur(a.noms[i]) + (i ? "" : " <small>(crée la partie)</small>") : "Bot"}</li>`).join("");
     $("placesSalon").hidden = !hote;
     document.querySelectorAll("[data-places]").forEach((b) => { b.setAttribute("aria-pressed", +b.dataset.places === a.places); b.disabled = +b.dataset.places < a.noms.length; });
     document.querySelectorAll("[data-mode]").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.mode === a.mode); b.disabled = !hote; });
@@ -71,6 +72,7 @@ const Salon = (() => {
   // L'hôte tient la liste à jour chez tout le monde.
   function publier() {
     affiche.noms = joueurs.map((j) => j.nom);
+    affiche.avatars = joueurs.map((j) => j.avatar);
     affiche.places = Math.max(affiche.places, affiche.noms.length);
     affiche.enJeu = !!arbitre;
     joueurs.forEach((j) => envoyer(j.lien, { t: "salon", salon: affiche }));
@@ -90,8 +92,8 @@ const Salon = (() => {
     p.on("open", () => {
       if (n !== essai || role) return;
       role = "hote";
-      joueurs = [{ nom: monNom(), lien: null }];
-      affiche = { code, noms: [], mode: "normal", places: 2, enJeu: false };
+      joueurs = [{ nom: monNom(), avatar: Ecran.avatar.mien(), lien: null }];
+      affiche = { code, noms: [], avatars: [], mode: "normal", places: 2, enJeu: false };
       publier(); battre();
     });
     p.on("connection", accueillir);
@@ -114,11 +116,12 @@ const Salon = (() => {
         if (refus) { envoyer(l, { t: "non", texte: refus }); return void setTimeout(() => l.close(), 500); }
         let nom = nettoyer(m.nom);
         for (let i = 2; joueurs.some((x) => x.nom === nom); i++) nom = nettoyer(m.nom).slice(0, 10) + " " + i;
-        joueurs.push({ nom, lien: l, vu: Date.now(), deck: m.deck });
+        joueurs.push({ nom, avatar: Ecran.avatar.valide(m.avatar), lien: l, vu: Date.now(), deck: m.deck });
         return publier();
       }
       j.vu = Date.now();
       if (m.t === "deck") j.deck = m.deck;
+      if (m.t === "avatar") { j.avatar = Ecran.avatar.valide(m.avatar); publier(); }
       if (m.t === "adieu") perdre(j);
       if (!arbitre || j.siege === undefined) return;
       if (m.t === "coup") arbitre.proposer(j.siege, m.pas, m.action);
@@ -144,11 +147,11 @@ const Salon = (() => {
     joueurs.forEach((j, i) => (j.siege = i));
     const ici = arbitre = Arbitre.creer({
       etat, humains: joueurs.map((_, i) => i),
-      envoyer: (s, m) => { const j = joueurs.find((x) => x.siege === s); if (!j) return; if (j.lien) envoyer(j.lien, m); else { const c = JSON.parse(JSON.stringify(m)); setTimeout(() => { if (ici === arbitre || c.t !== "refus") traiter(c); }, 0); } },
+      envoyer: (s, m) => { const j = joueurs.find((x) => x.siege === s); if (!j) return; if (j.lien) envoyer(j.lien, m); else { const c = JSON.parse(JSON.stringify(m)); setTimeout(() => { if (ici === arbitre || !["refus", "chrono"].includes(c.t)) traiter(c); }, 0); } },
       fini: () => { if (arbitre !== ici) return; arbitre = null; joueurs.forEach((j) => delete j.siege); if (role === "hote") publier(); },
     });
     publier();
-    joueurs.forEach((j, i) => { const m = { t: "depart", siege: i, noms, etat: Regles.vuePour(etat, i), delais: Arbitre.DELAIS }; if (j.lien) envoyer(j.lien, m); else traiter(m); });
+    joueurs.forEach((j, i) => { const m = { t: "depart", siege: i, noms, avatars: joueurs.map((x) => x.avatar), etat: Regles.vuePour(etat, i) }; if (j.lien) envoyer(j.lien, m); else traiter(m); });
     if (arbitre === ici) ici.demarrer();
   }
 
@@ -163,7 +166,7 @@ const Salon = (() => {
     p.on("open", () => {
       if (n !== essai || lien) return;
       const l = (lien = p.connect(PREFIXE + code, { reliable: true }));
-      l.on("open", () => { if (lien === l) envoyer(l, { t: "salut", nom: monNom(), version, deck: monDeck() }); });
+      l.on("open", () => { if (lien === l) envoyer(l, { t: "salut", nom: monNom(), avatar: Ecran.avatar.mien(), version, deck: monDeck() }); });
       l.on("data", (brut) => {
         const m = recu(brut);
         if (!m || lien !== l) return;
@@ -175,7 +178,7 @@ const Salon = (() => {
           if (!s || !Array.isArray(s.noms) || !MODES[s.mode]) return;
           const premier = !affiche, change = premier || affiche.mode !== s.mode;
           clearTimeout(trop);
-          role = "invite"; affiche = { code, noms: s.noms.slice(0, MAX).map(nettoyer), mode: s.mode, places: Math.min(MAX, +s.places || 2), enJeu: !!s.enJeu };
+          role = "invite"; affiche = { code, noms: s.noms.slice(0, MAX).map(nettoyer), avatars: avatars(s.avatars), mode: s.mode, places: Math.min(MAX, +s.places || 2), enJeu: !!s.enJeu };
           montrer();
           if (premier) battre();
           if (change) envoyer(l, { t: "deck", deck: monDeck() });
@@ -201,10 +204,11 @@ const Salon = (() => {
   function traiter(m) {
     const E = Ecran.reseau;
     if (m.t === "depart") E.debut({
-      siege: m.siege, noms: m.noms.map(nettoyer), etat: m.etat, delais: m.delais,
+      siege: m.siege, noms: m.noms.map(nettoyer), avatars: avatars(m.avatars), etat: m.etat,
       envoyer: (pas, action) => dit({ t: "coup", pas, action }), vu: (pas) => dit({ t: "vu", pas }), partir: () => dit({ t: "forfait" }),
     });
     if (m.t === "coup") E.coup(m);
+    if (m.t === "chrono") E.chrono(m);
     if (m.t === "refus") E.refus(m.pas);
     if (m.t === "remplace") E.remplace(m.j);
     if (m.t === "arret") E.coupure("Partie arrêtée", "Il ne reste plus que des bots. On les laisse entre eux.");
@@ -253,6 +257,11 @@ const Salon = (() => {
     publier();
   });
   $("deckSalon").addEventListener("change", () => { if (role === "invite") envoyer(lien, { t: "deck", deck: monDeck() }); });
+  // Changer de tête dans le salon se voit tout de suite chez les autres.
+  document.addEventListener("avatar", () => {
+    if (role === "invite") envoyer(lien, { t: "avatar", avatar: Ecran.avatar.mien() });
+    if (role === "hote") { joueurs[0].avatar = Ecran.avatar.mien(); publier(); }
+  });
   $("lienSalon").addEventListener("click", async () => {
     const url = location.href.split("#")[0] + "#" + affiche.code;
     try { await navigator.clipboard.writeText(url); dire("Lien copié. Colle-le à tes potes."); } catch { dire(url); }

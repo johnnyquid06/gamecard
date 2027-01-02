@@ -6,7 +6,7 @@
   const CLE = "duel-cartes-v6", ANCIENNES = ["duel-cartes-v5", "duel-cartes-v4", "duel-cartes-v3", "duel-cartes-v2", "duel-cartes-v1"];
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Partie en réseau, ou null. L'arbitre (arbitre.js) décide : l'écran lui propose des coups et montre ceux qu'il reçoit.
-  // noms, envoyer, vu, partir : donnés par le salon. file : coups reçus, pas encore montrés. pas : dernier coup montré.
+  // noms, avatars, envoyer, vu, partir : donnés par le salon. echeance : { pas, j, fin }, le chrono du joueur attendu, annoncé par l'arbitre. file : coups reçus, pas encore montrés. pas : dernier coup montré.
   // libre : l'écran a tout montré et attend. propose : numéro du coup déjà proposé. annonce : résultat déjà affiché.
   let reseau = null, garde = null;
   // Toute attente s'écourte en touchant l'écran.
@@ -223,7 +223,7 @@
   }
   function grille(cle) {
     if (!grilles.has(cle)) {
-      const l = typeof SPRITES !== "undefined" && SPRITES[cle], bon = Array.isArray(l) && l.length === COTE && l.every((x) => x.length === COTE);
+      const l = cle.startsWith("avatar:") ? AVATARS[cle.slice(7)].dessin : typeof SPRITES !== "undefined" && SPRITES[cle], bon = Array.isArray(l) && l.length === COTE && l.every((x) => x.length === COTE);
       let g = new Uint8Array(COTE * COTE).fill(VIDE);
       try { g = bon ? lireGrille(l) : pixeliser(ICONES[cle] || ICONES[unite(CARTES[cle] || { type: "normale" }) ? "dosUnite" : "dosMagie"]); } catch (err) { console.warn("Dessin :", cle, err); }
       grilles.set(cle, g);
@@ -249,10 +249,26 @@
     return rendus.get(k);
   }
   const portraits = HEROS.map((h) => peindre(lireGrille(h.map((l) => l + [...l].reverse().join(""))), 24, TEINTES.heros).toDataURL());
-  const portrait = (j) => `<img class="portrait" src="${pnj(j) ? rendu(pnj(j).portrait, "monstre", devicePixelRatio < 2).url : portraits[j]}" alt="" draggable="false">`;
+  // L'avatar du joueur, tiré au sort à la première visite. Les bots gardent leur portrait.
+  const CLE_AVATAR = "duel-avatar-v1", avatarValide = (id) => (typeof id === "string" && Object.hasOwn(AVATARS, id) ? id : null), imageAvatar = (id, petit) => rendu("avatar:" + id, "monstre", petit).url;
+  let monAvatar = null;
+  try { monAvatar = avatarValide(localStorage.getItem(CLE_AVATAR)); } catch {}
+  function choisirAvatar(id) {
+    monAvatar = id;
+    try { localStorage.setItem(CLE_AVATAR, id); } catch {}
+    document.querySelectorAll("[data-avatars] img").forEach((x) => (x.src = imageAvatar(id)));
+    document.querySelectorAll("[data-avatar]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.avatar === id));
+  }
+  $("choixAvatar").innerHTML = Object.entries(AVATARS).map(([id, a]) => `<button type="button" data-avatar="${id}"><img src="${imageAvatar(id)}" width="96" height="96" alt="">${a.nom}</button>`).join("");
+  choisirAvatar(monAvatar || Object.keys(AVATARS)[Math.floor(Math.random() * Object.keys(AVATARS).length)]);
+  const portrait = (j) => {
+    const a = reseau ? reseau.avatars[j] : j === MOI && monAvatar, petit = e.joueurs.length > 2 && j !== MOI && innerWidth < 900 && devicePixelRatio < 2;
+    return `<img class="portrait" src="${a ? imageAvatar(a, petit) : pnj(j) ? rendu(pnj(j).portrait, "monstre", devicePixelRatio < 2).url : portraits[j]}" alt="" draggable="false">`;
+  };
   // Petits signes de l'interface, dans la couleur du texte.
   const SIGNES = {
     atk: ["......###", ".....####", "....####.", "...####..", "#.####...", ".####....", ".###.....", "##.##....", "##...#..."],
+    sablier: ["#########", ".#.....#.", ".#######.", "..#####..", "...###...", "..#.#.#..", ".#..#..#.", ".#.###.#.", "#########"],
     def: ["#########", "#...#####", "#...#####", "#...#####", "#########", "#####...#", ".####..#.", "..###.#..", "...###..."],
   };
   $("dessins").innerHTML = Object.entries(SIGNES).map(([k, l]) => `<symbol id="i-${k}" viewBox="0 0 9 9"><path fill="currentColor" shape-rendering="crispEdges" d="${l.map((x, y) => [...x].map((c, i) => (c === "#" ? `M${i} ${y}h1v1h-1z` : "")).join("")).join("")}"/></symbol>`).join("");
@@ -265,6 +281,11 @@
   const carteHtml = (c, j = MOI) => `<span class="haut">${c.nom}</span><span class="art">${image(c)}</span><span class="sorte"><span class="genre ${c.type}">${nomType(c)}</span>${c.niveau ? `Niv. ${c.niveau}` : ""}</span><p${detail(c).length > 70 ? ` class="long"` : ""}>${detailDe(j, c)}</p>` +
     (unite(c) ? `<span class="stats">${statsHtml(c.atk, c.def)}</span>` : "");
 
+  // Dès qu'on joue à plusieurs, un sablier tourne à côté du joueur attendu. En réseau, avec les secondes qui lui restent.
+  // Le décalage reprend la rotation où elle en était : la barre est refaite à chaque coup.
+  const sablier = (n) => ((reseau ? !reseau.parti : e.joueurs.length > 2) && e.gagnant === null && Regles.aQui(e) === n
+    ? `<span class="sablier" role="img" aria-label="On attend ${n === MOI ? "ton action" : nomJoueur(n)}"><svg style="animation-delay:-${Math.round(performance.now()) % 2400}ms"><use href="#i-sablier"/></svg><b>${secondes() ?? ""}</b></span>` : "");
+
   function barreHtml(vue, n, viser, enJeu) {
     const j = vue.joueurs[n], pv = Math.max(0, j.pv);
     const magies = j.magies.map((m) => {
@@ -274,7 +295,7 @@
     }).join("");
     const infos = (j.elimine ? "Éliminé" : `Main ${j.main.length}, pioche ${j.deck.length}`) +
       `<button type="button" class="tombe" data-c="${n}">Cimetière ${j.cimetiere.length}</button>`;
-    return `<button type="button" class="heros ${viser.has("h" + n) ? "cible" : enJeu.has("h" + n) ? "evenement" : ""} ${j.pv <= 5 ? "danger" : ""}" data-k="h${n}" aria-label="${nomJoueur(n)}, ${pv} PV">${portrait(n)}${nomJoueur(n)} <b>${pv}</b> PV</button><span class="poses">${magies}</span><span class="stock">${infos}</span>`;
+    return `<button type="button" class="heros ${viser.has("h" + n) ? "cible" : enJeu.has("h" + n) ? "evenement" : ""} ${j.pv <= 5 ? "danger" : ""}" data-k="h${n}" aria-label="${nomJoueur(n)}, ${pv} PV">${portrait(n)}${nomJoueur(n)} <b>${pv}</b> PV</button>${sablier(n)}<span class="poses">${magies}</span><span class="stock">${infos}</span>`;
   }
 
   // Résultat d'une attaque, calculé avec ce que le joueur a le droit de voir.
@@ -725,12 +746,12 @@
   function proposer(action) {
     if (!reseau.libre || reseau.propose === reseau.pas || Regles.aQui(e) !== MOI) return;
     reseau.propose = reseau.pas;
-    choix = null; occupe = true; $("chaine").hidden = true; dessiner(); chrono(0);
+    choix = null; occupe = true; $("chaine").hidden = true; dessiner(); chrono();
     reseau.envoyer(reseau.pas, action);
   }
   function montrerCoup() {
     const r = reseau.file.shift();
-    reseau.libre = false; reseau.pas = r.pas; chrono(0);
+    reseau.libre = false; reseau.pas = r.pas; chrono();
     choix = null;
     if ($("cartes").open) $("cartes").close();
     jouer(r.n, r.action, r);
@@ -743,26 +764,30 @@
       reseau.libre = true;
       reseau.vu(reseau.pas);
       conclure(message, passe);
-      if (!fini() && Regles.aQui(e) === MOI) chrono(e.attente === MOI ? reseau.delais.reponse : reseau.absent ? reseau.delais.absent : reseau.delais.tour);
+      chrono();
     };
     // Le temps de lire le coup d'un autre, sauf si cet écran a déjà pris du retard.
     if (!message || e.gagnant !== null || (Regles.aQui(e) === MOI && !reseau.file.length)) return avancer();
     occupe = true; dessiner(); dire(message);
     (passe || reseau.file.length > 2 ? attendre : lire)(RYTHME.message).then(avancer);
   }
-  // Compte à rebours du joueur. Il ne fait qu'afficher : c'est l'arbitre qui passe ou finit le tour.
-  let horloge = null;
-  function chrono(ms) {
-    clearInterval(horloge);
-    const fin = Date.now() + ms, montrer = () => {
-      const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
-      $("chrono").textContent = s; $("chrono").classList.toggle("presse", s <= 5);
-    };
-    $("chrono").hidden = !ms;
-    if (ms) { montrer(); horloge = setInterval(montrer, 250); }
+  // Compte à rebours du joueur attendu, visible de tous. Il ne fait qu'afficher : c'est l'arbitre qui passe ou finit le tour.
+  // Rien tant que son écran montre encore le coup précédent : son temps n'a pas commencé.
+  function secondes() {
+    const t = reseau && reseau.echeance;
+    return t && t.pas === reseau.pas && t.j === Regles.aQui(e) ? Math.max(0, Math.ceil((t.fin - Date.now()) / 1000)) : null;
   }
+  function chrono() {
+    const s = reseau && !reseau.parti && e.gagnant === null ? secondes() : null, b = document.querySelector(".sablier b");
+    if (b && b.textContent !== String(s ?? "")) b.textContent = s ?? "";
+    if (b) b.parentElement.classList.toggle("presse", s !== null && s <= 5);
+    // En plus gros pour soi.
+    $("chrono").hidden = s === null || Regles.aQui(e) !== MOI || !reseau.libre || reseau.propose === reseau.pas;
+    $("chrono").textContent = s ?? ""; $("chrono").classList.toggle("presse", s !== null && s <= 5);
+  }
+  setInterval(() => { if (reseau) chrono(); }, 250);
   function resultatReseau() {
-    chrono(0);
+    chrono();
     const g = e.gagnant === MOI, nb = e.joueurs.length, rang = e.joueurs.filter((j) => !j.elimine).length + 1;
     if (!g && !reseau.rang) reseau.rang = rang;
     $("pyramide").src = g ? "icone.svg" : "icone-ko.svg";
@@ -849,20 +874,21 @@
   }
 
   const RAISONS = { tour: "pas maintenant.", phase: "seulement en Strat.", plein: "ton plateau est plein.", normale: "déjà 1 invocation normale ce tour.", condition: "condition non remplie.", speciale: "condition non remplie, et déjà 1 invocation normale ce tour.", cible: "aucune cible possible.", prix: "pas assez de PV pour payer.", reponse: "seulement en réponse, pose-la d'abord.", zone: "déjà 3 magies sur ta table.", survie: "elle agit seule, garde-la en main." };
+  // La carte derrière une clé d'écran, si le joueur a le droit de la connaître.
+  function carteDe(k) {
+    if (k[0] === "h") return null;
+    const r = k[0] === "m" ? { u: { carte: e.joueurs[MOI].main[+k.slice(1)] } } : Regles.chercher(Regles.vuePour(e, MOI), +k.slice(1), k[0] === "p" ? "magies" : "plateau");
+    return r && CARTES[r.u.carte] ? r.u.carte : null;
+  }
   function toucher(k) {
-    if (fini()) return;
-    // Hors de son tour, le joueur peut toujours relire ses propres cartes face cachée.
-    if (occupe) {
-      const r = "up".includes(k[0]) && Regles.chercher(e, +k.slice(1), k[0] === "p" ? "magies" : "plateau");
-      if (r && r.j === MOI && (r.u.cachee || (k[0] === "p" && !r.u.visible))) voir(r.u.carte);
-      return;
-    }
+    // Hors de son tour, le joueur peut toujours lire toutes les cartes qu'il connaît.
+    const connue = carteDe(k);
+    if (occupe || fini()) { if (connue) voir(connue); return; }
     // Pendant une réponse, toucher la table désigne la cible, ou montre une carte connue.
     if (e.attente === MOI) {
       const but = cibles().find((a) => k === cleCible(a.cible));
       if (but) return decider(but.cible);
-      const r = k[0] === "m" ? { u: { carte: e.joueurs[MOI].main[+k.slice(1)] } } : k[0] !== "h" && Regles.chercher(Regles.vuePour(e, MOI), +k.slice(1), k[0] === "p" ? "magies" : "plateau");
-      if (r && CARTES[r.u.carte]) voir(r.u.carte);
+      if (connue) voir(connue);
       return;
     }
     const n = +k.slice(1), vise = cibles().find((a) => k === cleCible(a.cible));
@@ -870,7 +896,7 @@
     if (k[0] === "h") return;
     if (k[0] !== "m") {
       const r = Regles.chercher(Regles.vuePour(e, MOI), n, k[0] === "p" ? "magies" : "plateau");
-      if (r.j !== MOI || r.u.visible) return dire(r.u.carte === "?" ? (k[0] === "p" ? "Magie posée : inconnue tant qu'elle n'est pas jouée." : "Unité cachée : attaque-la pour la révéler.") : `${CARTES[r.u.carte].nom}. ${detail(CARTES[r.u.carte])}`);
+      if (r.j !== MOI || r.u.visible) return connue ? voir(connue) : dire(k[0] === "p" ? "Magie posée : inconnue tant qu'elle n'est pas jouée." : "Unité cachée : attaque-la pour la révéler.");
     }
     if (choix && choix.src === k) return choisir(null, "Choix annulé.");
     const c = nomSource(k), l = actionsDe(k);
@@ -898,12 +924,35 @@
 
   // Carte en grand, avec sa réplique. Sert aussi à la collection.
   const grande = (id) => `<div class="carte ${famille(CARTES[id])}">${carteHtml(CARTES[id])}</div>${REPLIQUES[id] ? `<p class="replique">«\u00a0${REPLIQUES[id]}\u00a0»</p>` : ""}`;
-  window.Ecran = { grande, image, famille, calme, sur, deckJoue: () => deckJoue(), decks: () => atelier };
+  window.Ecran = { avatar: { mien: () => monAvatar, valide: avatarValide, image: imageAvatar }, grande, image, famille, calme, sur, deckJoue: () => deckJoue(), decks: () => atelier };
   function voir(id) {
+    survoler(null);
     $("ficheCarte").innerHTML = grande(id);
     if (!$("fiche").open) $("fiche").showModal();
   }
   document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-voir]"); if (b) voir(b.dataset.voir); });
+  // À la souris, survoler une carte connue la montre en grand sur le côté, à tout moment et sans rien bloquer.
+  // À droite, pour laisser voir les noms, les PV et le sablier, sauf si elle cacherait la carte survolée.
+  const aVoir = (el) => { const b = el.closest && el.closest("#jeu [data-k],[data-voir]"), id = b && (b.dataset.voir || carteDe(b.dataset.k)); return id ? { id, b } : null; };
+  function survoler(x) {
+    const a = $("apercu");
+    if (!a.showPopover) return;
+    if (!x) { if (a.matches(":popover-open")) a.hidePopover(); return; }
+    if (a.dataset.id !== x.id) { a.innerHTML = grande(x.id); a.dataset.id = x.id; }
+    a.classList.toggle("gauche", x.b.getBoundingClientRect().right > innerWidth - 290);
+    if (!a.matches(":popover-open")) a.showPopover();
+  }
+  document.addEventListener("pointerover", (ev) => { if (ev.pointerType === "mouse") survoler(innerWidth >= 700 ? aVoir(ev.target) : null); });
+  document.documentElement.addEventListener("pointerleave", () => survoler(null));
+
+  // Choix de l'avatar, depuis l'accueil ou le salon.
+  document.addEventListener("click", (ev) => { if (ev.target.closest("[data-avatars]")) $("avatars").showModal(); });
+  $("choixAvatar").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-avatar]");
+    if (!b) return;
+    choisirAvatar(b.dataset.avatar); dessiner(); $("avatars").close();
+    document.dispatchEvent(new Event("avatar"));
+  });
   // Toucher à côté de la carte la ferme.
   $("fiche").addEventListener("click", (ev) => { if (ev.target === $("fiche")) $("fiche").close(); });
 
@@ -912,34 +961,33 @@
   // Arrête tout ce qui se joue à l'écran : la partie change de numéro.
   function arreter() {
     partie++; choix = null; occupe = false; chaine = []; passeTour = null;
-    finirLecture(); chrono(0); Animations.arreter(); Roue.fermer();
+    finirLecture(); $("chrono").hidden = true; survoler(null); Animations.arreter(); Roue.fermer();
     $("chaine").hidden = true;
     $("vitrine").classList.remove("vu");
   }
 
   // Ce que le salon demande à l'écran (salon.js). La partie contre les bots est mise de côté, puis reprise.
   const Reseau = {
-    debut({ siege, noms, etat, delais, envoyer, vu, partir }) {
+    debut({ siege, noms, avatars, etat, envoyer, vu, partir }) {
       if (!reseau) garde = { e, journal, defi, tirage, compte, enCours };
       arreter();
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-      reseau = { noms, delais, envoyer, vu, partir, file: [], pas: 0, libre: false, propose: -1, annonce: false, parti: false, absent: false };
+      reseau = { noms, avatars, envoyer, vu, partir, file: [], pas: 0, libre: false, propose: -1, echeance: null, annonce: false, parti: false };
       MOI = siege; defi = null; tirage = null; compte = false; journal = []; e = etat;
       enCours = lance = true; cacherAccueil(); $("main").scrollLeft = 0;
       dessiner(); annoncerTour(e.actif); suite("");
     },
     coup(r) {
       if (!reseau || reseau.parti) return;
-      // Un tour terminé par le chrono raccourcit le suivant, jusqu'au prochain vrai coup.
-      if (r.n === MOI) { const mien = reseau.propose === r.pas - 1; if (mien || r.action.type === "fin") reseau.absent = !mien; }
       reseau.file.push(r);
       if (reseau.libre) montrerCoup();
     },
+    chrono({ pas, j, ms }) { if (reseau) { reseau.echeance = { pas, j, fin: Date.now() + ms }; chrono(); } },
     refus(pas) { if (reseau && reseau.libre && reseau.pas === pas) { reseau.propose = -1; suite(""); } },
     remplace(j) {
       if (!reseau || reseau.parti) return;
       const nom = reseau.noms[j];
-      reseau.noms[j] = "Bot " + nom;
+      reseau.noms[j] = "Bot " + nom; reseau.avatars[j] = null;
       noter(j, `${nom} n'est plus là : un bot joue à sa place.`);
       if (!reseau.libre) return;
       dessiner();
@@ -992,7 +1040,7 @@
     if (Date.now() - change > 350 && possibles().some((a) => a.type === type)) jouer(MOI, { type });
   });
   document.addEventListener("pointerdown", toutEcrire);
-  document.addEventListener("pointerdown", (ev) => { if (occupe && sauter && !ev.target.closest("[data-voir],#plateau0 .cachee,#barre0 .pose:not(.visible)")) sauter(); });
+  document.addEventListener("pointerdown", (ev) => { if (occupe && sauter && !aVoir(ev.target)) sauter(); });
   const annuler = () => { if (choix && !occupe && e.attente === null) { choix = null; suite(""); } };
   addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("accueil").hidden && !document.querySelector("dialog[open]")) annuler(); });
   $("histo").addEventListener("click", () => {

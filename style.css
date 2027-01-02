@@ -217,15 +217,20 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 #fiche{width:fit-content;padding:8px}
 #fiche .croix{position:static;margin:0 0 8px 8px}
 #ficheCarte{clear:both}
-:is(#fiche,#grande) .carte{width:min(250px,72vw);height:auto;min-height:390px;margin:auto;grid-template-rows:auto 150px auto 1fr auto}
-:is(#fiche,#grande) .carte.sort{grid-template-rows:auto 150px auto 1fr}
-:is(#fiche,#grande) .haut{font-size:32px;padding-bottom:6px}
-:is(#fiche,#grande) .sorte,:is(#fiche,#grande) .genre{font-size:21px}
-:is(#fiche,#grande) .carte p,:is(#fiche,#grande) .carte p.long{font-size:17px;line-height:1.25;margin:8px 10px 0}
-:is(#fiche,#grande) .sort p,:is(#fiche,#grande) .sort p.long{margin:0 3px 3px;padding:6px 8px 0}
-:is(#fiche,#grande) .art .dessin{width:144px;height:144px}
-:is(#fiche,#grande) .stats{font-size:42px;padding:0 10px 8px}:is(#fiche,#grande) .stats .signe{width:27px;height:27px}
-:is(#ficheCarte,#grande) .replique{width:min(262px,76vw);margin:10px auto 0;padding:0 2px;font:italic 500 17px/1.25 var(--texte);text-align:center;overflow-wrap:anywhere}
+:is(#fiche,#apercu,#grande) .carte{width:min(250px,72vw);height:auto;min-height:390px;margin:auto;grid-template-rows:auto 150px auto 1fr auto}
+:is(#fiche,#apercu,#grande) .carte.sort{grid-template-rows:auto 150px auto 1fr}
+:is(#fiche,#apercu,#grande) .haut{font-size:32px;padding-bottom:6px}
+:is(#fiche,#apercu,#grande) .sorte,:is(#fiche,#apercu,#grande) .genre{font-size:21px}
+:is(#fiche,#apercu,#grande) .carte p,:is(#fiche,#apercu,#grande) .carte p.long{font-size:17px;line-height:1.25;margin:8px 10px 0}
+:is(#fiche,#apercu,#grande) .sort p,:is(#fiche,#apercu,#grande) .sort p.long{margin:0 3px 3px;padding:6px 8px 0}
+:is(#fiche,#apercu,#grande) .art .dessin{width:144px;height:144px}
+:is(#fiche,#apercu,#grande) .stats{font-size:42px;padding:0 10px 8px}:is(#fiche,#apercu,#grande) .stats .signe{width:27px;height:27px}
+:is(#ficheCarte,#apercu,#grande) .replique{width:min(262px,76vw);margin:10px auto 0;padding:0 2px;font:italic 500 17px/1.25 var(--texte);text-align:center;overflow-wrap:anywhere}
+
+/* Carte survolée à la souris, sur le côté. Elle ne reçoit aucun clic. */
+#apercu{position:fixed;inset:8px 8px auto auto;margin:0;padding:4px;border:0;background:none;overflow:visible;pointer-events:none}
+#apercu.gauche{inset:8px auto auto 8px}
+#apercu .carte.monstre{box-shadow:0 0 0 4px var(--f3),0 0 0 8px var(--f0)}
 
 /* Chaîne : prend la place de la main et des boutons, la table reste visible au-dessus. */
 #chaine{--focus:var(--s1);position:fixed;z-index:3;inset:auto 0 0;margin:auto;max-width:984px;max-height:60dvh;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:0 2px}
@@ -312,6 +317,20 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 /* Secondes restantes, quand d'autres humains attendent. */
 #chrono{position:fixed;right:6px;top:50%;translate:0 -50%;z-index:5;min-width:44px;padding:2px 6px 5px;text-align:center;font:30px/1 var(--titre);background:var(--f3);color:var(--f0);border:3px solid var(--f0);pointer-events:none}
 #chrono.presse{background:var(--m1);color:var(--f3)}
+/* Le joueur qu'on attend. */
+.sablier{flex:none;display:flex;align-items:center;gap:5px;color:#ff5040;font:30px/1 var(--titre)}
+.sablier svg{width:27px;height:27px;animation:retourner 2.4s steps(8,jump-none) infinite}
+.sablier b{min-width:1.1em;font-weight:400}.sablier b:empty{display:none}
+.sablier.presse b{background:#ff5040;color:var(--f0);text-align:center}
+@keyframes retourner{0%,35%{rotate:0deg}65%,to{rotate:180deg}}
+
+/* Avatars */
+#tete{position:fixed;left:6px;bottom:6px;z-index:1;width:54px;height:54px;display:grid;place-items:center;background:var(--f3);border:3px solid var(--f0)}
+.titre-seul #tete{display:none}
+#teteSalon{display:flex;align-items:center;gap:8px;min-height:48px;font-size:22px;text-decoration:underline;text-underline-offset:3px;color:var(--f0)}
+#choixAvatar{clear:both;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+#choixAvatar button{display:grid;justify-items:center;align-content:start;gap:4px;padding:3px 0 6px;font-size:18px;line-height:.9;color:var(--f0);border:3px solid transparent}
+#choixAvatar button:hover{border-color:var(--f2)}#choixAvatar [aria-pressed=true]{background:var(--or);border-color:var(--f0)}
 
 /* La série : un chemin de cinq étapes, reliées par un trait. */
 #serie label{display:grid;gap:4px;margin-top:8px;font:22px/1 var(--titre)}
@@ -422,7 +441,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 /* Plusieurs adversaires */
 .multi .adv .barre{padding-inline:12px;gap:8px}
 .multi .adv .heros{font-size:21px;padding:2px 8px}.multi .adv .heros b{font-size:30px}
-.multi .adv .portrait{width:24px;height:24px;margin:0}
+.multi .adv .portrait{margin:0}
+@media(max-width:899px){.multi .adv .portrait{width:24px;height:24px}}
 .multi .adv .poses{gap:4px}
 .multi .adv .pose{min-height:36px}.multi .adv .pose.dos{width:36px}
 @media(min-width:601px){.multi .adv .poses:has(.pose:not(.dos)){order:3;flex-basis:100%}}
@@ -491,4 +511,4 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--s1)}
 @media(max-height:760px){#accueil:has(#preparer:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#preparer:not([hidden])) :is(#defile,#dicton){display:none}}
 /* Écran bas : la carte et sa réplique s'effacent et le logo rétrécit, pour que tout le menu soit visible. */
 @media(max-height:760px){#accueil:has(#menu:not([hidden])){grid-template-rows:auto auto;align-content:center}#accueil:has(#menu:not([hidden])) h1{width:min(100%,50dvh)}#accueil:has(#menu:not([hidden])) :is(#defile,#dicton){display:none}}
-@media(prefers-reduced-motion:reduce){#commencer,#etapes em{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#commencer,#etapes em,.sablier svg{animation:none!important}}

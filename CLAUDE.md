@@ -22,6 +22,7 @@ Suivre le skill `carte` (`/carte <idée>`) : règle, noms et dessins proposés, 
 - `collection.js` : page Collection, cartes en grand avec recherche et filtres (`GROUPES`)
 - `sprites.js` : dessins des cartes en pixels, 48 x 48, 4 teintes (clé = id). Fichier produit : ne pas le modifier à la main
 - `outils/dessiner.js`, `outils/dessins/` : source des dessins. `node outils/dessiner.js` réécrit `sprites.js`. Style : `outils/dessins/CONSIGNES.md`
+- `avatars.js` : les 20 avatars des joueurs, produit par `node outils/avatars.js` (dessins dedans). Ne pas le modifier à la main. Choix gardé sous la clé `duel-avatar-v1`
 - `logo.svg`, `icone.svg`, `icone-ko.svg` : logo, icône d'onglet et de victoire, icône de défaite, produits par `node outils/logo.js`. Ne pas les modifier à la main
 - `outils/pyramide.js` : la pyramide du fonsdé, emblème du jeu et dos des cartes. Après modification : `node outils/logo.js` puis `node outils/dessiner.js`
 - `serie.js` : la série de cinq combats contre des PNJ (adversaires, PV, niveau de bot, decks) et sa progression, gardée dans le navigateur (clé `duel-serie-v1`)
@@ -58,6 +59,9 @@ Après tout changement de règle, de `bot.js` ou d'`arbitre.js` : `node tests/re
 - Hasard en cours de partie : réservé à l'archétype hasard (effet `roue`, et `loterie` de Vibecoder). Le moteur tire, chances écrites sur la carte, et l'écran montre une roue dont les quartiers ont la taille des chances. Le bot ne connaît jamais le résultat d'avance.
 - Série : 5 combats (contre 1, 2, 1, 2 puis 3 adversaires, plus durs à partir du troisième), chacun pour soi, sans scénario. Défaite : on recommence le combat, pas la série. Toutes les cartes sont disponibles dès le début : rien à débloquer.
 - Entre potes : 2 à 4 joueurs par code, sans serveur à nous, bots pour compléter. Le créateur arbitre : s'il ferme, la partie s'arrête. Un joueur parti est remplacé par un bot, sans retour possible pour l'instant. Chrono : 60 s par action, 15 s pour répondre. Hors bilan. Chaque joueur ne reçoit que ce qu'il a le droit de voir (`vuePour`, `evenementsPour`).
+- Joueur attendu : sablier rouge à côté de son nom dès qu'on joue à plusieurs, avec ses secondes entre potes (message `chrono` de l'arbitre).
+- Carte connue du joueur : en grand au survol, sur le côté, ou au toucher, même hors de son tour.
+- Avatars : célébrités types, jamais une personne réelle reconnaissable. Les bots gardent leur portrait de robot.
 - Mode aléatoire (`TIRAGES` dans `decks.js`) : même tirage pour le joueur et les bots, nouveau deck à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, doubles favorisés. Full : 40 cartes au hasard pur, second à 21 PV. 2 exemplaires max dans les deux.
 - Decks de 30 à 40 cartes, 2 exemplaires max. Normal : budget de 120 points. No limit : sans budget.
 - Titre : Yu-Gi-Hess, parodie assumée. Logo original, ne rien copier du vrai.

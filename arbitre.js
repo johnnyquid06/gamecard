@@ -1,6 +1,6 @@
 // Arbitre d'une partie à plusieurs humains : il garde le vrai état, vérifie les coups, joue les bots et tient le chrono.
 // Ni affichage ni réseau ici : il parle à chaque siège par envoyer(siège, message), et ne lui dit que ce qu'il a le droit de voir.
-// Messages : { t: "coup", pas, n, action, etat, evenements } | { t: "remplace", j } | { t: "refus", pas } | { t: "arret" }
+// Messages : { t: "coup", pas, n, action, etat, evenements } | { t: "chrono", pas, j, ms } | { t: "remplace", j } | { t: "refus", pas } | { t: "arret" }
 const Arbitre = (() => {
   const R = typeof Regles !== "undefined" ? Regles : require("./regles.js");
   const B = typeof Bot !== "undefined" ? Bot : require("./bot.js");
@@ -31,10 +31,14 @@ const Arbitre = (() => {
       if (!sieges.some((s, j) => s.humain && !e.joueurs[j].elimine)) { aTous(() => ({ t: "arret" })); return fermer(); }
       const qui = R.aQui(e), s = sieges[qui];
       if (!s.humain) apres(tousVus() ? D.bot : D.rendu, () => jouer(qui, B.choisir(R.vuePour(e, qui), qui, niveau)));
-      else apres(delai(qui) + (s.vu >= pas ? 0 : D.rendu), () => {
-        if (e.attente === null) s.absent = true;
-        jouer(qui, { type: e.attente === qui ? "passer" : "fin" });
-      });
+      else {
+        apres(delai(qui) + (s.vu >= pas ? 0 : D.rendu), () => {
+          if (e.attente === null) s.absent = true;
+          jouer(qui, { type: e.attente === qui ? "passer" : "fin" });
+        });
+        // Tout le monde voit qui est attendu, et combien de temps il lui reste.
+        if (s.vu >= pas) aTous(() => ({ t: "chrono", pas, j: qui, ms: delai(qui) }));
+      }
     }
     function diffuser(n, action, r) {
       const avant = e;

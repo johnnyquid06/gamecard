@@ -8,12 +8,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
-<link rel="stylesheet" href="style.css?v=f77500aa">
+<link rel="stylesheet" href="style.css?v=1234eec9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dessins"></defs></svg>
 <section id="accueil" aria-label="Accueil">
   <button id="son" type="button" aria-label="Musique"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path class="ondes" d="M7 4h1v4H7zM9 2h1v8H9z"/><path class="croix-son" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z"/></svg></button>
+  <button id="tete" type="button" data-avatars aria-label="Changer d'avatar" title="Changer d'avatar"><img alt="" width="48" height="48"></button>
   <h1><img src="logo.svg" alt="Yu-Gi-Hess" width="186" height="103"></h1>
   <div id="defile" aria-hidden="true"></div>
   <p id="dicton"></p>
@@ -49,6 +50,7 @@
 <section id="roue" aria-label="Roue du hasard" hidden><div><p id="titreRoue"></p><canvas id="disque" width="104" height="104" aria-hidden="true"></canvas><ol id="chances"></ol><p id="sortie" class="cache" aria-live="polite"></p></div></section>
 <div id="chrono" role="timer" aria-label="Secondes restantes" hidden></div>
 <div id="vitrine" aria-hidden="true"></div>
+<div id="apercu" popover="manual" aria-hidden="true"></div>
 <div id="effets" aria-hidden="true"></div>
 <dialog id="regles" aria-labelledby="titreRegles">
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
@@ -57,12 +59,13 @@
     <li>À 2 joueurs, celui qui joue en second commence à 19 PV au lieu de 15, et à 21 en No limit et en Aléatoire Full.</li>
     <li>De 2 à 4 joueurs, chacun pour soi. Un héros à 0 PV est éliminé, le dernier en jeu gagne.</li>
     <li>Tour : Pioche, Strat (jouer ses cartes), Battle (attaquer), Stop. Le gros bouton mène à la phase suivante. Sans attaque possible, il passe directement à Stop, et le tour se termine seul après ta dernière attaque.</li>
-    <li>Touche une carte, ou son nom dans un message, pour lire son texte. « Suivant » apparaît quand un bot joue une magie ou déclenche un effet : prends le temps de lire. Les combats et les poses simples passent seuls, avec un éclat jaune si l'invocation est spéciale.</li>
+    <li>Touche une carte, ou son nom dans un message, pour lire son texte. À la souris, il suffit de passer dessus, même pendant le tour d'un autre. « Suivant » apparaît quand un bot joue une magie ou déclenche un effet : prends le temps de lire. Les combats et les poses simples passent seuls, avec un éclat jaune si l'invocation est spéciale.</li>
     <li>Avance rapide (bouton ») : allumée en jaune, les fenêtres passent seules et les textes s'affichent d'un coup. Toucher l'écran accélère encore.</li>
     <li id="regleDeck"></li>
     <li>Série : cinq combats de plus en plus durs, chacun pour soi. Une défaite fait recommencer le combat, pas la série. Tu peux changer de deck entre deux combats.</li>
     <li>Aléatoire : tout le monde joue un deck tiré au sort, retiré à chaque partie. Équilibré : 35 à 40 cartes, 140 à 150 points, beaucoup de doubles. Full : 40 cartes, sans compter les points.</li>
     <li>Entre potes : de 2 à 4 joueurs avec un code, des bots prennent les places vides. 60 secondes pour chaque action, 15 pour répondre, puis ton tour passe. Si quelqu'un part, un bot joue à sa place. Si le créateur ferme sa page, la partie s'arrête. Ces parties ne comptent pas au bilan.</li>
+    <li>À plusieurs, un sablier rouge tourne à côté du joueur qu'on attend. Entre potes, il indique aussi les secondes qui lui restent.</li>
     <li>Forfait : tu peux abandonner à tout moment, aucune carte ne peut l'empêcher. Ça compte comme une défaite.</li>
     <li>Un héros n'est attaquable que s'il n'a plus d'unité, sauf effet contraire.</li>
   </ul>
@@ -117,6 +120,7 @@
 <dialog id="salon" aria-labelledby="titreSalon">
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
   <h1 id="titreSalon">Entre potes</h1>
+  <button type="button" id="teteSalon" data-avatars><img alt="" width="48" height="48">Changer d'avatar</button>
   <div id="entree">
     <label>Ton nom <input id="pseudo" maxlength="12" autocomplete="off" placeholder="Anonyme"></label>
     <div class="boutons"><button type="button" class="fort" id="creerSalon">Créer une partie</button></div>
@@ -132,6 +136,10 @@
     <div class="boutons"><button type="button" class="fort" id="lancerSalon">Lancer</button><button type="button" id="quitterSalon">Quitter</button></div>
   </div>
   <p id="etatSalon" aria-live="polite"></p>
+</dialog>
+<dialog id="avatars" aria-labelledby="titreAvatars">
+  <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
+  <h1 id="titreAvatars">Ta tête</h1><div id="choixAvatar"></div>
 </dialog>
 <dialog id="decks" aria-labelledby="titreDecks">
   <button type="button" class="croix" data-fermer aria-label="Fermer">×</button>
@@ -200,17 +208,18 @@
 <script src="decks.js?v=0c5e64a1"></script>
 <script src="icones.js?v=05c22402"></script>
 <script src="sprites.js?v=97d451c0"></script>
+<script src="avatars.js?v=f4b2f669"></script>
 <script src="repliques.js?v=b6a5bb25"></script>
 <script src="regles.js?v=7cade17d"></script>
 <script src="bot.js?v=7255545f"></script>
-<script src="arbitre.js?v=09c41e28"></script>
+<script src="arbitre.js?v=9e65ace8"></script>
 <script src="animations.js?v=ba90f23f"></script>
 <script src="serie.js?v=a542a3e5"></script>
 <script src="roue.js?v=fa751585"></script>
-<script src="ecran.js?v=e15c2c88"></script>
+<script src="ecran.js?v=2b2165a3"></script>
 <script src="musique.js?v=b78a67e1"></script>
 <script src="collection.js?v=4e941c1e"></script>
 <script src="peerjs.js?v=7f14d35e"></script>
-<script src="salon.js?v=80800821"></script>
+<script src="salon.js?v=b904617c"></script>
 </body>
 </html>

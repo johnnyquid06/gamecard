@@ -422,3 +422,4 @@ if (typeof module !== "undefined") module.exports = SPRITES;
   if (arg("--planche")) planche(sprites, arg("--planche"), arg("--gros") && arg("--gros").split(","));
   console.log(Object.keys(sprites).length + (LOT ? " dessins vérifiés, sprites.js inchangé" : " dessins écrits dans sprites.js"));
 }
+module.exports = { T, toile, OUTILS };
