@@ -278,7 +278,7 @@ table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-ali
 #commencer{min-height:56px;font-size:32px;color:var(--f0);background:var(--f3);animation:clignoter 1.4s steps(2,jump-none) infinite}
 @keyframes clignoter{to{color:transparent}}
 #menu{display:grid;padding:2px}
-.titre-seul #son{display:none}
+@media(max-width:600px){#accueil.titre-seul{padding-bottom:58px}}
 #son{position:fixed;right:6px;bottom:6px;z-index:1;width:44px;height:44px;display:grid;place-items:center;background:var(--f3);color:var(--f0);border:3px solid var(--f0)}
 #son[aria-pressed=false] .ondes,#son[aria-pressed=true] .croix-son{display:none}
 #menu button{min-height:46px;padding:0 12px 0 40px;text-align:left;font-size:34px;position:relative}

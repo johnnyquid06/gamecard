@@ -1,4 +1,4 @@
-// Musique du menu, façon Game Boy : deux voix carrées, une voix d'onde pour la basse, une voix de bruit.
+// Musique de tous les écrans sauf les combats, façon Game Boy : deux voix carrées, une voix d'onde pour la basse, une voix de bruit.
 // Mélodies originales. Partition écrite ici, calculée en sons par le navigateur, sans fichier audio.
 // Note : "D5/2" = ré octave 5 pendant 2 doubles croches. "R" = silence. Une mesure = 16. "|" ne sert qu'à lire.
 const Musique = (() => {
@@ -117,7 +117,7 @@ const Musique = (() => {
   let muet = false, ctx = null, morceau = null, tampon = null, source = null, gain = null, introJouee = false;
   try { muet = localStorage.getItem(CLE) === "1"; } catch {}
   const preparer = () => (morceau = morceau || calculer());
-  const voulue = () => !muet && !document.hidden && !$("accueil").hidden && $("commencer").hidden;
+  const voulue = () => !muet && !document.hidden && !$("accueil").hidden;
 
   function lancer() {
     if (!tampon) {
@@ -141,31 +141,32 @@ const Musique = (() => {
   }
   function suivre() {
     if (!ctx) return;
-    if (voulue() && !source) lancer(); else if (!voulue() && source) arreter();
+    if (voulue() && !source) { if (ctx.state === "running") lancer(); } else if (!voulue() && source) arreter();
+    montrer();
   }
-  // Les navigateurs interdisent le son avant un premier geste : « Appuie pour commencer » sert à ça.
+  // Essayé dès l'écran titre. Si le navigateur interdit le son avant un premier geste, elle part à ce geste.
   function reveiller() {
     const Contexte = window.AudioContext || window.webkitAudioContext;
     if (muet || !Contexte) return;
-    if (!ctx) ctx = new Contexte();
+    if (!ctx) { ctx = new Contexte(); ctx.onstatechange = suivre; }
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     suivre();
   }
   for (const g of ["click", "keydown"]) document.addEventListener(g, reveiller, true);
   document.addEventListener("visibilitychange", suivre);
-  const guet = new MutationObserver(suivre);
-  for (const id of ["accueil", "commencer"]) guet.observe($(id), { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(suivre).observe($("accueil"), { attributes: true, attributeFilter: ["hidden"] });
 
+  // Le bouton montre ce qu'on entend : barré tant que le navigateur bloque le son.
   const bouton = $("son");
-  const montrer = () => { bouton.setAttribute("aria-pressed", String(!muet)); bouton.title = muet ? "Remettre la musique" : "Couper la musique"; };
+  function montrer() { bouton.setAttribute("aria-pressed", String(!!source)); bouton.title = source ? "Couper la musique" : "Mettre la musique"; }
   bouton.addEventListener("click", (ev) => {
     ev.stopPropagation(); // sinon l'écran titre prend ce clic pour « commencer »
-    muet = !muet;
+    muet = !!source;
     try { localStorage.setItem(CLE, muet ? "1" : "0"); } catch {}
-    montrer(); reveiller(); suivre();
+    reveiller(); suivre();
   });
   montrer();
-  if (!muet) setTimeout(preparer, 600); // calculée d'avance, pour démarrer pile au clic
+  if (!muet) setTimeout(() => { preparer(); reveiller(); }, 300); // calculée d'avance, pour démarrer pile au clic
   return { calculer, enCours: () => !!source };
 })();
 if (typeof module !== "undefined") module.exports = Musique;

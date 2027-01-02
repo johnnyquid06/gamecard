@@ -31,7 +31,7 @@ Suivre le skill `carte` (`/carte <idée>`) : règle, noms et dessins proposés, 
 - `peerjs.js` : bibliothèque PeerJS 1.5.5, licence MIT. Ne pas la modifier
 - `roue.js` : la roue du hasard à l'écran. Elle montre le tirage du moteur, elle ne décide de rien
 - `animations.js` : animations d'attaque et d'effet, une par carte (clé = id), réglages en haut du fichier
-- `musique.js` : musique du menu, façon Game Boy, partition et synthèse sans fichier audio. Intro solennelle une fois par visite, puis boucle. Bouton muet sur l'accueil (clé `duel-muet-v1`). Mélodies originales, ne reprendre aucun air existant
+- `musique.js` : musique de tous les écrans sauf les combats, façon Game Boy, partition et synthèse sans fichier audio. Intro solennelle une fois par visite, puis boucle. Bouton muet sur l'accueil (clé `duel-muet-v1`). Mélodies originales, ne reprendre aucun air existant
 - `icones.js` : image de secours d'une carte sans dessin (clé = id de `cartes.js`). Icônes game-icons.net, CC BY 3.0, crédit obligatoire
 - `repliques.js` : la phrase de chaque personnage, sous la carte agrandie (clé = id)
 - `nouvelles-cartes.md` : liste des 62 cartes ajoutées
